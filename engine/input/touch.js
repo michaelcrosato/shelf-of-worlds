@@ -1,0 +1,31 @@
+// Touch controls made for thumbs, upright or on its side. The left half is a stick that appears where the thumb lands (its rim sprints),
+// the right half looks around, two fingers there change the camera's distance, and round buttons sit under the right thumb.
+// Buttons that only sometimes do something (USE) come up only then, with the word for what they do. Every target is at least 56 px.
+const ICON = {
+  jump: '<path d="M12 20V6M6 11l6-6 6 6"/>', use: '<path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v4a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L4.6 14.600a1.500 1.500 0 012.500-1.700L9 15V11"/>', off: '<path d="M10 5H6v14h4M13 8l4 4-4 4M17 12H9"/>', brake: '<path d="M7 5v14M17 5v14"/>', fast: '<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>', bell: '<path d="M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4"/>', horn: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9a4 4 0 010 6"/>', up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', menu: '<path d="M5 7h14M5 12h14M5 17h14"/>', eye: '<path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><circle cx="12" cy="12" r="4"/>'
+};
+export const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ''}</svg>`;
+const REACH = 12; // a finger that strays further than this before it lifts is a drag, not a tap
+export function touchPad(input) {
+  const T = { x: 0, y: 0, lx: 0, ly: 0, zoom: 0, stick: false, held: {}, taps: new Set(), swipe: null, layout, reset, show, context, rim: false }, root = document.getElementById('touch'); let els = {}, sid = null, sx = 0, sy = 0, fingers = new Map(), pinch = 0; if (!root) return T; const stick = root.querySelector('.stick'), knob = stick.firstElementChild, pad = root.querySelector('.pad'), cv = input.canvas;
+  const R = () => 56 * (input.set.touchSize || 1);
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return; input.use('touch'); if (input.menu) return; try { cv.setPointerCapture(e.pointerId); } catch { } const left = input.set.lefty ? e.clientX > innerWidth * .5 : e.clientX < innerWidth * .5;
+    if (left && sid === null) { sid = e.pointerId; const m = 70; sx = Math.max(m, Math.min(innerWidth - m, e.clientX)); sy = Math.max(m, Math.min(innerHeight - m * .8, e.clientY)); T.stick = true; stick.style.cssText = `opacity:1;transform:translate(${sx}px,${sy}px) scale(${input.set.touchSize || 1})`; move(e); } else fingers.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY, performance.now(), 0]);
+  });
+  const move = e => { let x = (e.clientX - sx) / R(), y = (e.clientY - sy) / R(); const m = Math.hypot(x, y); if (m > 1.35) { sx += (x - x / m * 1.35) * R(); sy += (y - y / m * 1.35) * R(); stick.style.transform = `translate(${sx}px,${sy}px) scale(${input.set.touchSize || 1})`; } if (m > 1) { x /= m; y /= m; } const d = Math.min(1, m), k = d < .1 ? 0 : 1; T.x = x * k; T.y = y * k; T.rim = m > .93; T.held.run = T.rim && !!input.actions.run && !input.actions.run.touch && input.assist; stick.classList.toggle('rim', T.rim); knob.style.transform = `translate(${x * 40}px,${y * 40}px)`; };
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'touch') return; if (e.pointerId === sid) return move(e); const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY; f[5] = Math.max(f[5], Math.hypot(f[0] - f[2], f[1] - f[3])); if (fingers.size > 1) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) T.zoom += (pinch - d) / 60; pinch = d; return; } const k = 3.5 / Math.min(innerWidth, 900); T.lx += dx * k; T.ly += dy * k * .72;
+  });
+  const up = e => { if (e.pointerType !== 'touch') return; if (e.pointerId === sid) { sid = null; T.x = T.y = 0; T.stick = T.rim = false; T.held.run = false; stick.style.opacity = 0; stick.classList.remove('rim'); return; } const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0; if (e.type === 'pointerup' && f[5] < REACH && performance.now() - f[4] < 350) input.fire('tap', [f[2], f[3]]); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, up);
+  function reset() { sid = null; fingers.clear(); pinch = 0; T.x = T.y = T.lx = T.ly = T.zoom = 0; T.stick = T.rim = false; T.held = {}; T.taps.clear(); stick.style.opacity = 0; for (const k in els) els[k].classList.remove('on'); }
+  function show(on) { root.classList.toggle('hide', !on); }
+  function layout(def) {
+    reset(); pad.textContent = ''; els = {}; for (const k in def.actions) { const a = def.actions[k], t = a.touch; if (!t) continue; const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'tb s' + t.slot + (t.context ? ' ctx' : ''); b.innerHTML = icon(t.icon) + (t.slot === 1 ? `<span>${a.label}</span>` : ''); b.setAttribute('aria-label', a.label); if (t.context) b.hidden = true; let id = null, x = 0, y = 0, far = false;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'touch') input.use('touch'); id = e.pointerId; x = e.clientX; y = e.clientY; far = false; try { b.setPointerCapture(id); } catch { } b.classList.add('on'); if (t.kind === 'press') T.taps.add(k); if (t.kind !== 'lift') T.held[k] = true; }); b.addEventListener('pointermove', e => { if (e.pointerId === id && Math.hypot(e.clientX - x, e.clientY - y) > REACH * 2) far = true; });
+      const end = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('on'); T.held[k] = false; if (t.kind === 'lift' && !far && e.type === 'pointerup' && !b.hidden) T.taps.add(k); }; b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('contextmenu', e => e.preventDefault()); pad.append(b); els[k] = b; }
+  }
+  // show or hide a button that only sometimes does something, and give it its word. A button under a finger stays until it lifts
+  function context(k, label) { const b = els[k]; if (!b) return; if (!label) { if (!b.classList.contains('on')) b.hidden = true; return; } b.hidden = false; const s = b.querySelector('span'); if (s && s.textContent !== label) s.textContent = label; b.setAttribute('aria-label', label); }
+  return T;
+}

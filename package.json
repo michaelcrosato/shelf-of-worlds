@@ -1,0 +1,12 @@
+{
+  "name": "playable-worlds",
+  "private": true,
+  "type": "module",
+  "description": "Small 3D worlds you can walk through in a browser, all on one shared engine.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tests/run.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "devDependencies": { "@napi-rs/canvas": "^1.2.1", "gl": "10.0.0-rc.3", "jsdom": "^26.0.0", "pngjs": "^7.0.0", "three": "0.184.0" }
+}

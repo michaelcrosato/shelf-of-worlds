@@ -1,0 +1,89 @@
+// Trees, hedges, flowers and grass that move in the wind. Trees are grown by a few rules, then many share one shape.
+import * as THREE from 'three';
+import { Geo, random, LAYER } from './geo.js';
+import { COMMON, SUN, GRID } from './glsl.js';
+const { sin, cos, PI, max, min, hypot } = Math;
+
+// kinds: elm, oak, willow, pine, birch, cherry. -> { wood: Geo, cards: [...] }
+const KINDS = {
+  elm: { h: 13, trunk: .34, fork: .30, limbs: 5, up: .82, crown: [4.6, 4.2, 4.6], cy: 8.6, sheet: 0, n: 250, size: 2.0, col: [1, 1, 1] },
+  oak: { h: 11, trunk: .42, fork: .26, limbs: 6, up: .50, crown: [5.4, 3.7, 5.4], cy: 7.2, sheet: 0, n: 270, size: 2.0, col: [.86, .92, .80] },
+  birch: { h: 11, trunk: .17, fork: .42, limbs: 6, up: 1.0, crown: [2.5, 4.4, 2.5], cy: 7.4, sheet: 0, n: 170, size: 1.45, col: [1.16, 1.12, .85] },
+  cherry: { h: 6.5, trunk: .24, fork: .28, limbs: 6, up: .45, crown: [3.4, 2.1, 3.4], cy: 4.4, sheet: 0, n: 170, size: 1.5, col: [1, 1, 1] },
+  willow: { h: 10, trunk: .46, fork: .30, limbs: 7, up: .75, crown: [4.6, 3.0, 4.6], cy: 7.0, sheet: 1, n: 190, size: 2.6, col: [1, 1, 1], hang: 1 },
+  small: { h: 7, trunk: .13, fork: .36, limbs: 5, up: .9, crown: [2.1, 2.3, 2.1], cy: 4.9, sheet: 0, n: 130, size: 1.35, col: [1.05, 1.08, .9] },
+  pine: { h: 12, trunk: .26, pine: 1, sheet: 2, n: 0, size: 2.2, col: [1, 1, 1] }
+};
+export function growTree(kind, seed, o = {}) {
+  const K = { ...KINDS[kind], ...o }, R = random(seed * 7919 + 13), g = new Geo(seed), cards = [], C = [0, K.cy, 0], tips = [], bark = o.bark || 'bark';
+  g.set({ l: bark, c: kind === 'birch' ? [1.5, 1.5, 1.45] : kind === 'cherry' ? [.75, .55, .5] : [.92, .90, .88], r: 0, u: .45 });
+  const branch = (p, d, len, r0, r1, n, sag, depth) => { // a bent tube; returns its end
+    const pts = [p.slice()], q = p.slice(), v = d.slice(); for (let i = 0; i < n; i++) { const k = .16 + .1 * depth; v[0] += R(-k, k); v[1] += R(-k, k) * .6 + sag / n; v[2] += R(-k, k); const l = hypot(...v); for (let e = 0; e < 3; e++) { v[e] /= l; q[e] += v[e] * len / n; } pts.push(q.slice()); } g.tube(pts, t => r0 + (r1 - r0) * t, depth === 0 ? 9 : depth === 1 ? 6 : 4, { ur: max(.3, r0 * 5), keep: 1, col: t => [...g.s.c, .55 + .45 * min(1, t * 2 + depth * .4)] }); return [q, v]; };
+  if (K.pine) {
+    const H = K.h * R(.92, 1.08); g.tube([[0, -.2, 0], [0, H * .3, 0], [R(-.1, .1), H * .7, R(-.1, .1)], [0, H, 0]], t => K.trunk * (1 - t * .93), 8, { ur: 1.4, keep: 1 }); const rows = 13; for (let j = 0; j < rows; j++) { const t = j / (rows - 1), y = H * (.13 + .84 * t), L = (H * .30) * (1 - t) ** .85 + .35, n = Math.round(9 - 5 * t); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + j * 1.9 + R(-.2, .2), dr = -.30 + .55 * t; const c = [cos(a), sin(a)]; cards.push({ pine: 1, p: [c[0] * .1, y, c[1] * .1], a, len: L * R(.85, 1.12), w: L * .62, dr: dr + R(-.08, .08), ao: .55 + .45 * R() }); } } return { g, cards, K, H };
+  }
+  const H0 = K.h * K.fork, fl = K.trunk; g.lathe([[fl * 1.75, -.25], [fl * 1.28, .10], [fl * 1.06, .45], [fl, .9]], 10, { ur: max(.3, fl * 1.4), keep: 1, col: (u, v) => [...g.s.c, .45 + .55 * v] }); const [fork, dir] = branch([0, .88, 0], [R(-.06, .06), 1, R(-.06, .06)], H0 - .88 + (K.up > .7 ? K.h * .08 : 0), fl, fl * .80, 3, 0, 0);
+  const reach = (p, d) => { let t = 0; for (let i = 0; i < 30; i++) { t += .3; const q = [0, 1, 2].map(e => (p[e] + d[e] * t - C[e]) / K.crown[e]); if (q[0] ** 2 + q[1] ** 2 + q[2] ** 2 > .72 && i > 3) break; } return max(1, t); };
+  for (let i = 0; i < K.limbs; i++) { const a = i / K.limbs * 2 * PI + R(-.35, .35), d = [cos(a), K.up + R(-.12, .25), sin(a)], l = hypot(...d); d.forEach((_, e) => d[e] /= l); const L = reach(fork, d); const st = fork.map((v, e) => v - dir[e] * R(0, .9) * (i % 2)); const [q, v] = branch(st, d, L, fl * .52, fl * .16, 5, .15, 1); tips.push(q); for (let k = 0; k < 4; k++) { const t = .35 + .2 * k, s = st.map((x, e) => x + (q[e] - x) * t), b = [v[0] + R(-1, 1), v[1] * .4 + R(-.1, .7), v[2] + R(-1, 1)], m = hypot(...b); const [q2] = branch(s, b.map(x => x / m), min(2.6, L * .45), fl * .17, fl * .05, 3, K.hang ? -.5 : .1, 2); tips.push(q2); } }
+  if (K.up > .7) { const [q] = branch(fork, dir, K.cy + K.crown[1] * .55 - fork[1], fl * .55, fl * .12, 5, 0, 1); tips.push(q); }
+  // leaves: clumps near the branch ends and over the crown's shell, so light finds gaps between them
+  const lobes = Array.from({ length: 9 }, () => { const y = R(-.5, 1), r = Math.sqrt(1 - min(1, y * y)), a = R(0, 2 * PI); return [cos(a) * r, y, sin(a) * r]; });
+  for (let i = 0; i < K.n; i++) { let p; if (i % 3 === 0) { const t = tips[i % tips.length]; p = t.map((v) => v + R(-1, 1) * .9); } else { const y = R(-.72, 1), r = Math.sqrt(max(0, 1 - y * y)), a = R(0, 2 * PI), d = [cos(a) * r, y, sin(a) * r]; let b = 0; for (const l of lobes) b = max(b, d[0] * l[0] + d[1] * l[1] + d[2] * l[2]); const k = (.66 + .34 * b ** 3) * R(.72, 1); p = d.map((v, e) => C[e] + v * K.crown[e] * k); }
+    const n = p.map((v, e) => (v - C[e]) / K.crown[e]), l = hypot(...n) || 1; cards.push({ p, n: n.map(v => v / l), ao: min(1, .34 + .66 * min(1, l) ** 1.6 + (n[1] < -.2 ? -.1 : 0)), s: K.size * R(.8, 1.2), hang: K.hang }); }
+  return { g, cards, K, H: K.h };
+}
+// turn leaf cards into a mesh. keep: share of the cards kept, grow: how much bigger the rest get
+export function leafGeo(t, sheet, keep = 1, seed = 5) {
+  const g = new Geo(seed), R = random(seed + 3), cell = sheet.cell(t.K.sheet), grow = 1 / Math.sqrt(keep), rough = .1; g.s = { l: 0, c: [1, 1, 1], a: 1, g: 0, r: rough, m: 0, u: 1 }; const uv = (u, v) => [cell[0] + (cell[2] - cell[0]) * u, cell[1] + (cell[3] - cell[1]) * v];
+  const quad = (c, X, Y, N, col, ao) => { const st = g.p.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [0, 1, 2].map(e => c[e] + X[e] * (u - .5) + Y[e] * (v - .5)), n = [0, 1, 2].map(e => N[e] + (X[e] * (u - .5) + Y[e] * (v - .5)) * .22); g.v(...p, ...n, ...uv(u, v), col, ao); } g.i.push(st, st + 1, st + 2, st, st + 2, st + 3); };
+  t.cards.forEach((c, i) => { if (keep < 1 && (i * .618 % 1) > keep) return; const v = R(.78, 1.16), col = [t.K.col[0] * v * R(.92, 1.1), t.K.col[1] * v, t.K.col[2] * v * R(.85, 1.1)];
+    if (c.pine) { const ca = cos(c.a), sa = sin(c.a), L = c.len, d = [ca * cos(c.dr), sin(c.dr), sa * cos(c.dr)], s = [-sa, 0, ca], up = [-ca * sin(c.dr), cos(c.dr), -sa * sin(c.dr)], w = c.w * (keep < 1 ? 1.25 : 1); for (const tilt of keep < 1 ? [0] : [-.45, .45]) { const X = s.map((q, e) => (q * cos(tilt) + up[e] * sin(tilt)) * w), Y = d.map(q => q * L), m = c.p.map((q, e) => q + d[e] * L * .5); quad(m, X, Y, up.map((q, e) => q * .8 + d[e] * .55), col, c.ao); } return; }
+    const s = c.s * grow; if (c.hang) { const a = R(0, PI), X = [cos(a) * s * .95, 0, sin(a) * s * .95], Y = [0, s * 1.35, 0]; const m = [c.p[0], c.p[1] - s * .45, c.p[2]]; quad(m, X, Y, [c.n[0], c.n[1] * .5 + .3, c.n[2]], col, c.ao); quad(m, [-X[2], 0, X[0]], Y, [c.n[0], c.n[1] * .5 + .3, c.n[2]], col, c.ao); return; }
+    for (let k = 0; k < 2; k++) { const a = R(0, 2 * PI), b = R(-.9, .9), X = [cos(a), sin(b) * .4, sin(a)], l = hypot(...X), Y0 = [-sin(a) * sin(b), cos(b), cos(a) * sin(b)]; quad(c.p.map(q => q + R(-.2, .2)), X.map(q => q / l * s), Y0.map(q => q * s), [c.n[0], c.n[1] * .85 + .25, c.n[2]], col, c.ao); } });
+  return g.geometry();
+}
+export const tints = list => { const a = new Uint8Array(list.length * 4); list.forEach((c, i) => { for (let e = 0; e < 3; e++) a[i * 4 + e] = Math.min(255, Math.round(Math.sqrt(c[e] / 2) * 255)); a[i * 4 + 3] = Math.round((c[3] ?? 1) * 127); }); return new THREE.InstancedBufferAttribute(a, 4, true); };
+
+// many copies of one shape. list: [{ x, y, z, ry, s, c:[r,g,b,glow] }]. Copies are grouped on a grid so that those out of sight cost nothing,
+// and those far away use a lighter shape. levels: [[geometry, upToMetres], ...]
+export class Scatter {
+  constructor(R, material, levels, list, o = {}) {
+    this.R = R; this.cells = []; this.levels = levels; const cell = o.cell || 24, B = new Map(); for (const p of list) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); if (!B.has(k)) B.set(k, []); B.get(k).push(p); } this.lod = o.lod ?? R.quality.lod;
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), tint = !!material.userData.o?.tint;
+    for (const L of B.values()) {
+      const mats = new Float32Array(L.length * 16); let cx = 0, cy = 0, cz = 0; L.forEach((p, i) => { e.set(p.rx || 0, p.ry || 0, p.rz || 0); q.setFromEuler(e); P.set(p.x, p.y || 0, p.z); Array.isArray(p.s) ? S.set(...p.s) : S.setScalar(p.s ?? 1); M.compose(P, q, S).toArray(mats, i * 16); cx += p.x; cy += p.y || 0; cz += p.z; }); cx /= L.length; cy /= L.length; cz /= L.length;
+      const im = new THREE.InstancedBufferAttribute(mats, 16), tn = tint ? tints(L.map(p => p.c || [1, 1, 1])) : null, meshes = levels.map(([geo], li) => { if (!geo) return null; const g = tint ? shareGeo(geo) : geo; if (tint) g.setAttribute('iTint', tn); const m = new THREE.InstancedMesh(g, material, 0); m.instanceMatrix = im; m.count = L.length; m.computeBoundingSphere(); if (o.sway) m.boundingSphere.radius += 1; R.add(m, { ...o.add, cast: o.cast && li === 0, dens: o.dens }); return m; });
+      this.cells.push({ x: cx, y: cy, z: cz, meshes, n: L.length }); } this.pick(R.camera.position);
+  }
+  pick(c) { for (const k of this.cells) { const d = hypot(k.x - c.x, k.z - c.z) / this.lod; let on = this.levels.findIndex(l => d < (l[1] ?? 1e9)); if (on === k.on) continue; k.on = on; k.meshes.forEach((m, i) => { if (m) m.visible = i === on; }); } }
+  set visible(v) { for (const c of this.cells) for (const m of c.meshes) if (m) m.visible = v; }
+}
+function shareGeo(g) { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; return h; }
+
+// a wood: trees = [{ kind, x, y, z, s, seed }]
+export class Forest {
+  constructor(R, tex, sheet, trees, o = {}) {
+    this.parts = []; const B = new Map(); for (const t of trees) { const k = t.kind + (t.seed || 0); if (!B.has(k)) B.set(k, []); B.get(k).push(t); } const wood = R.surface(tex, { snow: o.snow, sway: [.10, 0, 3, .09], bump: 1.2 }), leaf = R.surface(tex, { cut: sheet, leaf: 1, tint: 1, snow: o.snow, sway: [.16, .035, 3, .09], side: THREE.DoubleSide }); this.tris = 0;
+    for (const L of B.values()) { const t = growTree(L[0].kind, (L[0].seed || 0) + 1, o.kinds?.[L[0].kind]), w = t.g.geometry(), near = leafGeo(t, sheet, 1), mid = leafGeo(t, sheet, .42), far = leafGeo(t, sheet, .20); L.forEach((p, i) => { p.c ||= [.86 + .24 * ((i * .37 + (p.x * .13)) % 1 + 1) % 1, 1, .9]; }); this.parts.push(new Scatter(R, wood, [[w, 1e9]], L, { cast: true, cell: 20 }), new Scatter(R, leaf, [[near, 26], [mid, 60], [far, 1e9]], L, { cast: true, dens: .62, cell: 20, sway: 1 })); this.tris += (w.index.count + near.index.count) / 3 * L.length; }
+  }
+  update(c) { for (const p of this.parts) p.pick(c); }
+}
+
+// Grass that is only ever near you: a few thousand tufts wrap round the camera, and each asks the painted map whether anything grows there.
+// o.mask: a texture over the world's map, r how thick, g how tall, b how dry
+export class Grass {
+  constructor(R, o) {
+    this.R = R; const n = Math.round((o.count || 15000) * R.quality.grass), area = this.area = o.area || 34, blades = o.blades || 3, g = new THREE.InstancedBufferGeometry(), P = [], I = [], rnd = random(77); for (let b = 0; b < blades; b++) { const a = b / blades * PI + rnd(0, .8), x = rnd(-.07, .07), z = rnd(-.07, .07), h = rnd(.7, 1.1), ln = rnd(.15, .5), st = P.length / 4; for (const [t, w] of [[0, 1], [.38, .85], [.72, .55]]) for (const s of [-1, 1]) P.push(x + cos(a) * s * w, t * h, z + sin(a) * s * w, ln); P.push(x, h, z, ln); I.push(st, st + 1, st + 3, st, st + 3, st + 2, st + 2, st + 3, st + 5, st + 2, st + 5, st + 4, st + 4, st + 5, st + 6); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 4)); g.setIndex(I); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = rnd(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; const U = R.U, u = {}; for (const k of ['uTime', 'uWind', 'uGain', 'uSunDir', 'uSunCol', 'uSkyUp', 'uSkySide', 'uSkyBack', 'uFill', 'uShM0', 'uShM1', 'uShM2', 'uSh0', 'uSh1', 'uSh2', 'uShK', 'uVis', 'uBounce', 'uGround', 'uMap', 'uCloudSh']) u[k] = U[k]; Object.assign(u, { uMask: { value: o.mask }, uArea: { value: new THREE.Vector4(area, o.height || .26, o.width || .011, 0) }, uTip: { value: new THREE.Vector3(...(o.tip || [.46, .62, .17])) }, uRoot: { value: new THREE.Vector3(...(o.root || [.10, .19, .05])) }, uDry: { value: new THREE.Vector3(...(o.dry || [.72, .66, .30])) }, uAt: { value: new THREE.Vector3() }, uMe: { value: new THREE.Vector4(0, -99, 0, 0) } }); this.u = u;
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: u, defines: { SOFT4: 1 }, vertexShader: COMMON + SUN + /* glsl */`in vec4 aR; uniform sampler2D uMask; uniform vec4 uArea,uMe; uniform vec3 uTip,uRoot,uDry,uAt; out vec3 vC;
+      void main(){ float S=uArea.x; vec2 q=mod(aR.xy*S-uAt.xz+S*.5,S)+uAt.xz-S*.5; vec4 k=textureLod(uMask,mapUV(q),0.); float far=length(q-cameraPosition.xz); float grow=step(aR.z,k.r*1.02)*smoothstep(S*.62,S*.38,length(q-uAt.xz)); if(grow<.02){ gl_Position=vec4(2.,2.,2.,1.); return; } float y=groundY(q); float h=uArea.y*(.55+.75*aR.w)*mix(.45,1.6,k.g)*grow; float t=clamp(position.y,0.,1.1); float a=aR.w*47.; vec2 rt=vec2(cos(a),sin(a)); vec3 p=position.xyz; p.xz=mat2(rt.x,rt.y,-rt.y,rt.x)*vec2(p.x,p.z); vec2 base=q+p.xz*(position.w>0.?1.:1.)*0.; 
+        float wide=uArea.z*(1.+far*.07); vec2 off=vec2(position.x,position.z); vec2 side=off; vec3 w=vec3(q.x,y,q.y); w.xz+=mat2(rt.x,rt.y,-rt.y,rt.x)*side*vec2(wide*9.)*vec2(.22); w.y+=position.y*h; float g=.5+.5*sin(uTime*1.4+q.x*.45+q.y*.31)+.4*sin(uTime*3.3+q.x*1.3); vec2 b=uWind.xy*uWind.z*g*.55+rt*position.w*.55; vec2 me=w.xz-uMe.xz; float dm=length(me); b+=me/(dm+.05)*smoothstep(.55,.05,dm)*1.1*step(abs(w.y-uMe.y),1.); w.xz+=b*t*t*h; w.y-=dot(b,b)*t*t*h*.32;
+        float s=sunShadow(vec3(q.x,y+.12,q.y),vec3(0.,1.,0.)); vec4 v=skyVis(vec3(q.x,y,q.y),.25); vec3 V=normalize(cameraPosition-w); float th=pow(clamp(dot(-V,uSunDir),0.,1.),3.); vec3 alb=mix(uRoot,mix(uTip,uDry,clamp(k.b+(aR.w-.5)*.35,0.,1.)),pow(t,.8))*(.78+.4*vn(q*.35)+.18*aR.z); vec3 n=normalize(vec3(rt.y,.9,-rt.x)); vC=alb*(uSunCol*s*(.30+.42*clamp(dot(n,uSunDir),0.,1.)+vec3(.9,1.,.3)*th*t)+skyLight(vec3(0.,1.,0.),v)*(.35+.65*t)+bounce(w,vec3(0.,-1.,0.),.1)*.2); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      fragmentShader: 'precision highp float; in vec3 vC; out vec4 o; uniform float uGain; void main(){ o=vec4(vC*uGain,.4); }' });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.userData.noMirror = true; (R.root || R.scene).add(this.mesh);
+  }
+  update(cam, me) { const f = cam.getWorldDirection(new THREE.Vector3()); f.y = 0; f.normalize(); this.u.uAt.value.copy(cam.position).addScaledVector(f, this.area * .40); if (me) this.u.uMe.value.set(me.x, me.y || 0, me.z, 0); }
+}
+// a picture painted over the world's map: paint(x, z) -> [r, g, b, a] in 0..1
+export function paintMap(R, map, n, paint) { const a = new Uint8Array(n * n * 4), [x0, z0] = map.org, [w, d] = map.size; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const c = paint(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d), o = (j * n + i) * 4; for (let e = 0; e < 4; e++) a[o + e] = max(0, min(255, (c[e] || 0) * 255)); } const t = R.own(new THREE.DataTexture(a, n, n)); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
+void GRID; void LAYER;
