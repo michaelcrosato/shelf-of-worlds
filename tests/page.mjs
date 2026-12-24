@@ -1,6 +1,8 @@
 // The whole page in Node: jsdom for the document, the software graphics card for the picture, and stand-ins for a controller, keys, a mouse and fingers.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { context, save as savePic } from '../tools/soft.mjs';
+// the same luck every run, so that a passer-by is never in the way one time in ten
+let seed = +(process.env.SEED || 7); Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export async function openPage(o = {}) {
   const w = o.w || 480, h = o.h || 270, dom = new JSDOM(fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<link[^>]+>/g, '').replace(/<script[\s\S]*?<\/script>/g, ''), { url: 'https://worlds.test/' + (o.hash ? '#' + o.hash : ''), pretendToBeVisual: false }), win = dom.window, { document } = win;
