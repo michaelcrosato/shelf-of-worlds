@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Playable worlds</title>
+<meta name="claude:search" content="Five small 3D worlds to walk, ride, sail, sled and swim through in a browser: a rainy neon night market, a summer city park beside a busy avenue, a harbour at sunset, a snowy village under northern lights and a coral reef. All of them run on one shared graphics and controls engine written in code, and play with a controller, a keyboard and mouse, or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="engine/ui/ui.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="view" tabindex="0" aria-label="The world. Press Escape, or Options on a controller, for the menu."></canvas>
+<div id="hud" class="hide">
+  <div class="goal" id="goal" role="status"></div>
+  <div class="fps" id="fps" hidden></div>
+  <div class="hints" id="hints"></div>
+  <div class="say" id="say" role="status"></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="way" id="way" hidden><i></i><span></span></div>
+</div>
+<div id="touch" class="hide"><div class="stick"><i></i></div><div class="pad"></div></div>
+<button id="menuBtn" class="hide" type="button" aria-label="Menu"></button>
+<main id="pick" aria-label="Choose a world"></main>
+<section id="menu" hidden aria-label="Menu"></section>
+<div id="load" hidden><div class="ltitle"></div><div class="lstep" role="status"></div><div class="lbar"><i></i></div></div>
+<script type="module" src="main.js"></script>
+</body></html>

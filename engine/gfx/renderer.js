@@ -8,8 +8,8 @@ import { COMMON, GRID, SUN, SURF_VERT, SURF_FRAG, DEPTH_FRAG } from './glsl.js';
 import { skyDome } from './sky.js';
 
 export const QUALITY = {
-  low:    { name: 'Low',    cap: .75e6, samples: 0, shadow: [1024, 1024, 512],  soft4: true,  ao: false, mirror: .35, haze: 8,  aniso: 2, tex: 256, clouds: 1024, grass: .25, lod: .55, people: .5,  strips: 8 },
-  medium: { name: 'Medium', cap: 1.25e6, samples: 2, shadow: [2048, 2048, 1024], soft4: true,  ao: false, mirror: .5, haze: 12, aniso: 4, tex: 512, clouds: 1536, grass: .55, lod: .8,  people: .75, strips: 12 },
+  low:    { name: 'Low',    cap: .75e6, samples: 0, shadow: [1024, 1024, 512],  soft4: true,  ao: false, mirror: .35, haze: 8,  aniso: 2, tex: 256, clouds: 1024, grass: .18, lod: .55, people: .5,  strips: 8, cell: 40 },
+  medium: { name: 'Medium', cap: 1.25e6, samples: 2, shadow: [2048, 2048, 1024], soft4: true,  ao: false, mirror: .5, haze: 12, aniso: 4, tex: 512, clouds: 1536, grass: .42, lod: .8,  people: .75, strips: 12, cell: 34 },
   high:   { name: 'High',   cap: 2.6e6, samples: 4, shadow: [2048, 2048, 1024], soft4: false, ao: true,  mirror: .5, haze: 16, aniso: 8, tex: 512, clouds: 2048, grass: 1,   lod: 1,   people: 1,   strips: 16 },
   ultra:  { name: 'Ultra',  cap: 8.3e6, samples: 4, shadow: [4096, 4096, 2048], soft4: false, ao: true,  mirror: .75, haze: 20, aniso: 8, tex: 1024, clouds: 3072, grass: 1.6, lod: 1.5, people: 1,  strips: 24 }
 };
@@ -56,7 +56,7 @@ export class Renderer {
     if (light !== 'grid') { d.SUN = 1; Object.assign(u, PICK(U, SUN_U)); if (this.quality.soft4) d.SOFT4 = 1; } if (light !== 'sun') { d.GRID = 1; } Object.assign(u, PICK(U, GRID_U));
     u.uAlb = { value: tex?.alb }; u.uNrm = { value: tex?.nrm }; u.uBump = { value: o.bump ?? 1 }; u.uRim = { value: o.rim ?? 0 }; u.uTint = { value: new THREE.Color(1, 1, 1) };
     if (o.lm) { d.LM = 1; u.uLM = { value: o.lm }; u.uLMF = { value: o.lmf }; u.uLMRange = { value: o.range }; } if (o.vlit) d.VLIT = 1; if (o.skin) d.SKIN = 1;
-    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; }
+    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; }
     const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: o.side ?? THREE.FrontSide, vertexShader: COMMON + (d.SUN ? SUN : '') + SURF_VERT, fragmentShader: COMMON + (d.SUN ? SUN : '') + (light !== 'sun' ? GRID : '') + SURF_FRAG });
     if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; return m;
   }
@@ -68,7 +68,7 @@ export class Renderer {
     return mesh;
   }
   castMaterial(s, dens, side) {
-    const k = [!!s.crowd, !!s.skin, s.sway || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
+    const k = [!!s.crowd, !!s.skin, s.sway || 0, s.wag || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.wag) { d.WAG = 1; u.uWag = { value: V4(s.wag) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
     m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: THREE.DoubleSide, vertexShader: COMMON + SURF_VERT, fragmentShader: DEPTH_FRAG.replace('out vec4 o;', 'in vec3 vP; uniform float uDens; out vec4 o;').replace('o=vec4(1.)', 'o=vec4(vP.y,uDens,0.,1.)') }); this.mats.set(k, m); return m;
   }
   // ---- the ground's height as a picture, from world.map.height(x, z)
@@ -83,14 +83,14 @@ export class Renderer {
   drawShadow(i, at, rad) {
     const s = this.sh, cam = s.cam[i], n = s.rt[i].width, S = this.U.uSunDir.value, up = Math.abs(S.y) > .95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), r = this.renderer; cam.left = cam.bottom = -rad; cam.right = cam.top = rad; const D = i === 1 ? rad + s.up : 130; cam.near = 1; cam.far = i === 1 ? 2 * D : 2 * D; cam.up.copy(up); cam.position.copy(at).addScaledVector(S, D); cam.lookAt(at); cam.updateMatrixWorld(); // step by whole texels so still shadows don't crawl
     const v = at.clone().applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(), S.clone().negate(), up).invert()), tx = 2 * rad / n; const fx = v.x - Math.round(v.x / tx) * tx, fy = v.y - Math.round(v.y / tx) * tx; const X = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Y = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); cam.position.addScaledVector(X, -fx).addScaledVector(Y, -fy); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    r.setRenderTarget(s.rt[i]); r.setClearColor(0xffffff, 1); r.clear(); const sc = i === 2 ? this.castActors : this.castStatic; for (const o of sc.children) if (o.isInstancedMesh) o.count = o.userData.src.count; this.polyOffset(sc, i); r.render(sc, cam);
+    r.setRenderTarget(s.rt[i]); r.setClearColor(0xffffff, 1); r.clear(); const sc = i === 2 ? this.castActors : this.castStatic; for (const o of sc.children) { const m = o.userData.src; if (o.isInstancedMesh) o.count = m.count; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.casting; } this.polyOffset(sc, i); r.render(sc, cam); if (i === 2) for (const o of sc.children) { const m = o.userData.src; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.total; }
     const M = this.U['uShM' + i].value; M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5 - (i === 1 ? .0006 : .00025), 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
   }
   polyOffset() { for (const m of this.mats.values()) if (!m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = 1.6; m.polygonOffsetUnits = 2; } }
   updateShadows() {
     const s = this.sh; if (!s) return; const c = this.camera, f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); const p = this.focus || c.position, at = new THREE.Vector3(p.x, p.y || 0, p.z).addScaledVector(f, s.near * .45);
     if (!s.at || s.at.distanceTo(at) > s.near * .16 || this.shadowDirty) { s.at = at; this.shadowDirty = false; this.drawShadow(0, at, s.near); }
-    for (const [a, b] of this.actorPairs) { b.visible = a.visible && (a.parent?.visible ?? true) && !a.userData.noShadow; if (b.visible) { a.updateWorldMatrix(true, false); b.matrix.copy(a.matrixWorld); b.matrixWorldNeedsUpdate = true; } }
+    for (const [a, b] of this.actorPairs) { const n = a.userData.casting; b.visible = a.visible && (a.parent?.visible ?? true) && !a.userData.noShadow && n !== 0; if (b.visible) { a.updateWorldMatrix(true, false); b.matrix.copy(a.matrixWorld); b.matrixWorldNeedsUpdate = true; } }
     this.drawShadow(2, new THREE.Vector3(p.x, p.y || 0, p.z).addScaledVector(f, s.act * .5), s.act);
   }
   // ---- a picture of the surroundings for shiny things

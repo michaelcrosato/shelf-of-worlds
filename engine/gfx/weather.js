@@ -60,3 +60,10 @@ export class Flock {
     } this.k++; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
+// jets of water: each drop flies its own arc and starts again. list: [{ at:[x, y, z], v:[vx, vy, vz], n, floor }]
+export function jets(R, list, o = {}) {
+  const n = list.reduce((s, j) => s + (j.n || 60), 0), A = new Float32Array(n * 4), V = new Float32Array(n * 4); let i = 0; for (const j of list) for (let k = 0; k < (j.n || 60); k++, i++) { const T = (j.v[1] + Math.sqrt(j.v[1] ** 2 + 2 * 9.8 * (j.at[1] - (j.floor ?? 0)))) / 9.8; A.set([...j.at, (k + Math.random()) / (j.n || 60)], i * 4); V.set([j.v[0] * (1 + rn(.07)), j.v[1] * (1 + rn(.03)), j.v[2] * (1 + rn(.07)), T], i * 4); }
+  const g = quadGeo(); g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aV', new THREE.InstancedBufferAttribute(V, 4)); g.instanceCount = n;
+  const m = mat(R, `in vec4 aA,aV; out vec2 vQ; out vec4 vC; void main(){ float t=fract(uTime/aV.w+aA.w)*aV.w; vec3 p=aA.xyz+aV.xyz*t-vec3(0.,4.9*t*t,0.); vec3 v=aV.xyz-vec3(0.,9.8*t,0.); vec3 s=normalize(cross(v,cameraPosition-p)+1e-4); float w=${(o.size || .02).toFixed(3)}*(.7+t*.9); vec3 q=p+s*position.x*w+normalize(v)*position.y*w*(1.6+length(v)*.35); vec3 lit=uSunCol*sunShadow(p,vec3(0.))*.42+skyLight(vec3(0.,1.,0.),vec4(0.,.5,0.,1.))*.8; vC=vec4(lit,.55*smoothstep(0.,.05,t)); vQ=position.xy; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`, 'in vec2 vQ; in vec4 vC; out vec4 o; uniform float uGain; void main(){ float a=smoothstep(1.,.2,length(vQ))*vC.a; o=vec4(vC.rgb*a*uGain,a*.7); }', { sun: true, blending: THREE.CustomBlending, pre: 1 }); return put(R, new THREE.Mesh(g, m), 17);
+}
+const rn = k => (Math.random() - .5) * 2 * k;

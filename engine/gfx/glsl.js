@@ -92,8 +92,14 @@ in vec4 iTint;
 uniform vec4 uSway; // bend of the whole, flutter, height it starts at, 1/height
 vec3 sway(vec3 w, vec3 o, float k, float fl){ float t=uTime; float g=.55+.45*sin(t*.7+o.x*.13+o.z*.11)+.35*sin(t*1.9+o.x*.31-o.z*.17); vec2 d=uWind.xy*uWind.z*g; w.xz+=d*k*uSway.x; w.y-=dot(d,d)*k*k*uSway.x*.3; w+=vec3(sin(t*5.1+w.x*3.7+w.y*2.),.6*sin(t*6.3+w.z*4.1),cos(t*4.7+w.z*3.1+w.y))*uSway.y*fl*(.35+uWind.z*g); return w; }
 #endif
+#ifdef WAG
+uniform vec4 uWag; // wing beat height, beats a second x 6.28, tail swing, waves along the body
+#endif
 void main(){
   vec3 p=position,n=normal; ${DECODE} vUv=uv;
+  #if defined(WAG)&&defined(USE_INSTANCING)
+  { float ph=fract(sin(dot(vec2(float(gl_InstanceID),7.1),vec2(12.989,78.23)))*43758.5)*6.28; float a=uTime*uWag.y*(.85+.3*fract(ph))+ph; p.y+=abs(p.x)*uWag.x*sin(a-abs(p.x)*1.2); p.x+=uWag.z*sin(a+p.z*uWag.w)*smoothstep(.15,-1.,p.z); }
+  #endif
   #ifdef SKIN
     vec3 transformed=p,objectNormal=n;
     #include <skinbase_vertex>
@@ -102,7 +108,7 @@ void main(){
     p=transformed; n=objectNormal;
   #endif
   #ifdef CROWD
-    int row=int(aRow+.5); mat4 B=mat4(0.); for(int i=0;i<4;i++){ float w=aWeight[i]; if(w<=0.) continue; int x=int(aBone[i]*255.+.5)*3; vec4 a=texelFetch(uPose,ivec2(x,row),0),b=texelFetch(uPose,ivec2(x+1,row),0),c=texelFetch(uPose,ivec2(x+2,row),0); B+=w*mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.); }
+    int row=int(aRow+.5); mat4 B=mat4(0.); vec4 wt=aWeight/max(dot(aWeight,vec4(1.)),1e-3); for(int i=0;i<4;i++){ float w=wt[i]; if(w<=0.) continue; int x=int(aBone[i]*255.+.5)*3; vec4 a=texelFetch(uPose,ivec2(x,row),0),b=texelFetch(uPose,ivec2(x+1,row),0),c=texelFetch(uPose,ivec2(x+2,row),0); B+=w*mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.); }
     p=(B*vec4(p,1.)).xyz; n=mat3(B)*n; if(aPart>.5){ vec4 q=texelFetch(uPose,ivec2(63+int(aPart+.5),row),0); vCol.rgb*=q.rgb; vFx.x+=q.a; }
     vec4 w=vec4(p,1.); vN=n;
   #else

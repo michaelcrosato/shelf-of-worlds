@@ -149,6 +149,8 @@ export class Geo {
     const st = this.p.length / 3, n = g.p.length / 3, a = this._v; for (let i = 0; i < n; i++) { a.set(g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]).applyMatrix4(this.m); this.p.push(a.x, a.y, a.z); a.set(g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2]).applyMatrix3(this.nm).normalize(); this.n.push(a.x, a.y, a.z); this.t.push(g.t[i * 2], g.t[i * 2 + 1]); for (let e = 0; e < 4; e++) { this.c.push(g.c[i * 4 + e] * (tint && e < 3 ? tint[e] : 1)); this.f.push(g.f[i * 4 + e]); } }
     for (const q of g.i) this.i.push(q + st); return this;
   }
+  // stretch everything drawn so far
+  scale(x, y, z) { for (let i = 0; i < this.p.length; i += 3) { this.p[i] *= x; this.p[i + 1] *= y; this.p[i + 2] *= z; } return this; }
   get tris() { return this.i.length / 3; }
   // packed for the graphics card: 32 bytes a corner
   geometry() {
