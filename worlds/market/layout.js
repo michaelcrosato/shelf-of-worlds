@@ -1,4 +1,4 @@
-// The plan both versions of the market are built from: stalls, lamps, signs, what is solid, who is there. Made with tools in blender/.
+// The plan both versions of the market are built from: stalls, lamps, signs, what is solid, who is there. Written by blender/mklayout.py.
 export const L = {
   bounds: {"x":[-6,6],"z":[-16,14],"south":17.2,"north":-16.5},
   start: [0,11.2],

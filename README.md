@@ -1,1 +1,52 @@
-# shelf-of-worlds
+# Playable worlds
+
+Five small 3D worlds you can walk, ride, sail, sled and swim through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
+
+| World | What you do there | How it was made |
+| --- | --- | --- |
+| **Night market** | Find five lamp cells in the rain and light the noodle cook's big sign | The first test, moved onto the shared engine. Built twice from one plan: drawn in code, and modelled in Blender. Swap them in the menu |
+| **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, and bring a band back its sheet music | Drawn in code |
+| **Reef dive** | Swim freely over coral, through a cave and down to drowned ruins, and wake an old mosaic | Drawn in code |
+| **Harbour at golden hour** | Take a launch out to light the channel buoys, climb the lighthouse, and see the fleet home at dusk | Drawn in code |
+| **Snow village** | Ride a sled run, skate a pond, and find five lost lanterns for the big tree under the northern lights | Drawn in code |
+
+"Drawn in code" means there are no model or picture files at all: every wall, tree, face, wave and sound is worked out by the scripts when the world opens. The Blender market is the one that downloads models (about 7 MB).
+
+## Try it
+
+```sh
+npm start            # then open http://localhost:8080
+```
+
+There is nothing to build. The page is plain JavaScript modules, and [three.js](https://threejs.org) comes from a public file server. `npm install` is only needed for the tests and for taking pictures without a browser.
+
+## Controls
+
+Made for a controller first, with a keyboard and mouse and a phone each getting controls of their own. Prompts follow whatever you touched last. The full list is in the menu under **Controls**, and the rules behind it are in [docs/CONTROLS.md](docs/CONTROLS.md).
+
+| | Controller | Keyboard and mouse | Touch |
+| --- | --- | --- | --- |
+| Move | Left stick | W A S D or arrows | Thumb anywhere on the left half |
+| Look | Right stick | Mouse | Drag on the right half |
+| Sprint | L3 or R2 | Shift | Push the stick to its rim |
+| Jump | Cross | Space | Round button |
+| Use | Triangle | E or click | A button that comes up when there is something to use |
+| Menu | Options | Esc | Round button, top right |
+
+## What is in here
+
+- `engine/` is the shared part: graphics (`gfx`), movement and collisions (`play`), controls (`input`), sound (`audio`), menus (`ui`) and a kit of ready-made things such as houses, cars and street lamps (`kit`). [docs/ENGINE.md](docs/ENGINE.md) says what each piece does.
+- `worlds/` has one folder for each world, and `worlds/list.js` puts them on the first screen.
+- `worlds/_starter/` is the smallest world that works. [docs/NEW-WORLD.md](docs/NEW-WORLD.md) shows how to turn a copy of it into a new one.
+- `tools/` takes pictures of a world without a browser. `tests/` plays every world with a pretend controller, keyboard and phone. `blender/` holds the scripts behind the Blender market.
+- [docs/CREDITS.md](docs/CREDITS.md) lists everything here that somebody else made.
+
+## Checks
+
+```sh
+npm test                 # all worlds, all kinds of control, no browser needed (several minutes)
+npm test -- reef         # one world
+npm run pictures -- park --shots start,bridge     # pictures into shots/
+```
+
+Every push also runs these on GitHub, and opens the page in a real Chromium at TV, laptop and phone sizes. Its pictures are kept with the run under "browser-pictures".

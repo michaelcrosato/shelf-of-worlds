@@ -1,5 +1,6 @@
 // Viewpoints for tools/look.mjs and for the pictures the first screen shows
 export default {
+  cover: { eye: [70.4, 2.2, -28], at: [49.6, 5.2, -63], fov: 50 },
   start: { play: [6.3, 51, Math.PI] },
   avenue: { eye: [-3, 2.0, 56], at: [-7, 3.4, 10] },
   corner: { eye: [12.5, 5.5, 94], at: [-6, 4, 40] },
