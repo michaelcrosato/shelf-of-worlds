@@ -50,15 +50,15 @@ export class Renderer {
     if (this.scene) { this.fx.clear(); this.dome.parent?.remove(this.dome); this.fx.parent?.remove(this.fx); const kill = o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); o.dispose?.(); }; this.scene.traverse(o => { if (o !== this.scene) kill(o); }); this.castStatic?.traverse(o => { for (const m of [].concat(o.material || [])) m?.dispose(); }); this.scene.clear(); }
     for (const x of this.owned) { x.depthTexture?.dispose(); x.dispose(); } this.owned.clear(); this.mats = new Map(); this.mirrorRT = null; this.sh = null;
   }
-  // surface material. o: { crowd, sway:[bend,flutter,from,1/height], cut:leafSheet, leaf, glass, tint, snow, terrain:{splat,tile,lays}, bump, rim, side, light:'sun'|'grid'|'both', lm, vlit }
+  // surface material. o: { crowd, sway:[bend,flutter,from,1/height], cut:leafSheet, leaf, glass, tint, snow, spark, terrain:{splat,tile,lays}, bump, rim, side, light:'sun'|'grid'|'both', lm, vlit }
   surface(tex, o = {}) {
     const U = this.U, d = {}, u = PICK(U, ['uTime', 'uWind', 'uGain', 'uEnv', 'uEnvOn', 'uFin', 'uBoxA', 'uBoxB', 'uBoxC']), light = o.light || this.look.light || 'sun';
     if (light !== 'grid') { d.SUN = 1; Object.assign(u, PICK(U, SUN_U)); if (this.quality.soft4) d.SOFT4 = 1; } if (light !== 'sun') { d.GRID = 1; } Object.assign(u, PICK(U, GRID_U));
     u.uAlb = { value: tex?.alb }; u.uNrm = { value: tex?.nrm }; u.uBump = { value: o.bump ?? 1 }; u.uRim = { value: o.rim ?? 0 }; u.uTint = { value: new THREE.Color(1, 1, 1) };
     if (o.lm) { d.LM = 1; u.uLM = { value: o.lm }; u.uLMF = { value: o.lmf }; u.uLMRange = { value: o.range }; } if (o.vlit) d.VLIT = 1; if (o.skin) d.SKIN = 1;
-    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; }
+    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.spark) d.SPARK = 1; if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; }
     const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: o.side ?? THREE.FrontSide, vertexShader: COMMON + (d.SUN ? SUN : '') + SURF_VERT, fragmentShader: COMMON + (d.SUN ? SUN : '') + (light !== 'sun' ? GRID : '') + SURF_FRAG });
-    if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; return m;
+    if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; this.look?.dress?.(m, o); return m;
   }
   get samples() { return Math.min(this.quality.samples, this.maxSamples); }
   // add a mesh to the world. o: { cast (throws shadows), actor (moves), dens (how solid it is to sky light), ground, mirror:false (left out of reflections) }
@@ -115,11 +115,11 @@ export class Renderer {
   // grade: exposure, contrast, saturation, grain, bloomMix, bloomAdd, knee, vignette, fringe, lo (shadow tint), hi (highlight tint), under (water wobble)
   setGrade(g) { const u = this.mOut.uniforms; u.uGr.value.set(g.exposure ?? 1.12, g.contrast ?? .38, g.saturation ?? 1.1, g.grain ?? .02); u.uGr2.value.set(g.bloomMix ?? .16, g.bloomAdd ?? .055, g.vignette ?? 1.05, g.fringe ?? .006); u.uTintLo.value.set(...(g.lo || [-.003, .004, .012]), 0); u.uTintHi.value.set(...(g.hi || [0, 0, 0]), 0); u.uUnder.value.set(g.under || 0, 0, 0, 0); this.mDown.uniforms.uKnee.value = g.knee ?? 0; }
   hazeDefs(h) { // which lights the haze picks up
-    const m = this.mHaze, sun = this.look?.shadow ? 1 : 0, lamps = h.lamps ? 1 : 0, N = this.quality.haze; m.fragmentShader = COMMON + SUN + GRID + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D uDepth; uniform mat4 uIPV; uniform vec3 uCam,uHzCol,uHzOut,uHzUp; uniform vec4 uHz,uHzSun,uHzR;
+    const m = this.mHaze, sun = this.look?.shadow ? 1 : 0, lamps = h.lamps ? 1 : 0, N = this.quality.haze; if (h.shafts) Object.assign(m.uniforms, h.shafts.uniforms); m.fragmentShader = COMMON + SUN + GRID + (h.shafts?.glsl || '') + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D uDepth; uniform mat4 uIPV; uniform vec3 uCam,uHzCol,uHzOut,uHzUp; uniform vec4 uHz,uHzSun,uHzR;
       void main(){ float d=texture(uDepth,vUv).r; vec4 w=uIPV*vec4(vUv*2.-1.,d*2.-1.,1.); vec3 p=w.xyz/w.w; vec3 r=p-uCam; float far=length(r); r/=far; float L=min(far,uHzR.x); float j=ign(gl_FragCoord.xy); float mu=clamp(dot(r,uSunDir),0.,1.),g=uHzSun.w; float ph=(1.-g*g)/pow(max(1.+g*g-2.*g*mu,1e-3),1.5);
         vec3 s=vec3(0.); float T=1.; const int N=${N}; float prev=0.; for(int i=0;i<N;i++){ float f=(float(i)+j)/float(N); f=f*f*.55+f*.45; float t=f*L,dt=t-prev; prev=t; vec3 q=uCam+r*t; float dn=uHz.x+uHz.y*exp(-max(q.y,0.)*uHz.z); if(uHzR.w>0.) dn*=mix(1.,.55+.9*vn(q.xz*.33+vec2(uTime*.10,q.y*.4-uTime*.05)),uHzR.w); vec3 c=uHzCol;
           ${lamps ? 'vec3 vh=uVolOrg+1./uVolInv,dd=max(uVolOrg-q,q-vh); c+=mix(volC(q),uHzOut.rgb+uHzUp.rgb*exp(-max(q.y-3.,0.)*.16),clamp(smoothstep(-1.,4.6,max(dd.x,dd.z))+smoothstep(-1.2,3.3,dd.y),0.,1.))*uHzR.z;' : ''}
-          ${sun ? 'vec3 b=(uShM1*vec4(q,1.)).xyz; float sh=texture(uSh1,vec3(b.xy,b.z)); sh=mix(1.,sh,edge(b.xy)*step(b.z,1.)); c+=uHzSun.rgb*sh*ph;' : 'c+=uHzSun.rgb*ph;'}
+          ${sun ? 'vec3 b=(uShM1*vec4(q,1.)).xyz; float sh=texture(uSh1,vec3(b.xy,b.z)); sh=mix(1.,sh,edge(b.xy)*step(b.z,1.)); ' + (h.shafts ? 'sh*=shaft(q); ' : '') + 'c+=uHzSun.rgb*sh*ph;' : 'c+=uHzSun.rgb*ph;'}
           float e=exp(-dn*dt); s+=T*(1.-e)*c; T*=e; }
         if(d>=.99999){ s*=uHzR.y; T=mix(1.,T,uHzR.y); } else if(far>L){ float e=exp(-uHz.x*(.8-uHz.w)*(far-L)); s+=T*(1.-e)*(uHzCol+uHzSun.rgb*ph*.6); T*=e; } o=vec4(s,T); }`; m.needsUpdate = true;
   }

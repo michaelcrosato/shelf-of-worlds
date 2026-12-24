@@ -1,0 +1,55 @@
+// The lie of the sea bed. x runs east, z runs south, y is 0 at the surface and negative below it. Metres.
+//   z 60 .. 5    the lagoon, four to seven metres deep, with an islet in the west and a sandbar in the east
+//   z ~ 0 .. -25 the reef: a crest three metres down and a wall that bends round the ruins like the seats of a theatre
+//   z -25 .. -64 a ledge at twenty-four metres with the drowned ruins, a wreck to the west and a kelp wood to the east
+//   beyond       open blue
+const { sin, cos, max, min, abs, hypot, PI, exp, floor, sqrt } = Math;
+export const sm = t => { t = max(0, min(1, t)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
+export const MAP = { org: [-78, -88], size: [156, 156] }, BOUNDS = [-60, -74, 60, 62];
+export const PLAZA = { x: 0, z: -43, y: -23.2, r: 12.5 }, BOAT = { x: 7.5, z: 34, ry: .7 }, ISLET = [-40, 40], BAR = [36, 46], WRECK = { x: -33, z: -46, ry: 1.05 }, KELP = [34, -43, 13], CLAM = [-13.5, 15.5], ANCHOR = [10.4, 30.2];
+// where the six stones lie [x, y, z]; the fifth is in the hold of the wreck, worked out when the wreck is built
+export const STONES = [[8.2, -5.35, 32.4], [-13.5, -4.75, 15.5], [18, -14.6, -11.4], [-23.2, -16.1, -10.4], [WRECK.x, -23.4, WRECK.z], [34, -23.7, -43]];
+// value noise, for shapes
+const P = new Float32Array(4096); { let s = 4711; for (let i = 0; i < 4096; i++) { s = s * 16807 % 2147483647; P[i] = (s % 100003) / 100003; } }
+const h3 = (x, y, z) => P[((x * 73 ^ y * 157 ^ z * 311) & 4095)];
+export function n3(x, y, z) { const i = floor(x), j = floor(y), k = floor(z); let a = x - i, b = y - j, c = z - k; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const q = (y0, z0) => { const p = h3(i, y0, z0); return p + (h3(i + 1, y0, z0) - p) * a; }; const e = q(j, k), f = q(j, k + 1), g = e + (q(j + 1, k) - e) * b, h = f + (q(j + 1, k + 1) - f) * b; return g + (h - g) * c; }
+export const n2 = (x, z) => n3(x, 7.5, z), fb = (x, z) => n2(x, z) * .6 + n2(x * 2.1 + 9, z * 2.1) * .28 + n2(x * 4.3, z * 4.3 + 5) * .12;
+const smax = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * k * .25; }, smin = (a, b, k) => -smax(-a, -b, k);
+
+// where the reef wall runs
+export const wall = x => -8 - .0098 * x * x + 2.6 * sin(x * .13 + .6) + 1.2 * sin(x * .31);
+// the cave: a chain of round rooms through the reef [x, y, z, r]
+export const CAVE = [[-31, -18.5, -29, 3.4], [-27, -16.6, -22, 3.2], [-23.6, -14.0, -14.5, 3.5], [-22.2, -13.2, -9.5, 4.9], [-19.8, -9.0, -12.6, 2.6], [-19.0, -5.4, -14.4, 2.2], [-18.8, -.5, -15.0, 2.5]];
+export const caveD = (x, y, z) => { let d = 99; for (let i = 0; i < CAVE.length - 1; i++) { const a = CAVE[i], b = CAVE[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = max(0, min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz))); d = min(d, hypot(x - a[0] - dx * t, (y - a[1] - dy * t) * 1.12, z - a[2] - dz * t) - (a[3] + (b[3] - a[3]) * t)); } return d; };
+const caveXZ = (x, z) => { let d = 99, y = 0; for (let i = 0; i < CAVE.length - 1; i++) { const a = CAVE[i], b = CAVE[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = max(0, min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz + 1e-6))), r = a[3] + (b[3] - a[3]) * t, e = hypot(x - a[0] - dx * t, z - a[2] - dz * t) - r; if (e < 4 && a[1] + (b[1] - a[1]) * t - r < y) y = a[1] + (b[1] - a[1]) * t - r; d = min(d, e); } return [d, y]; };
+// lone coral heads and pinnacles [x, y, z, r, tall]
+export const HEADS = [[-13, -5.6, 21, 2.3, 1.2], [15, -5.4, 19, 3.0, 1.0], [3, -5.2, 12, 1.9, 1.3], [-25, -5.4, 11, 3.2, 1.1], [27, -5.4, 27, 2.4, 1.2], [-4, -6, 29.5, 1.7, 1.0], [11, -5.9, 25.5, 1.9, 1.15], [40, -5.4, 14, 3.4, 1.1], [20, -5, 5, 2.2, 1.2], [-39, -5.6, 17, 2.6, 1.2], [21, -24, -29, 2.8, 2.5], [-17, -24.6, -33, 2.0, 1.9], [47, -25, -56, 3.6, 2.7], [-50, -25, -58, 4.0, 2.9], [16, -25, -63, 2.6, 1.7], [-19, -25, -62, 2.4, 2.0]];
+// the ground under everything: sand
+export function height(x, z) {
+  const d = z - wall(x), far = hypot(x * .8, z - 30); let lag = -5.0 - 1.7 * sm((22 - abs(z - 26)) / 26) + .9 * (fb(x * .07, z * .07) - .5) * 2 + .10 * sin(x * .5 + 2 * sin(z * .23)); void far;
+  const i = hypot((x - ISLET[0]) * .92, z - ISLET[1]) + 2.4 * (n2(x * .13, z * .13) - .5); lag = max(lag, 0) + lerp(lag, 2.3, sm((19 - i) / 17)) - max(lag, 0); const b = hypot((x - BAR[0]) * .62, (z - BAR[1]) * 1.15) + 1.6 * (n2(x * .15 + 4, z * .15) - .5); lag = lerp(lag, .42, sm((13 - b) / 11.5)); const rim = sm((hypot(x * .92, min(0, z - 40) * .0 + max(0, z - 40) * 1.5) - 52) / 18); lag = lerp(lag, -2.1, rim * .55);
+  let deep = -24.4 - .9 * (fb(x * .05 + 3, z * .05) - .5) * 2; const p = hypot(x - PLAZA.x, z - PLAZA.z); deep = lerp(deep, PLAZA.y - .55, sm((PLAZA.r + 6 - p) / 6)); const edge = -67 + 4 * sin(x * .09) + .004 * x * x - z; deep -= 34 * sm(edge / 16) + max(0, edge) * .3; const t = sm((10.6 - d) / 4.6); let y = lerp(lag, deep, t); if (d < 12 && d > -14) { const [c, f] = caveXZ(x, z); if (c < 3.4) y = min(y, lerp(f - 2.2, y, sm((c - 1.2) / 2.2))); } return y;
+}
+const PASS = 8.5;
+// the rock: under 0 inside, over 0 in open water
+export function rock(x, y, z) {
+  if (y > 1.5) return y; const w = wall(x), d = z - w; let r = 99; if (d > -13 && d < 17 && y > -31) {
+    const but = 7.4 * exp(-(((x + 21) / 8.5) ** 2) - (((y + 8) / 8) ** 2)), sh = 2.6 * exp(-(((y + 6.2) / 3.4) ** 2)) - 3.2 * exp(-(((y + 14.2 + 1.5 * sin(x * .19)) / 3.2) ** 2)) * (.45 + .55 * sin(x * .11 + 1.2) ** 2) + 2.8 * sm((-19 - y) / 7), f = d + sh + but + 4.4 * (n3(x * .13, y * .10, 3.3) - .5) + 2.4 * (n3(x * .33, y * .30, z * .1 + 8.1) - .5);
+    const top = y - (-3.0 - 3.4 * sm((d - 6.5) / 6) - 1.0 * sm((3 - d) / 5) + 2.2 * (n2(x * .17, z * .17) - .5) + .9 * (n2(x * .42 + 3, z * .42) - .5)); r = smax(smax(-f * .8, top, 2.6), (d - 11.5 - 2 * n2(x * .2, 4)) * .75, 2);
+    const g = max(abs(x - PASS - 1.6 * sin(z * .22)) - 2.3 - .6 * (n3(x * .2, y * .3, z * .3) - .5) - .07 * (y + 8), lerp(-8.6, -5.6, sm((d - 1) / 9)) - y); r = smax(r, -g, 1.5); if (x < -8 && x > -40) { const c = caveD(x, y, z); if (z > -16 && y < -7) r = min(r, c - 1.4); /* the big room keeps a wall all round it */ r = smax(r, -c, 1.1); } }
+  for (const h of HEADS) { const dx = x - h[0], dz = z - h[2]; if (dx * dx + dz * dz > (h[3] + 4) ** 2) continue; const k = (y - h[1]) / h[4], e = hypot(dx, dz, k) * (1 + .18 * sin(Math.atan2(dz, dx) * 3 + h[0])) - h[3]; r = smin(r, e * .75, 1); }
+  if (r < 4) r += .95 * (n3(x * .62, y * .62, z * .62) - .5) + .42 * (n3(x * 1.5, y * 1.5, z * 1.5 + 3) - .5); return r;
+}
+// anything else you can bump into: upright posts [x, z, y0, y1, r] and turned boxes [x, y, z, half w, half h, half d, turn]
+export const POSTS = [], BLOCKS = [];
+export function field(x, y, z) {
+  const g = height(x, z); let d = min((y - g) * .85, rock(x, y, z)); if (g > -2.2) d = min(d, (-1.05 - g) * 2.2); for (const p of POSTS) { const e = hypot(x - p[0], z - p[1]) - p[4]; if (e > d) continue; const v = max(p[2] - y, y - p[3]); d = min(d, v > 0 ? hypot(max(e, 0), v) : e); }
+  for (const b of BLOCKS) { const dx = x - b[0], dy = y - b[1], dz = z - b[2]; if (dx * dx + dy * dy + dz * dz > (b[3] + b[4] + b[5] + 2) ** 2) continue; const c = cos(b[6] || 0), s = sin(b[6] || 0), a = abs(dx * c - dz * s) - b[3], e = abs(dy) - b[4], f = abs(dx * s + dz * c) - b[5]; d = min(d, hypot(max(a, 0), max(e, 0), max(f, 0)) + min(0, max(a, e, f))); } return d;
+}
+// gentle water that turns you round at the edge of things
+export function current(x, y, z) { const B = BOUNDS, k = (v, a) => sm(v / a) * 3.2 + max(0, v - a) * 1.3; return [k(B[0] + 8 - x, 8) - k(x - B[2] + 8, 8), 0, k(B[1] + 8 - z, 8) - k(z - B[3] + 8, 8)]; }
+// what the bed is made of: sand, rubble, rock, gravel
+export function bed(x, z) { const d = z - wall(x), r = sm((15 - abs(d - 2)) / 7) * .9, p = hypot(x - PLAZA.x, z - PLAZA.z); let rub = r * (.35 + .9 * n2(x * .3, z * .3)); for (const h of HEADS) rub = max(rub, sm((h[3] + 3.2 - hypot(x - h[0], z - h[2])) / 3) * .8); rub = max(rub, sm((PLAZA.r + 9 - p) / 6) * .35 * n2(x * .5, z * .5) * 1.6); const g = sm((n2(x * .09 + 8, z * .09) - .62) / .15) * .6; return [max(.02, 1 - rub - g), rub, 0, g]; }
+// sea grass grows in the lagoon near the islet and in patches elsewhere
+export const meadow = (x, z) => { const y = height(x, z); if (y > -1.4 || y < -8) return 0; const a = sm((26 - hypot(x - ISLET[0] - 8, z - ISLET[1] + 4)) / 9), b = sm((fb(x * .10 + 20, z * .10) - .55) / .1); return min(1, max(a * sm((fb(x * .2, z * .2) - .36) / .12), b * .8)) * sm((z - wall(x) - 14) / 5); };
+void PI; void sqrt;

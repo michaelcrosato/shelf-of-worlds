@@ -69,7 +69,7 @@ export const DECODE = 'vCol=vec4(aCol.rgb*aCol.rgb*2.,aCol.a); vLayer=floor(aFx.
 
 // ---- the surface shader
 // defines: SUN GRID LM VLIT | CROWD (people posed from a texture) SKIN | SWAY (wind) | CUT (cut-out leaves) LEAF (light through) | GLASS
-//          TINT (each copy its own colour) SNOW (settles on top faces) TERRAIN (blends four surfaces by a painted map)
+//          TINT (each copy its own colour) SNOW (settles on top faces) SPARK (snow that glints) TERRAIN (blends four surfaces by a painted map)
 export const SURF_VERT = /* glsl */`
 in vec4 aCol,aFx; out vec3 vP,vN; out vec2 vUv; out vec4 vCol; flat out float vLayer; out vec3 vFx; out float vRel;
 #ifdef SKIN
@@ -195,6 +195,9 @@ void main(){
   #ifdef GRID
     float open=0.; if(uWet>0.){ open=rainOpen(vP+N*.12)*uWet; float up=clamp(N.y,0.,1.); float wet=open*mix(.55+.45*vn(vec2(vP.x+vP.z,vP.y*.35)*vec2(5.,1.)),1.,up); alb*=mix(1.,.62,wet*(1.-metal)); rough=mix(rough,rough*.42,wet); Nb=normalize(mix(Nb,N,wet*.45*up)); }
   #endif
+  #ifdef SPARK
+  float spS=0.;
+  #endif
   vec3 F0=mix(vec3(.04),alb,metal); float nv=clamp(dot(Nb,V),0.,1.); vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); vec3 dif=alb*(1.-metal),col=vec3(0.); float occ=1.,amb=0.; vec3 R=reflect(-V,Nb);
   #ifdef SUN
   {
@@ -205,6 +208,9 @@ void main(){
     #else
       if(ndl>0.||vFx.z<-.5) s=sunShadow(vP,N)*smoothstep(-.02,.12,dot(N,uSunDir)); vec3 H=normalize(uSunDir+V); float a2=rough*rough; a2=max(a2*a2,2e-3); float nh=clamp(dot(Nb,H),0.,1.); float D=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.)); float vh=clamp(dot(V,H),0.,1.); vec3 Fs=F0+(1.-F0)*pow(1.-vh,5.); float k=rough*.5+.1; float G=1./((nv*(1.-k)+k)*(max(ndl,0.)*(1.-k)+k)*4.);
       col+=uSunCol*s*max(ndl,0.)*(dif+Fs*min(D*G,40.));
+    #endif
+    #if defined(SPARK)&&!defined(LEAF)
+    spS=s;
     #endif
     vec3 e=skyLight(Nb,vis)+bounce(vP,Nb,vRel)+uFill*(1.-vis.w)*(.7+.3*Nb.y); e*=vCol.a; col+=dif*e; amb=lum(dif*e);
     #ifdef LEAF
@@ -236,6 +242,23 @@ void main(){
     #endif
     col+=pow(1.-nv,3.)*uRim*volC(vP+vec3(0.,.3,0.))*(.25+alb); amb+=lum(dif*e);
   }
+  #endif
+  // SPARK: crystals in snow that wink as you move. The cells grow with distance, so a glint stays about a pixel wide
+  #ifdef SPARK
+  { float dd=length(cameraPosition-vP),g=exp2(floor(log2(max(dd,1.6)*.0065))); vec2 q=vP.xz/g; vec3 r=h33(vec3(floor(q),g*97.)); float pt=smoothstep(.42,.10,length(fract(q)-.3-.4*r.xy)); vec3 rn=normalize(r*2.-1.+vec3(0.,.8,0.)); float k=smoothstep(.2,.7,N.y)*smoothstep(60.,14.,dd);
+    #ifdef TERRAIN
+    k*=clamp(sp.x+sp.y*.45,0.,1.);
+    #elif defined(SNOW)
+    k*=sn;
+    #endif
+    vec3 gl=vec3(0.);
+    #ifdef SUN
+    gl+=uSunCol*spS*pow(max(0.,dot(rn,normalize(uSunDir+V))),260.)*22.;
+    #endif
+    #ifdef GRID
+    { vec3 l=volDir(vP+N*.33); gl+=volC(vP+N*.2)*pow(max(0.,dot(rn,normalize(l/(length(l)+1e-4)+V))),260.)*9.; }
+    #endif
+    col+=gl*pt*k; }
   #endif
   vec3 env=textureLod(uEnv,boxed(vP,R),rough*6.5).rgb*uEnvOn;
   #ifdef GLASS
