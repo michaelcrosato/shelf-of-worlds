@@ -139,7 +139,7 @@ void main(){
 
 export const SURF_FRAG = /* glsl */`
 in vec3 vP,vN; in vec2 vUv; in vec4 vCol; flat in float vLayer; in vec3 vFx; in float vRel; out vec4 outC;
-uniform sampler2DArray uAlb,uNrm; uniform samplerCube uEnv; uniform float uEnvOn,uGain,uBump,uRim,uFin; uniform vec3 uTint; uniform vec4 uBoxA,uBoxB;
+uniform sampler2DArray uAlb,uNrm; uniform samplerCube uEnv; uniform float uEnvOn,uGain,uBump,uRim,uFin; uniform vec3 uTint; uniform vec4 uBoxA,uBoxB; uniform vec3 uBoxC;
 #ifdef CUT
 uniform sampler2D uLeaf;
 #endif
@@ -155,7 +155,7 @@ uniform sampler2D uSplat; uniform vec4 uTile; uniform vec4 uLays;
 #ifdef SNOW
 uniform float uSnow;
 #endif
-vec3 boxed(vec3 p, vec3 r){ if(uBoxA.w<.5) return r; r+=vec3(lessThan(abs(r),vec3(1e-3)))*2e-3; vec3 a=(uBoxA.xyz-p)/r,b=(uBoxB.xyz-p)/r; vec3 m=max(a,b); float t=min(min(m.x,m.y),m.z); return p+r*max(t,.01)-vec3(0.,uBoxB.w,-1.); }
+vec3 boxed(vec3 p, vec3 r){ if(uBoxA.w<.5) return r; r+=vec3(lessThan(abs(r),vec3(1e-3)))*2e-3; vec3 a=(uBoxA.xyz-p)/r,b=(uBoxB.xyz-p)/r; vec3 m=max(a,b); float t=min(min(m.x,m.y),m.z); return p+r*max(t,.01)-uBoxC; }
 void main(){
   float nl=length(vN); vec3 N=nl>1e-4?vN/nl:vec3(0.,1.,0.);
   #ifndef LEAF

@@ -1,0 +1,77 @@
+// Night market: rain, neon and noodles on one short street. It is built twice from the same plan (layout.js), once drawn in code (drawn.js)
+// and once modelled in Blender (modelled.js), and the menu swaps one for the other where you stand.
+import { THREE, wrap } from '../../engine/world.js';
+import { Geo } from '../../engine/gfx/geo.js';
+import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
+import { rainMap, rain, steam, Sparks } from '../../engine/gfx/weather.js';
+import { Quest, bodies } from '../../engine/play/life.js';
+import { drift } from '../../engine/audio/sound.js';
+import { L } from './layout.js';
+import { drawn } from './drawn.js';
+import { modelled, fetchModels } from './modelled.js';
+const { sin, cos, atan2, hypot, max, min, abs, PI, exp } = Math, SAVE = 'pw:market:lit', NIGHT = 0x05070c;
+const saved = v => { try { return v === undefined ? localStorage.getItem(SAVE) : v === null ? localStorage.removeItem(SAVE) : localStorage.setItem(SAVE, v); } catch { } };
+const blender = app => app.set?.market === 'blender';
+
+export const world = {
+  schemes: ['walk'], people: 18, bounds: [-6, -16, 6, 15.4], ground: (x, z) => 'stone', start: [L.start[0], L.start[1], PI], env: [0, 2.2, -1],
+  surfaces: ['plaster', 'brick', 'panel', 'wood', 'fabric', 'concrete', 'shutter', 'plastic', 'tile', 'rubber', 'card', 'rust'],
+  hero: { body: 'coat', legs: 'pants', shoe: 'boot', hair: 'short', bag: 'satchel', scarf: 'long', glow: [.35, 1, .85], accent: [.85, .22, .12] },
+  walk: { walk: 1.7, run: 3.6, sprint: 5.2 }, camera: { walk: { dist: 4.6, up: 1.45, side: .22, fov: 50, low: -.12, high: .62, rest: .13 } },
+  look: () => ({ light: 'grid', wet: 1, clear: NIGHT, far: 90, wind: [.3, .1, .2, 0], env: { clear: NIGHT, box: [[-6, -.02, -16.6], [6, 10, 17]] }, haze: { density: [.010, .010, .55, .8], color: [.0036, .0062, .0110], lamps: .40, noise: 1, reach: 46, sky: 1, beyond: [.050, .040, .085], beyondLow: [.10, .035, .05] } }),
+  // the Blender version has files to fetch before it can be built
+  async fetch(app, on) { return blender(app) ? fetchModels('worlds/market/assets/', on) : null; },
+  *build(W) {
+    const R = W.R, S = W.space, files = W.files; W.drawn = !files; yield 'Hanging the lamps'; const li = makeLighting(L); for (const f of li.build()) { void f; yield; } W.light = useLighting(R, li);
+    for (const s of L.solids) { const [x0, y0, z0, x1, y1, z1] = s.b, b = S.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, { y0, y1 }); if (!s.walk) b.off = true; else if (y1 < 1.2 && !s.nl) S.deck((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y1, { kind: y1 > .93 ? 'metal' : 'wood' }); }
+    const g = files ? modelled(W, L, li, files) : drawn(W, L, li); let r; yield files ? 'Setting out the Blender models' : 'Drawing the stalls and signs'; while (!(r = g.next()).done) yield; const M = W.M = r.value; W.files = null;
+    yield 'Letting the rain in'; rainMap(R, W.root, [-7, -17.5, 14, 35], 4.55, [280, 700]); rain(R, { half: 6.4 }); const n0 = L.stalls[0]; steam(R, [...[-4.2, -2.9, -1.7].map(z => [n0.x + .75, 1.15, z, .8]), [L.cart.x, 1.15, L.cart.z, .75], [L.kiosk.x, 1.25, L.kiosk.z, .55], [-1.9, .02, 6.9, 1.2], [3.1, .02, -6.6, 1.3], [-5.3, .4, -.05, 1]]); R.mirror({ y: 0, hide: [M.ground], clear: NIGHT }); W.sparks = new Sparks(R, { count: 90, size: .05 });
+    yield 'Opening the stalls'; people(W, M); const q = W.quest = new Quest(W, { items: L.cells.map(([x, z], i) => ({ x, z, y: 0, up: .8, where: WHERE[i] })), words: 'Five lamp cells rolled away in the rain', after: saved() ? 'The big sign is lit' : 'Take the cells to the noodle cook', take: it => { M.cells[it.i].visible = false; W.sparks.burst(it.x, .4, it.z, 26, 1); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = q.left(); W.ui.say(n ? `<b>A lamp cell</b> ${it.where}. ${n === 1 ? 'One more to find' : n + ' more to find'}.` : '<b>That\'s all five.</b> Take them to the cook at Low Tide.'); W.goal(); } });
+    q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); return {};
+  },
+  ready(W) { bodies(W, W.cast.map(a => a.p)); },
+  hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The big sign is dark.</b> Five lamp cells rolled off down the street, glowing green. Find them for the noodle cook.', 9); },
+  forget() { saved(null); },
+  spot: W => W.lit ? null : { x: L.cook[0], z: L.cook[1], y: 0, up: 1.9 },
+  menu: W => [{ name: W.drawn ? 'See it built in Blender' : 'See it drawn in code', go: () => { W.app.set.market = W.drawn ? 'blender' : 'code'; W.app.saved(); W.app.reopen(); }, help: W.drawn ? 'This street is drawn by code alone. The other one was modelled, lit and animated in Blender from the same plan: a 7 MB download.' : 'This street was modelled in Blender. The other one is drawn by code alone, with no model or picture files.' }],
+  update(W, dt) {
+    const t = W.t, me = W.me, M = W.M; for (const it of W.quest.items) { const o = M.cells[it.i]; if (it.got) continue; o.position.set(it.x, .10 + .04 * sin(t * 2 + it.i), it.z); o.rotation.y = t * .8 + it.i; if (hypot(it.x - me.x, it.z - me.z) < .85 && me.y < 1) W.quest.take(it); }
+    if (W.lit && W.fin < 1) { W.fin = min(1, W.fin + dt / 2.6); if ((W.ft = (W.ft || 0) + dt) > .09 || W.fin === 1) { W.ft = 0; W.light(W.fin); } } W.party = max(0, (W.party || 0) - dt);
+    const koi = M.koi; koi.visible = W.fin > 0; if (koi.visible) { koi.material.uniforms.uOn.value = W.fin; const a = t * .22; koi.position.set(sin(a) * 2.6, 4.75 + .35 * sin(t * .5), -3.2 + cos(a) * 5.6); koi.rotation.set(.06 * sin(t * .5), atan2(cos(a) * 2.6, -sin(a) * 5.6), -.18); }
+    const T = (t + 14) % 26, run = T < 7.5; M.train.position.x = -48 + T * 15; M.train.visible = run; if (run !== W.running) { W.running = run; if (run) W.sound.loop('train', 'engine', { x: 0, z: -18, k: .5, near: 9 }); else W.sound.drop('train'); }
+    folk(W, dt); W.sparks.update(dt);
+    if (W.seat && (W.input.steering || W.input.pressed('jump'))) { me.busy = false; me.act = ''; W.seat = null; W.off(W.stool[0] + 1, W.stool[1]); }
+  },
+  sounds(W) { const S = W.sound; S.loop('rain', 'rain', { k: .9 }); S.loop('talk', 'crowd', { x: 0, z: -2, k: .55, near: 7 }); S.loop('pan', 'grill', { x: -4, z: -3, k: 1, near: 1.8 }); S.loop('fire', 'fire', { x: L.cart.x, z: L.cart.z, k: .6, near: 1.4 }); S.loop('sign', 'hum', { x: -4.6, z: 5.6, k: .5, near: 1.6 }); S.song(NEON, { k: .75 }); },
+  close(W) { W.sound.drop('train'); }
+};
+const NEON = drift({ bpm: 66, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], chords: [[0, 2, 4], [5, 7, 9], [3, 5, 7], [4, 6, 8]], hold: 2, mid: 'pluck', top: 'glass', k: .8, busy: .5 });
+const WHERE = ['by the rain barrel', 'behind the skewer cart', 'against the wall by the noodle stall', 'under the pipes past the fish tanks', 'at the far end, near the gate'];
+
+// ---- the people. The crowd keeps where everyone is and what they do; in the Blender version its own bodies stay hidden and the Blender ones follow
+function people(W, M) {
+  const C = W.crowd, KIT = { cook: { body: 'shirt', apron: true, hat: 'band', accent: [.12, .13, .16] }, v1: { body: 'coat', hat: 'goggles', apron: true }, v2: { body: 'coat', hair: 'bun', scarf: 'short' }, v3: { body: 'shirt', hat: 'cap', apron: true }, v4: { body: 'coat', hat: 'band', apron: true }, v5: { body: 'coat', hair: 'long', scarf: 'short' }, v6: { body: 'shirt', hat: 'cap', apron: true }, c1: { body: 'hoodie' }, c2: { body: 'coat', hat: 'cap' }, c3: { body: 'coat', hair: 'long' }, c4: { body: 'coat', hair: 'bob', bag: 'tote' }, c5: { body: 'coat' }, c6: { body: 'coat', hair: 'bob', scarf: 'short' }, w1: { body: 'parka' }, w2: { body: 'coat', hat: 'cap', bag: 'backpack' } };
+  if (W.drawn) for (const n of L.npcs) if (n.umb) { const g = new Geo(3); M.umbrella(g, .62, n.umb, { glow: .30, len: .92 }); C.thing('umb-' + n.id, g.geometry(), W.mat({ bump: .3, side: THREE.DoubleSide }), 2); }
+  W.cast = L.npcs.map((n, i) => { const at = n.path ? n.path[0] : [n.x, n.z], p = C.person({ body: 'coat', legs: 'pants', shoe: 'boot', hair: 'short', ...KIT[n.id], top: n.top, pants: n.pants, hairc: n.hair, accent: KIT[n.id]?.accent || n.pants.map(v => v * 1.6 + .05), at: { x: at[0], z: at[1], ry: n.ry || 0 } }); p.act = n.path ? '' : n.act === 'idle' ? '' : n.act; p.phase = i * 1.7; if (n.act === 'sit') p.seat = .64; if (n.umb) { p.hold = 'umb'; if (W.drawn) p.items.push({ thing: 'umb-' + n.id, bone: 'handL', at: [0, -.25, .60], turn: [1.87, 0, 0] }); } return { n, p, seg: 1, i }; });
+  if (!W.drawn) { const add = o => { o.traverse(q => { q.userData.noRain = true; }); W.root.add(o); }; W.hero = {}; const h = W.rigs = { me: M.people.hero({ hair: [.10, .055, .06] }), cast: W.cast.map(a => M.people.npc(a.n)) }; add(h.me.obj); h.cast.forEach(r => add(r.obj)); W.cast.forEach(a => { a.p.ghost = true; }); }
+}
+function folk(W, dt) {
+  const me = W.me, t = W.t, S = W.space, A = W.R.U.uActors.value; me.ghost = !W.drawn; const list = [];
+  for (const a of W.cast) {
+    const { n, p } = a, d = hypot(me.x - p.x, me.z - p.z); if (n.path) { const q = n.path[a.seg], dx = q[0] - p.x, dz = q[1] - p.z; if (hypot(dx, dz) < .25) a.seg = (a.seg + 1) % n.path.length; const near = hypot(me.x - p.x - sin(p.ry) * .5, me.z - p.z - cos(p.ry) * .5) < .75; p.speed += ((near || W.party > 0 ? 0 : n.speed) - p.speed) * (1 - exp(-5 * dt)); p.ry = wrap(p.ry + wrap(atan2(dx, dz) - p.ry) * (1 - exp(-3.5 * dt))); p.x += sin(p.ry) * p.speed * dt; p.z += cos(p.ry) * p.speed * dt; p.self = true; S.push(p, .26); p.self = false; p.phase += dt * (1.5 + p.speed * 2.15) * min(1, p.speed * 1.6); }
+    const to = wrap(atan2(me.x - p.x, me.z - p.z) - p.ry), look = d < 2.6 && !n.path && abs(to) < 1.5 ? max(-1.1, min(1.1, to)) : 0; p.look += (look - p.look) * (1 - exp(-4 * dt)); p.happy = W.party > 0 && !n.umb && n.act !== 'sit' ? min(1, W.party) : 0; if (n.act !== 'sit' && d < 12) list.push([d, p]);
+  }
+  me.lookx = (me.lookx || 0) + ((W.party > 0 ? .5 : 0) - (me.lookx || 0)) * (1 - exp(-4 * dt)); list.sort((a, b) => a[0] - b[0]); A[0].set(me.x, me.y, me.z, me.y < .3 ? 1 : 0); for (let i = 1; i < 10; i++) { const q = list[i - 1]; if (q) A[i].set(q[1].x, 0, q[1].z, 1); else A[i].set(0, -99, 0, 0); }
+  if (W.rigs) { const show = (r, p, n) => { r.obj.visible = p.visible; r.obj.position.set(p.x, p.y, p.z); r.obj.rotation.set(p.rx, p.ry, p.rz); r.update({ t: t + p.id * 3.3, id: p.id, speed: p.speed, phase: p.phase, turn: p.turn, turnRate: (p.turn || 0) * 9, look: p.look, lookx: p.lookx, act: p.speed > .1 ? '' : n ? n.act : p.act === 'bench' ? 'sit' : '', umb: !!n?.umb, happy: p.happy }, dt); }; show(W.rigs.me, me); W.cast.forEach((a, i) => show(W.rigs.cast[i], a.p, a.n)); }
+}
+
+// ---- who has something to say, and what they give you
+function spots(W) {
+  const S = W.spots, say = (who, l) => { let i = -1; return () => { i = (i + 1) % l.length; W.ui.say(`<b>${who}:</b> "${l[i]}"`, 6); W.sound.play('ui'); }; }, by = id => W.cast.find(a => a.n.id === id).p, free = () => !W.seat;
+  const wait = say('Cook', ['My sign\'s dead. Five lamp cells rolled off down the street. They glow green, you can\'t miss them.', 'Look low. They roll until something stops them.', 'No sign, no customers. Well, two customers.']), done = say('Cook', ['Best that sign has looked in years.', 'Sit, sit. The bowl by the end stool is yours.']);
+  S.add({ x: L.cook[0], z: L.cook[1], y: 0, r: 1.7, label: () => W.quest.done && !W.lit ? 'Hand over the cells' : 'Talk to the cook', when: free, use: () => { if (W.lit) return done(); if (!W.quest.done) return wait(); W.lit = true; saved('1'); W.party = 6; W.quest.o.after = 'The big sign is lit'; W.sound.play('done'); W.sound.play('light'); W.input.rumble(.5, .8, 300); W.sparks.burst(-3.6, 1.4, -3, 40, 1.3); W.goal(); W.ui.say('<b>Cook:</b> "There she goes! Stay, the first bowl\'s on me."', 7); } });
+  W.stool = [-2.62, -3.0]; S.add({ x: -2.3, z: -3.75, y: 0, r: .8, label: 'Take the free stool', when: () => free() && W.lit, use: () => { const m = W.me; W.feet.vx = W.feet.vz = 0; m.x = W.stool[0]; m.z = W.stool[1]; m.y = 0; m.ry = -1.5; m.busy = true; m.act = W.drawn ? 'sit' : 'bench'; m.seat = .64; W.seat = true; W.sound.play('ui'); W.ui.say('<b>Hot broth, cold rain.</b> Move to get up.', 5); } });
+  const V = { v1: ['Every part here worked once.', 'That arm on the counter? It waves when it likes you.'], v3: ['The green ones hum if you hold them up to your ear.', 'Fresh this morning. Which morning, I don\'t ask.'], v4: ['Don\'t tap the glass. The blue one taps back.', 'They only sleep when the train goes by.'], v5: ['They grow in the gutter light. It suits them.', 'Take one home and it leans toward the nearest sign.'], v6: ['Nine lanterns, one kettle. That\'s the whole secret.', 'Careful, it stays hot for an hour.'] }, WHO = { v1: 'Parts dealer', v3: 'Fruit seller', v4: 'Fish keeper', v5: 'Flower seller', v6: 'Tea maker' };
+  for (const id in V) { const p = by(id), f = say(WHO[id], V[id]), side = Math.sign(p.x) || 1, q = id === 'v6' ? { x: .5, z: -6.35 } : { x: p.x - side * 1.95, z: p.z }; S.add({ ...q, y: 0, r: id === 'v6' ? 1.2 : 1.35, label: 'Talk to the ' + WHO[id].toLowerCase(), when: free, use: f }); }
+  const u = by('v2'); S.add({ x: u.x + 1.95, z: u.z, y: 0, r: 1.35, when: free, label: () => !W.drawn ? 'Talk to the umbrella seller' : W.me.hold === 'umb' ? 'Give the umbrella back' : 'Borrow an umbrella', use: () => { const m = W.me; W.sound.play('ok'); if (!W.drawn) return W.ui.say('<b>Umbrella seller:</b> "Rain gear for a street where it never stops. Best trade there is."', 5); if (m.hold === 'umb') { m.hold = ''; m.items = m.items.filter(i => !i.umb); return W.ui.say('<b>Umbrella seller:</b> "Dry already? Lucky you."', 4); } m.hold = 'umb'; m.items.push({ thing: 'umb-w1', umb: 1, bone: 'handL', at: [0, -.25, .60], turn: [1.87, 0, 0] }); W.ui.say('<b>Umbrella seller:</b> "Bring it back when the rain stops." It never does.', 5); } });
+}
