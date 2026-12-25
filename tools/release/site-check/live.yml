@@ -1,0 +1,17 @@
+# After the Lab entry is up: every world opened from the live address in a real Chromium. Only on its own branch, never merged.
+name: Shelf check
+on: { push: { branches: [shelf-of-worlds-check] } }
+permissions: { contents: read }
+concurrency: { group: shelf-check, cancel-in-progress: true }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { part: ['market park reef harbour village sky', 'canyon toys moon jungle roofs'] } }
+    env: { BASE: "https://52in1.com/games/shelf-of-worlds/index.html", ON: laptop, GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: |
+          npm init -y >/dev/null && npm install playwright && npx playwright install --with-deps chromium && gh api "repos/$GITHUB_REPOSITORY/contents/.github/shelf/browser.mjs?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" > browser.mjs
+      - run: node browser.mjs ${{ matrix.part }}
