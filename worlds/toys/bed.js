@@ -21,7 +21,7 @@ export function bed(W) {
   const k = new Geo(22), stripe = (z, s) => { const q = ((z * .105 + s * .02) % 1 + 1) % 1; return q < .30 ? [.86, .50, .10] : q < .36 ? [.90, .82, .64] : q < .56 ? [.72, .17, .10] : q < .62 ? [.90, .82, .64] : q < .86 ? [.09, .31, .33] : [.90, .82, .64]; }, z0 = -30.5, z1 = B.z1 + .35, len = z1 - z0; k.set({ l: 'knit', c: [1, 1, 1], u: .36 });
   const hem = z => 5.0 + .8 * sin(z * .62) + .5 * sin(z * 1.9 + 1) + (z > -12 && z < -2 ? 0 : -.4), over = (u, v) => { const z = z0 + u * len, t = v < .70 ? v / .70 : 1, x = B.x0 - .1 + (w + .35) * t; if (v < .70) return [x, blanket(x, min(z, B.z1 - 2.6)) + .12 - (z > B.z1 - 1 ? (z - B.z1 + 1) ** 2 * .5 : 0), z];
     const q = (v - .70) / .30, y0 = blanket(B.x1 + .2, min(z, B.z1 - 2.6)), y = y0 - q * (y0 - hem(z)); return [B.x1 + .30 + .55 * sin(min(1, q * 3) * PI / 2) + q * (.42 * sin(z * 1.15) + .30 * sin(z * 2.3 + 2)), y, z]; };
-  k.surf(over, 96, 44, { thick: .22, size: [len, 27], col: (u, v) => { const c = stripe(z0 + u * len, 0), a = v > .985 ? .55 : 1; return [c[0] * a, c[1] * a, c[2] * a, 1]; } });
+  k.surf(over, 96, 32, { thick: .22, size: [len, 27], col: (u, v) => { const c = stripe(z0 + u * len, 0), a = v > .985 ? .55 : 1; return [c[0] * a, c[1] * a, c[2] * a, 1]; } });
   // over the foot, short, and the long tongue that reaches the floor
   const x2 = B.hill[1]; k.surf((u, v) => { const x = x2 - .2 + (B.x1 + .5 - x2) * u, y0 = blanket(x, B.z1 - 2.6) + .1, y = y0 - v * (5.4 + .6 * sin(x * .9) + .35 * sin(x * 2.2)); return [x, y, B.z1 + .34 + .55 * sin(min(1, v * 3) * PI / 2) + v * (.36 * sin(x * 1.3) + .2 * sin(x * 2.7))];
     }, 34, 26, { thick: .22, size: [12.6, 6], col: (u, v) => [...stripe(B.z1 + v * 12, 0), 1] });

@@ -3,7 +3,7 @@
 :root{color-scheme:dark;--deep:#0b1420;--ink:#f4f7fa;--glow:#ffd27a;--mark:#7be0c8;--soft:color-mix(in srgb,var(--ink) 72%,transparent);--panel:color-mix(in srgb,var(--deep) 86%,transparent);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--edge:clamp(14px,2.4vw,48px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{font-size:max(16px,min(1.42vw,2.5vh))}html.big{font-size:max(19px,min(1.75vw,3.1vh))}
-html,body{height:100%;overflow:hidden;background:var(--deep);color:var(--ink);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--deep);color:var(--ink);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 body{font:450 1rem/1.4 Archivo,ui-sans-serif,system-ui,sans-serif;font-stretch:100%}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
 [hidden]{display:none!important}.locked,.locked *{cursor:none!important}
@@ -54,14 +54,28 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 /* touch */
 #touch{position:fixed;inset:0;pointer-events:none}
 .stick{position:absolute;left:-64px;top:-64px;width:128px;height:128px;border-radius:50%;opacity:0;transition:opacity .12s;background:radial-gradient(circle,rgba(255,255,255,.10) 0 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 2px rgba(255,255,255,.42),0 0 0 1px rgba(0,0,0,.18)}.stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 1px 6px rgba(0,0,0,.35)}.stick.rim{box-shadow:inset 0 0 0 4px var(--mark)}
-.pad{position:absolute;right:calc(var(--r) + 12px);bottom:calc(var(--b) + 14px);width:250px;height:230px;--s:1;transform:scale(var(--s));transform-origin:100% 100%}
+.pad{position:absolute;right:calc(var(--r) + 12px);bottom:calc(var(--b) + 14px);width:260px;height:248px;--s:1;transform:scale(var(--s));transform-origin:100% 100%}
 .lefty .pad{right:auto;left:calc(var(--l) + 12px);transform-origin:0 100%}
 .tb{position:absolute;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;pointer-events:auto;touch-action:none;color:#fff;background:rgba(12,18,28,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.62)}.tb svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tb.on{background:rgba(255,255,255,.88);color:#10161f}
-.tb.s0{right:2px;bottom:8px;width:78px;height:78px}.tb.s1{right:92px;bottom:0;width:auto;min-width:72px;padding:0 18px 0 14px;height:60px;border-radius:30px;grid-auto-flow:column;gap:8px;font-weight:650;font-size:16px;white-space:nowrap}.tb.s2{right:8px;bottom:98px}.tb.s3{right:88px;bottom:82px;width:60px;height:60px}
-.tb.s4{right:12px;bottom:178px;width:60px;height:60px}
+.tb.s0{right:2px;bottom:8px;width:78px;height:78px}.tb.s1{right:96px;bottom:0;width:max-content;max-width:max(150px,calc(50vw - 120px));min-width:72px;padding:0 18px 0 14px;height:60px;border-radius:30px;grid-auto-flow:column;gap:8px;font-weight:650;font-size:16px;line-height:1.12}.tb.s2{right:8px;bottom:102px}.tb.s3{right:96px;bottom:78px;width:60px;height:60px}
+.tb.s4{right:12px;bottom:186px;width:60px;height:60px}
+/* for the left hand they are mirrored, so that a long word grows into the page and not off it */
+.lefty .tb{right:auto}.lefty .tb.s0{left:2px}.lefty .tb.s1{left:96px}.lefty .tb.s2{left:8px}.lefty .tb.s3{left:96px}.lefty .tb.s4{left:12px}
+/* held upright the page is narrow: the button with a word on it goes on top of the others, clear of the other thumb */
+@media (orientation:portrait){.tb.s1{right:4px;bottom:186px;max-width:62vw}.tb.s4{right:96px;bottom:2px}.lefty .tb.s1{left:4px}.lefty .tb.s4{left:96px}}
+/* on its side a small phone is low: the pad keeps clear of the menu button */
+@media (max-height:380px){.pad{transform:scale(min(var(--s),1.08))}}
 .tb.ctx{background:var(--glow);color:#161008;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 #menuBtn{position:fixed;right:calc(var(--r) + 10px);top:calc(var(--t) + 10px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(12,18,28,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);z-index:3}#menuBtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
 [data-device=pad] #menuBtn,[data-device=keys] #menuBtn{opacity:0;pointer-events:none}
+
+/* the first time by touch: a word about each thumb, gone as soon as both have been tried */
+#teach{position:fixed;inset:0;pointer-events:none;z-index:2;transition:opacity .4s;font-weight:650;text-shadow:0 1px 4px rgba(0,0,0,.7)}#teach.gone{opacity:0}
+#teach>div{position:absolute;bottom:22%;display:grid;justify-items:center;gap:.3rem;text-align:center;transition:opacity .4s}#teach>div.ok{opacity:.25}#teach span{font-weight:500;font-size:.94rem}
+#teach .tw{left:var(--l);right:52%}#teach .tl{left:46%;right:calc(var(--r) + 176px)}.lefty #teach .tw{left:52%;right:var(--r)}.lefty #teach .tl{left:calc(var(--l) + 176px);right:46%}
+#teach i{position:relative;width:104px;height:44px;border-radius:22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);background:rgba(12,18,28,.34)}#teach i::after{content:"";position:absolute;left:33px;top:4px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.86);animation:slide 1.7s ease-in-out infinite alternate}@keyframes slide{from{transform:translateX(-29px)}to{transform:translateX(29px)}}
+#teach button{position:absolute;left:50%;top:34%;transform:translateX(-50%);min-height:50px;min-width:88px;padding:0 1.4rem;border-radius:25px;pointer-events:auto;text-align:center;font-weight:650;color:#fff;background:rgba(12,18,28,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+@media (orientation:portrait){#teach .tw{bottom:128px;right:46%}#teach .tl{bottom:calc(var(--b) + 286px);left:50%;right:var(--r)}.lefty #teach .tw{left:46%}.lefty #teach .tl{left:var(--l);right:50%}}
 
 /* choosing a world: windows side by side, the one you are on opens. When there are more than fit, they slide */
 #pick{position:fixed;inset:0;display:flex;background:var(--deep);z-index:4;transition:opacity .35s;overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}#pick::-webkit-scrollbar{display:none}
@@ -74,9 +88,13 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .pane.on h2{font-stretch:118%;font-size:clamp(2rem,4.3vw,5rem);max-width:12ch}
 .pane p{max-width:44ch;font-size:1.08rem;opacity:0;height:0;overflow:hidden;transition:opacity .3s}.pane.on p{opacity:1;height:auto}
 .pane .go{display:none;align-items:center;gap:.55em;font-weight:650;font-size:1.1rem;margin-top:.5rem;color:var(--pg)}.pane.on .go{display:flex}
-.pickfoot{position:fixed;right:calc(var(--edge) + var(--r));top:calc(var(--edge)*.7 + var(--t));display:flex;gap:1.2em;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:2}.pickfoot button{display:flex;gap:.5em;align-items:center;min-height:44px}
-[data-device=touch] .go .btn,[data-device=touch] .go kbd{display:none}
-@media (orientation:portrait){#pick{flex-direction:column;overflow:hidden auto;touch-action:pan-y}.pane{min-width:0;min-height:3.9rem}.pane.on{min-width:0;min-height:17rem}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw);top:50%;transform:translate(-50%,-50%)}.pane .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
+.pickfoot{position:fixed;right:calc(var(--edge) + var(--r));top:calc(var(--edge)*.7 + var(--t));display:flex;gap:1.2em;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:2}.pickfoot button{display:flex;gap:.5em;align-items:center;min-height:48px}
+[data-device=touch] .go .btn,[data-device=touch] .go kbd{display:none}[data-device=touch] .pane.on .go{justify-self:start;min-height:48px;padding:0 1.25rem;border-radius:1.6rem;background:var(--pg);color:var(--pd)}
+/* what was done there before */
+.had{display:none;gap:.4em;align-items:center;font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}.pane.on .had{display:flex}.had i{width:.8em;height:.8em;border-radius:50%;background:#ffd65c;box-shadow:0 0 0 .12em rgba(0,0,0,.35)}.had i.silver{background:#dfe8f2}.had i.bronze{background:#f0a878}
+/* a phone slides eleven big pictures: darkening them by a filter and stretching the letters costs it frames, so there they are only see-through */
+[data-device=touch] .pane img{filter:none;opacity:.64;transition:opacity .3s}[data-device=touch] .pane.on img{opacity:1}[data-device=touch] .pane h2{transition:none}
+@media (orientation:portrait){#pick{flex-direction:column;overflow:hidden auto;touch-action:pan-y}.pane{min-width:0;min-height:3.9rem}.pane.on{min-width:0;min-height:17rem}[data-device=touch] .pane.on{min-height:20.5rem}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw);top:50%;transform:translate(-50%,-50%)}.pane .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
 @media (orientation:landscape) and (max-height:480px){.pane .cap{padding:2rem .8rem .8rem}.pane h2{font-size:1.1rem}.pane.on .cap{padding-left:1.2rem}.pane.on h2{font-size:2.1rem}.pane.on p{font-size:.95rem;line-height:1.3}}
 
 /* the menu: a tall sheet on the left, with the world still in view beside it */
@@ -86,7 +104,7 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 [data-device=touch] .tabs .k{display:none}
 .rows{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;align-content:start;gap:.15rem;margin:0 -.8rem;touch-action:pan-y}.rows::-webkit-scrollbar{display:none}
 .row{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;width:100%;min-height:3.1rem;padding:.35rem .8rem;border-radius:.6rem;font-size:1.15rem;font-weight:560}
-.row.big{font-size:1.5rem;font-weight:700;min-height:3.6rem}.row.on{background:var(--ink);color:var(--deep)}.row .v{display:flex;gap:.5em;align-items:center;font-weight:650;font-variant-numeric:tabular-nums}.row .v button{width:44px;height:44px;display:grid;place-items:center;font-size:1.4em;line-height:1;color:inherit}
+.row.big{font-size:1.5rem;font-weight:700;min-height:3.6rem}.row.on{background:var(--ink);color:var(--deep)}.row .v{display:flex;gap:.5em;align-items:center;font-weight:650;font-variant-numeric:tabular-nums}.row .v button{width:48px;height:48px;display:grid;place-items:center;font-size:1.4em;line-height:1;color:inherit}
 .row .meter{width:7.5rem;height:.5rem;border-radius:.3rem;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}.row .meter i{display:block;height:100%;background:currentColor}
 .help{min-height:2.8em;color:var(--soft);max-width:44ch}
 .foot{display:flex;gap:1.3em;font-weight:600}.foot span{display:flex;gap:.5em;align-items:center}[data-device=touch] .foot{display:none}
@@ -96,7 +114,10 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 
 /* opening a world */
 #load{position:fixed;inset:0;z-index:6;display:grid;align-content:end;gap:.6rem;padding:var(--edge) calc(var(--edge) + var(--l)) calc(var(--edge) + var(--b));background:var(--deep) center/cover no-repeat;transition:opacity .5s}#load::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--deep),transparent 60%)}#load>*{position:relative}
-#load.off{opacity:0;pointer-events:none}.ltitle{font-weight:760;font-stretch:118%;font-size:clamp(2.2rem,7vw,5rem);line-height:1;max-width:12ch}.lstep{min-height:1.5em}.lbar{height:.4rem;border-radius:.2rem;background:color-mix(in srgb,var(--ink) 22%,transparent);overflow:hidden;max-width:36rem}.lbar i{display:block;height:100%;width:0;background:var(--glow);transition:width .2s}
-.wrong{position:relative;max-width:46ch;font-size:1.1rem}
+#load.off{opacity:0;pointer-events:none}.ltitle{font-weight:760;font-stretch:118%;font-size:clamp(2.2rem,7vw,5rem);line-height:1;max-width:12ch}.lstep{min-height:1.5em}.lbar{height:.4rem;border-radius:.2rem;background:color-mix(in srgb,var(--ink) 22%,transparent);overflow:hidden;max-width:36rem}.lbar{position:relative}.lbar i{display:block;height:100%;border-radius:inherit;background:var(--glow);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}
+/* a light that runs along the line. The screen moves it by itself, so it goes on while the world is being worked out */
+.lbar::after{content:"";position:absolute;inset:0;width:30%;background:linear-gradient(to right,transparent,color-mix(in srgb,var(--ink) 80%,transparent),transparent);will-change:transform;animation:run 1.5s linear infinite}@keyframes run{from{transform:translateX(-110%)}to{transform:translateX(450%)}}
+#load.stuck .lbar,#load.stuck .lstep{display:none}
+.wrong{position:relative;max-width:46ch;font-size:1.1rem;display:grid;gap:1rem;justify-items:start}.wrong button{min-height:52px;padding:.4rem 1.4rem;border-radius:1.7rem;background:var(--ink);color:var(--deep);font-weight:680}
 button:focus-visible,.pane:focus-visible{outline:3px solid var(--glow);outline-offset:-3px}
-@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}#teach i::after{animation:none}.lbar::after{display:none}}

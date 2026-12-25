@@ -1,8 +1,9 @@
 // Sounds of the shore, made in code like all the others: seals, a goat, dolphins, a fishing reel, a line that gives way, a camera under water.
 // Importing this file teaches them to sound.js (it looks in PLAYS and LOOPS for names that are not its own).
-import { PLAYS, LOOPS } from './motor.js';
-const { random } = Math, rnd = (a, b) => a + (b - a) * random();
-Object.assign(PLAYS, {
+import { teach } from './motor.js';
+import { chance as random } from './forge.js';
+const rnd = (a, b) => a + (b - a) * random();
+teach('shore', {
   // a seal: a hoarse bark that falls away
   seal: (S, C) => { const c = C(.30, 9), n = 1 + (random() * 3 | 0), f = rnd(190, 260); for (let i = 0; i < n; i++) { const t = i * rnd(.32, .42), l = rnd(.22, .34); S.tone(c, f * 1.25, t, l, .8, { to: f * .78, type: 'sawtooth', lp: 1250, hold: 1, a: .03, r: .09, vib: [27, .05] }); S.hiss(c, t, l, .22, { f: 900, q: .9, src: 'pink' }); } },
   // a goat, with something to say about it
@@ -15,10 +16,4 @@ Object.assign(PLAYS, {
   // a camera in its housing: two soft clicks and a wind of the film; and an old lid that opens
   shutter: (S, C) => { const c = C(.40); S.hiss(c, 0, .022, 1, { f: 2100, q: 1.4, a: .001 }); S.tone(c, 210, 0, .05, .5, { to: 120, type: 'triangle' }); S.hiss(c, .075, .03, .8, { f: 1300, q: 1.6, a: .001 }); for (let i = 0; i < 7; i++) S.hiss(c, .20 + i * .028, .012, .22, { f: 3100 + i * 90, q: 4, a: .001 }); },
   chest: (S, C) => { const c = C(.34, 6); S.tone(c, 92, 0, .9, .8, { to: 150, type: 'sawtooth', lp: 520, hold: 1, a: .2, r: .2, vib: [9, .05] }); S.hiss(c, .1, .7, .3, { f: 420, to: 900, q: 1.6, a: .2, src: 'pink' }); S.tone(c, 74, .85, .22, 1, { to: 46 }); }
-});
-Object.assign(LOOPS, {
-  // line running off a reel. tune: 0..1 how fast
-  drag(c, out, nodes, src, osc) { const a = src('white', 3400, 'bandpass', 5, .5, [38, .95]), b = src('pink', 900, 'bandpass', 1.4, .22), o = osc('sawtooth', 96, .05, 1400); nodes.tune = v => { const t = c.currentTime; a.n.playbackRate.setTargetAtTime(.7 + v * .7, t, .06); a.fl.frequency.setTargetAtTime(2500 + v * 1700, t, .06); b.a.gain.setTargetAtTime(.1 + v * .2, t, .08); o.n.frequency.setTargetAtTime(70 + v * 90, t, .05); }; },
-  // the inn after dark, heard through its door
-  inn(c, out, nodes, src) { src('pink', 480, 'bandpass', .7, .5, [.31, .5]); src('pink', 900, 'bandpass', 1.1, .28, [1.7, .8]); src('brown', 210, 'lowpass', .6, .5, [.13, .4]); }
 });

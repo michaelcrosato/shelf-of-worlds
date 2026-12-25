@@ -5,9 +5,44 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1420">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <link rel="stylesheet" href="engine/ui/ui.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"}}</script>
+<!-- all of the engine is asked for at once, instead of one file after another as each one names the next -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin>
+<link rel="modulepreload" href="worlds/list.js">
+<link rel="modulepreload" href="engine/app.js">
+<link rel="modulepreload" href="engine/fast.js">
+<link rel="modulepreload" href="engine/gfx/renderer.js">
+<link rel="modulepreload" href="engine/gfx/glsl.js">
+<link rel="modulepreload" href="engine/gfx/rooms.js">
+<link rel="modulepreload" href="engine/gfx/sky.js">
+<link rel="modulepreload" href="engine/input/input.js">
+<link rel="modulepreload" href="engine/input/touch.js">
+<link rel="modulepreload" href="engine/ui/ui.js">
+<link rel="modulepreload" href="engine/audio/sound.js">
+<link rel="modulepreload" href="engine/audio/motor.js">
+<link rel="modulepreload" href="engine/audio/forge.js">
+<link rel="modulepreload" href="engine/audio/airs.js">
+<link rel="modulepreload" href="engine/audio/band.js">
+<link rel="modulepreload" href="engine/audio/hands.js">
+<link rel="modulepreload" href="engine/audio/score.js">
+<link rel="modulepreload" href="engine/world.js">
+<link rel="modulepreload" href="engine/gfx/geo.js">
+<link rel="modulepreload" href="engine/gfx/textures.js">
+<link rel="modulepreload" href="engine/gfx/skies.js">
+<link rel="modulepreload" href="engine/gfx/skyvis.js">
+<link rel="modulepreload" href="engine/gfx/people.js">
+<link rel="modulepreload" href="engine/gfx/figure.js">
+<link rel="modulepreload" href="engine/gfx/hair.js">
+<link rel="modulepreload" href="engine/gfx/wardrobe.js">
+<link rel="modulepreload" href="engine/gfx/motion.js">
+<link rel="modulepreload" href="engine/gfx/poses.js">
+<link rel="modulepreload" href="engine/play/space.js">
+<link rel="modulepreload" href="engine/play/camera.js">
+<link rel="modulepreload" href="engine/play/move.js">
+<link rel="modulepreload" href="engine/play/life.js">
+<link rel="modulepreload" href="engine/gfx/foliage.js">
 </head><body>
 <canvas id="view" tabindex="0" aria-label="The world. Press Escape, or Options on a controller, for the menu."></canvas>
 <div id="hud" class="hide">

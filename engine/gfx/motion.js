@@ -47,6 +47,9 @@ const HAND = { cup: [0, CUP], umb: [GRIP, 0], phone: [0, PINCH], bagR: [0, HOOK]
   bench: [REST, REST], throw: [REST, SOFT], pickup: [REST, SOFT], cello: [GRIP, GRIP] };
 const TALKS = { talk: 1 }, GLAD = { wave: 1, clap: .8, dance: .8, kite: .5, throw: .5, flag: .8 };
 
+// (these lists are kept out here: made afresh for everybody at every frame they were a tenth of all the rubbish a phone had to clear away)
+const HEM = [[B.hemFL, 12, 1, 1], [B.hemFR, 15, -1, 1], [B.hemBL, 12, 1, 0], [B.hemBR, 15, -1, 0]], TOE = [[B.toeL, 14, 1], [B.toeR, 17, -1]], SIDE = [1, -1].map((s, i) => ({ i, s, hand: i ? 'handR' : 'handL', k: i ? 'kR' : 'kL', hb: B[i ? 'handR' : 'handL'], fing: B[i ? 'fingR' : 'fingL'], tip: B[i ? 'tipR' : 'tipL'], idx: B[i ? 'idxR' : 'idxL'], idt: B[i ? 'idtR' : 'idtL'], thumb: B[i ? 'thumbR' : 'thumbL'] }));
+const holds = (p, b) => { const L = p.items; for (let i = 0; i < L.length; i++) if (L[i].bone === b && !L[i].off) return true; return false; };
 export function small(p, a, o, dt, near) {
   const f = p.fm, F = p.fa, g = p.rig, r = g.r, R = b => r[b * 3], t = p.t, id = p.id, H = B.head, ex = EYE[0], ey = EYE[1], ez = EYE[2];
   // --- how they move, felt by hair and cloth
@@ -54,24 +57,24 @@ export function small(p, a, o, dt, near) {
   const go = clamp(vf, -8, 9), bob = min(1, p.speed / 2.2) * sin(p.phase * 2 + .6), wantX = clamp(go * .085, -.3, .55) + bob * .09 + .02 * sin(t * 1.3 + id) + .02 * wind, wantZ = clamp(vr * .10 + vs * .06, -.45, .45) + min(1, p.speed / 2) * .10 * sin(p.phase + .5) + .015 * sin(t * 1.1 + id * 2);
   const st = min(dt, .05), n = max(1, Math.ceil(dt / .05)); for (let i = 0; i < min(n, 4); i++) { F.vx += ((wantX - F.hx) * 90 - F.vx * 9) * st; F.vz += ((wantZ - F.hz) * 90 - F.vz * 9) * st; F.hx += F.vx * st; F.hz += F.vz * st; }
   // --- the hems of skirts and coats: each quarter follows its own leg, and hangs down when it can
-  for (const [q, th, s, fr] of [[B.hemFL, 12, 1, 1], [B.hemFR, 15, -1, 1], [B.hemBL, 12, 1, 0], [B.hemBR, 15, -1, 0]]) { const x = R(th), hx = R(1), sit = sm(-x, .75, 1.25), up = -clamp(hx, -.5, .5) * (1 - sit) * .8, rx = fr ? min(up + max(0, F.hx) * .12, x * (.92 + .04 * sit) + .04) - .02 : max(up,
+  for (let h = 0; h < 4; h++) { const l = HEM[h], q = l[0], th = l[1], s = l[2], fr = l[3], x = R(th), hx = R(1), sit = sm(-x, .75, 1.25), up = -clamp(hx, -.5, .5) * (1 - sit) * .8, rx = fr ? min(up + max(0, F.hx) * .12, x * (.92 + .04 * sit) + .04) - .02 : max(up,
     x * .80) * (1 - sit) + F.hx * .55 * (1 - sit) + x * .95 * sit; hang(a, o, q, 1, s * .07, .90, 0, rx, 0, r[th * 3 + 2] * .6 - F.hz * .30 + s * abs(F.hx) * .06, 1, 1, 1 - sit * (fr ? .52 : .30)); }
   if (p.o.scarf && !p.tail) { const k = 1 - lie; F.tail ||= [0, 0, 0, 0, 0, 0]; const T = F.tail; T[0] = F.hx * .95 * k + .05; T[1] = F.hz * .8; T[2] = F.hx * .55 + .05 * sin(t * 2.3 + id) * min(1, .3 + go * .2); T[3] = F.hz * .8 + .06 * sin(t * 1.9 + id) * min(1, .3 + go * .2); T[4] = F.hx * .40 + .09 * sin(t * 3.1 + id) * min(1, .2 + go * .2); T[5] = F.hz + .08 * sin(t * 2.7 + id); }
   // --- toes give as the heel comes up
-  for (const [q, ft, s] of [[B.toeL, 14, 1], [B.toeR, 17, -1]]) hang(a, o, q, ft, s * .096, .018, .066, clamp(-(p.toe?.[s > 0 ? 0 : 1] || 0), -1, .3), 0, 0);
+  for (let h = 0; h < 2; h++) { const l = TOE[h], q = l[0], ft = l[1], s = l[2]; hang(a, o, q, ft, s * .096, .018, .066, clamp(-(p.toe?.[s > 0 ? 0 : 1] || 0), -1, .3), 0, 0); }
   // --- hands
-  const hold = HAND[p.hold] || 0, act = HAND[p.act] || 0, breathe = .04 * sin(t * 1.1 + id); for (const [i, s, e] of [[0, 1, 'L'], [1, -1, 'R']]) {
-    const it = p.items.some(q => q.bone === 'hand' + e && !q.off), base = p.speed > 3 && !p.act ? FIST : REST, G = hold && hold[i] || act && act[i] || (it ? GRIP : base), K = (F['k' + e] ||= G.slice()), k = 1 - exp(-dt * 10); for (let j = 0; j < 7; j++) K[j] += (G[j] - K[j]) * k; const hb = B['hand' + e], z = -s, wv = G === REST ? breathe : 0;
+  const hold = HAND[p.hold] || 0, act = HAND[p.act] || 0, breathe = .04 * sin(t * 1.1 + id); for (let h = 0; h < 2; h++) { const e = SIDE[h], i = e.i, s = e.s;
+    const it = holds(p, e.hand), base = p.speed > 3 && !p.act ? FIST : REST, G = hold && hold[i] || act && act[i] || (it ? GRIP : base), K = (F[e.k] ||= G.slice()), k = 1 - exp(-dt * 10); for (let j = 0; j < 7; j++) K[j] += (G[j] - K[j]) * k; const hb = e.hb, z = -s, wv = G === REST ? breathe : 0;
     if (K[6] > .001 && !f.own) { const m = o + hb * 12, sh = s * K[6]; a[m + 3] += a[m] * sh; a[m + 7] += a[m + 4] * sh; a[m + 11] += a[m + 8] * sh; } // open round what is held
-    if (!near) { hang(a, o, B['fing' + e], hb, s * .2535, .767, .031, 0, 0, z * K[0] * .8); hang(a, o, B['tip' + e], B['fing' + e], s * .2525, .724, .031, 0, 0, z * K[1] * 1.1); hang(a, o, B['thumb' + e], hb, s * .247, .826, .050, K[5], 0, z * K[4]); continue; }
-    hang(a, o, B['fing' + e], hb, s * .2535, .770, .031, 0, 0, z * (K[0] + wv)); hang(a, o, B['tip' + e], B['fing' + e], s * .2525, .738, .031, 0, 0, z * K[1]); hang(a, o, B['idx' + e], hb, s * .2535, .770, .060, 0, 0, z * (K[2] + wv * 1.5)); hang(a, o, B['idt' + e], B['idx' + e], s * .2525, .738, .060, 0, 0, z * K[3]); hang(a, o, B['thumb' + e], hb, s * .247, .826, .050, K[5], 0, z * K[4]);
+    if (!near) { hang(a, o, e.fing, hb, s * .2535, .767, .031, 0, 0, z * K[0] * .8); hang(a, o, e.tip, e.fing, s * .2525, .724, .031, 0, 0, z * K[1] * 1.1); hang(a, o, e.thumb, hb, s * .247, .826, .050, K[5], 0, z * K[4]); continue; }
+    hang(a, o, e.fing, hb, s * .2535, .770, .031, 0, 0, z * (K[0] + wv)); hang(a, o, e.tip, e.fing, s * .2525, .738, .031, 0, 0, z * K[1]); hang(a, o, e.idx, hb, s * .2535, .770, .060, 0, 0, z * (K[2] + wv * 1.5)); hang(a, o, e.idt, e.idx, s * .2525, .738, .060, 0, 0, z * K[3]); hang(a, o, e.thumb, hb, s * .247, .826, .050, K[5], 0, z * K[4]);
   }
   // --- the face
   const S = B.skull, glad = max(p.happy > 0 ? 1 : 0, GLAD[p.act] || 0, F.see * .8 * (f.mood > .1 ? 1 : .5)); F.smile += (min(1, f.mood + glad * .75) - F.smile) * (1 - exp(-dt * 5));
   const says = p.talking || TALKS[p.act] && p.talking !== false ? 1 : 0, sings = p.singing ?? (p.sing !== undefined && p.lookx > 0) ? 1 : 0, phrase = sm(sin(t * .9 + id * 2.7) + .55), syl = max(0, .55 * sin(t * 11.3 + id) + .45 * sin(t * 17.1 + id * 3) + .25),
     want = p.gape ?? (sings ? .45 + .4 * sin(t * 2.4 + id) ** 2 : says ? phrase * min(1, syl * 1.2) : glad > .7 ? .22 : 0); F.open += (want - F.open) * (1 - exp(-dt * 22)); const op = F.open, sm1 = F.smile * (1 - op * .45);
   hang(a, o, S, H, 0, 1.47, -.012, 0, 0, 0, f.skull[0], f.skull[1], f.skull[2]); hang(a, o, B.jaw, S, 0, 1.532, 0, 0, 0, 0, f.jaw[0], f.jaw[1], f.jaw[2]); hang(a, o, B.lip, B.jaw, 0, 1.535, -.012, op * .20, 0, 0, 1 + sm1 * .05 - op * .06, 1, 1); hang(a, o, B.corner, S, 0, MY, .09, 0, 0, 0, 1 + sm1 * .20 - op * .10, 1, 1, 0, sm1 * .0085 - .0008 - op * .004, -sm1 * .004);
-  hang(a, o, B.cheek, S, 0, 1.512, .055, 0, 0, 0, f.cheek[0] + sm1 * .015, f.cheek[1], f.cheek[1], 0, sm1 * .0045); hang(a, o, B.nose, S, 0, 1.556, .100, 0, 0, 0, ...f.nose);
+  hang(a, o, B.cheek, S, 0, 1.512, .055, 0, 0, 0, f.cheek[0] + sm1 * .015, f.cheek[1], f.cheek[1], 0, sm1 * .0045); hang(a, o, B.nose, S, 0, 1.556, .100, 0, 0, 0, f.nose[0], f.nose[1], f.nose[2]);
   if ((F.wink -= dt) < 0) { F.blink = 1; F.wink = 1.6 + 4.2 * hash(id + Math.floor(t * 3)); if (F.wink < 2.0) F.wink = .28; } F.blink = max(0, F.blink - dt / .17); const bl = sin(min(1, F.blink) * PI);
   if ((F.sac -= dt) < 0) { const q = Math.floor(t * 7) + id, busy = F.see > .4 && hash(q) < .75; F.sac = busy ? .8 + 1.6 * hash(q + 1) : .5 + 2.4 * hash(q + 1); F.sx = busy ? (hash(q + 2) - .5) * .10 : (hash(q + 2) - .5) * .75; F.sy = busy ? (hash(q + 3) - .5) * .06 : (hash(q + 3) - .5) * .24;
     } const kg = 1 - exp(-dt * 26), down = R(5) + R(4) > .25 && !(F.see > .4) ? .16 : 0; F.gx += (clamp(F.sx + (F.rest || 0), -.5, .5) - F.gx) * kg; F.gy += (F.sy + down - F.gy) * kg;

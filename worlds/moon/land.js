@@ -6,11 +6,11 @@ import * as P from './plan.js';
 const { sin, cos, max, min, abs, hypot, PI, floor, sqrt, atan2, exp, round } = Math, { G, NX, NZ, C, X0, Z0, MAP, land, height, noise, fbm, sm, mix, clamp, TUBE, CAVE, BURROWS } = P;
 
 // ---- pictures the shaders read: the relief (lean, brightness, shade), and heights with the shadow over them
-export function pictures(W) {
-  const R = W.R, r = P.relief(), t = R.own(new THREE.DataTexture(r.px, P.FX, P.FZ)); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = R.quality.aniso; t.needsUpdate = true; W.lunar.u.uRelief.value = t;
+export function* pictures(W) {
+  const R = W.R, r = yield* P.relief(), t = R.own(new THREE.DataTexture(r.px, P.FX, P.FZ)); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = R.quality.aniso; t.needsUpdate = true; W.lunar.u.uRelief.value = t;
   const n = 896, m = round(n * MAP.size[1] / MAP.size[0]), a = new Uint16Array(n * m * 4), H = THREE.DataUtils.toHalfFloat, [w, d] = MAP.size;
-    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = X0 + (i + .5) / n * w, z = Z0 + (j + .5) / m * d, o = (j * n + i) * 4, k = min(P.FZ - 1, round((z - Z0) / P.FC)) * P.FX + min(P.FX - 1, round((x - X0) / P.FC)), tun = TUBE.near(x, z) && (() => { const q = TUBE.find(x, z); return q.s > 6 && q.s < TUBE.len + 4 && abs(q.d) < TUBE.w(q.s) + 2; })();
-    a[o] = H(height(x, z)); a[o + 1] = H(tun ? -90 : P.HS[k]); a[o + 2] = H(.10 + .012 * r.D[k]); a[o + 3] = H(land(x, z)); }
+    const some = (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < n; i++) { const x = X0 + (i + .5) / n * w, z = Z0 + (j + .5) / m * d, o = (j * n + i) * 4, k = min(P.FZ - 1, round((z - Z0) / P.FC)) * P.FX + min(P.FX - 1, round((x - X0) / P.FC)), tun = TUBE.near(x, z) && (() => { const q = TUBE.find(x, z); return q.s > 6 && q.s < TUBE.len + 4 && abs(q.d) < TUBE.w(q.s) + 2; })();
+    a[o] = H(height(x, z)); a[o + 1] = H(tun ? -90 : P.HS[k]); a[o + 2] = H(.10 + .012 * r.D[k]); a[o + 3] = H(land(x, z)); } }; for (let j = 0; j < m; j += 180) { some(j, min(m, j + 180)); yield; }
   const g = R.own(new THREE.DataTexture(a, n, m, THREE.RGBAFormat, THREE.HalfFloatType)); g.minFilter = g.magFilter = THREE.LinearFilter; g.needsUpdate = true; W.map.ground = g;
 }
 // where a triangle of the ground is left out, because a tunnel opens there
@@ -18,6 +18,8 @@ const hole = (x, z, g) => { for (const b of BURROWS) if (b.near(x, z)) { const k
 
 // ---- the ground: tiles, each at three finenesses, swapped by how near you are. Skirts hang from the edges so that no gap shows
 const TX = 56, TZ = 68;
+// (a little wider than the hole itself, so that no corner of the ground hangs in the mouth: the lip of rock lies over the gap. Not at the ice cave, whose face is too steep for it)
+const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => q.map(v => v * C * .85));
 export class Ground {
   constructor(W) { this.W = W; this.T = []; this.mat = W.mat({ land: 1, bump: 1.0 }); }
   *build() { const W = this.W; for (let j = 0; j < NZ - 1; j += TZ) { for (let i = 0; i < NX - 1; i += TX) { const L = [1, 2, 4].map(s => this.tile(i, j, s)), t = { x: X0 + (i + TX / 2) * C, z: Z0 + (j + TZ / 2) * C, holes: L[0].holes, on: -1 }; t.m = L.map(g => W.add(g.geo, { material: this.mat, ground: true, cast: false }));
@@ -26,7 +28,7 @@ export class Ground {
     const nx = TX / s, nz = TZ / s, w = nx + 1, n = w * (nz + 1), skirt = 2 * (nx + nz) * 2 + 8, p = new Float32Array((n + skirt) * 3), nr = new Int8Array((n + skirt) * 4), c = new Uint8Array((n + skirt) * 4).fill(180), f = new Uint8Array((n + skirt) * 4), I = []; let holes = 0; const at = (i, j) => G[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
     const put = (k, i, j, dy) => { p[k * 3] = X0 + i * C; p[k * 3 + 1] = at(i, j) - dy; p[k * 3 + 2] = Z0 + j * C; const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * C), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * C), l = 127 / sqrt(1 + gx * gx + gz * gz); nr[k * 4] = -gx * l; nr[k * 4 + 1] = l; nr[k * 4 + 2] = -gz * l; f[k * 4] = LAYER.regolith; f[k * 4 + 2] = 128; c[k * 4 + 3] = 255; };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) put(j * w + i, i0 + i * s, j0 + j * s, 0);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * w + i, b = a + 1, d = a + w, e = d + 1, x = X0 + (i0 + (i + .5) * s) * C, z = Z0 + (j0 + (j + .5) * s) * C; if (s === 1 && hole(x, z, land(x, z))) { holes++; continue; } if ((i + j) & 1) I.push(a, d, b, b, d, e); else I.push(a, d, e, a, e, b); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * w + i, b = a + 1, d = a + w, e = d + 1, x = X0 + (i0 + (i + .5) * s) * C, z = Z0 + (j0 + (j + .5) * s) * C; if (s === 1 && (hole(x, z, land(x, z)) || TUBE.near(x, z) && EDGE.some(([a, b]) => hole(x + a, z + b, land(x + a, z + b))))) { holes++; continue; } if ((i + j) & 1) I.push(a, d, b, b, d, e); else I.push(a, d, e, a, e, b); }
     let k = n; const edge = (N, fn) => { const st = k; for (let q = 0; q <= N; q++) { const [i, j] = fn(q); put(k++, i0 + i * s, j0 + j * s, .5 + s * .6); if (q) { const a = fn(q - 1), u = a[1] * w + a[0], v = j * w + i; I.push(u, st + q - 1, v, v, st + q - 1, st + q, u, v, st + q - 1, v, st + q, st + q - 1); } } };
       edge(nx, q => [q, 0]); edge(nx, q => [q, nz]); edge(nz, q => [0, q]); edge(nz, q => [nx, q]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aFx', new THREE.BufferAttribute(f, 4, true));
@@ -69,8 +71,8 @@ function skin(b, o) {
 function lip(b, sEnd, dir, o) {
   const g = new Geo(o.seed), nu = 40, rows = [1.62, 1.40, 1.20, 1.06, .98, .955, .95], pts = []; g.set({ l: 'breccia', c: o.c || [.42, .41, .40], u: .22 });
   for (let r = 0; r < rows.length; r++) for (let i = 0; i <= nu; i++) { const a = i / nu * PI, w = b.w(sEnd), k = rows[r] * (r < 5 ? 1 + .10 * (noise(i * .45, r + o.seed) - .5) * (r < 4 ? 1 : .3) : 1), d = cos(a) * w * k, y = (cos(a) ** 2 > .9999 ? 0 : b.arch(sEnd, cos(a) * w)) * k; const fy = b.f(sEnd) + y;
-    let s = sEnd - dir * 16; for (let q = 0; q < 120; q++) { const [x, z] = b.at(s, d); if (land(x, z) >= fy) break; s += dir * .27; } s = dir > 0 ? min(s, sEnd + 13) : max(s, sEnd - 13); // slide into the hill until the ground is as high as this point
-    const inn = max(0, r - 4) * 1.15, out = r < 4 ? .16 + .55 * noise(i * .8, r * 1.7 + o.seed) * (r ? 1 : 0) : .1; const [x, z] = b.at(s + dir * (inn - out * .8), d); pts.push([x, r ? fy + out * .5 : min(fy, land(x, z)) - .25, z]); }
+    let s = sEnd - dir * 16; for (let q = 0; q < 120; q++) { const [x, z] = b.at(s, d); if (land(x, z) >= max(fy, b.f(sEnd) + .8)) break; s += dir * .27; } s = dir > 0 ? min(s, sEnd + 13) : max(s, sEnd - 13); // slide into the hill until the ground is as high as this point
+    const inn = max(0, r - 4) * (b === TUBE ? 1.9 : 1.15), out = r < 4 ? .16 + .55 * noise(i * .8, r * 1.7 + o.seed) * (r ? 1 : 0) : .1; const [x, z] = b.at(s + dir * (inn - out * .8), d); pts.push([x, r ? fy + out * .5 : min(fy, land(x, z)) - .25, z]); }
   const at = (i, r) => pts[clamp(r, 0, rows.length - 1) * (nu + 1) + clamp(i, 0, nu)], sub = (a, c) => [a[0] - c[0], a[1] - c[1], a[2] - c[2]], st = g.p.length / 3; for (let r = 0; r < rows.length; r++) for (let i = 0; i <= nu; i++) { const a = sub(at(i + 1, r), at(i - 1, r)), c = sub(at(i, r + 1), at(i, r - 1));
     let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; const l = hypot(...n) || 1, sg = (n[0] * -b.ux + n[2] * -b.uz) * dir + n[1] * .3 * (r < 4 ? 1 : 0) < 0 && r < 5 ? -1 : 1; n = n.map(v => v / l * sg); const p = at(i, r), v = .8 + .4 * noise(i * .7, r * 2.1);
     g.v(...p, ...n, i / nu * 26 * .22, r * .5, (o.c || [.42, .41, .40]).map(e => e * v), r > 4 ? .5 : 1); }

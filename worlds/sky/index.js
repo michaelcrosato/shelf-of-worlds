@@ -1,4 +1,5 @@
 // Sky islands: sunrise over an endless sea of cloud. You carry the morning post between seven floating islands under a cloth wing.
+import { moreStep, moreSpots } from './more.js';
 import { THREE } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { Clouds } from '../../engine/gfx/clouds.js';
@@ -11,6 +12,7 @@ import { airs, Trails } from './air.js';
 import { folk, landed, swingStep, store, things } from './folk.js';
 import { trials } from './rings.js';
 import { AIR, HOME } from './song.js';
+import { mood } from '../../engine/audio/score.js';
 import { MAP, BOUNDS, SEA, MID, FLOW, height, kind, solid, air, at, isle, sm } from './plan.js';
 const { PI, sin, cos, max, min, abs, hypot } = Math, DIP = SEA + 16;
 
@@ -34,18 +36,18 @@ export const world = {
     const S = W.space; W.clouds = W.look.clouds; yield 'Rolling out the clouds'; yield* W.clouds.open(); S.height = height; S.solid = (x, y, z) => solid(x, y, z, S);
     // the view stops at rock, walls and cloth, but looks past thin things
     S.inside = (x, y, z, r = 0) => solid(x, y, z, S, 1) < r; S.clear = (ax, ay, az, bx, by, bz, r = .22) => { const L = hypot(bx - ax, by - ay, bz - az) || 1; for (let t = .35; t < L;) { const k = t / L, d = solid(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k, S, 1); if (d < r) return max(0, (t - .3) / L); t += max(.25, d * .75); } return 1; };
-    const g = W.g = new Geo(5); yield* build(W); yield* isles(W); W.add(g, { cells: [110, 110] }); yield* movers(W); yield 'Warming the air'; airs(W); W.sparks = new Sparks(W.R, { count: 120, size: .06, gravity: 2.0, fade: .8 }); W.tunes = { air: AIR, home: HOME }; return {};
+    const g = W.g = new Geo(5); yield* build(W); yield* isles(W); W.add(g, { cells: [110, 110] }); yield* movers(W); yield 'Warming the air'; airs(W); W.sparks = new Sparks(W.R, { count: 120, size: .06, gravity: 2.0, fade: .8 }); { const lively = mood(W, 30), lift = () => max(W.mover === W.feet ? .3 * min(1, W.me.speed / 6) : .5, lively()); W.tunes = { air: AIR(lift), home: HOME(lift) }; } return {};
   },
   first(W) {
     W.input.touch.keep = true;
     W.feet = new Edgewalk(W.me, W, W.def.walk); W.wing = new Glide(W.me, W, { solid: W.space.solid, air, sea: DIP, top: 128, home: () => beside(W), range: { ...MID, told: () => W.ui.say('<b>The wind leans on you out here.</b> It wants you home by breakfast.', 4) } });
-    W.fly = o => { W.wing.start(o); W.board(W.wing, true); W.on('open', W.wing); }; folk(W); if (W.bag) W.bagItem.off = false; return W.feet;
+    W.fly = o => { W.wing.start(o); W.board(W.wing, true); W.on('open', W.wing); }; folk(W); moreSpots(W); if (W.bag) W.bagItem.off = false; return W.feet;
   },
   ready(W) { W.glowing = 0; W.trials = trials(W, ghostWing(W)); if (W.away) { W.ship.go(); W.ship.s = 240; W.ship.round = 1; W.ship.v = 6; const p = W.ship.path[24]; W.ship.x = p[0]; W.ship.y = p[1]; W.ship.z = p[2]; } for (const f of W.anim) f(1 / 60, W.t); },
   // player two has a wing of their own, blue and white, and starts beside player one: on foot, or already in the air
   join(W) {
     const a = W.first.kept, w = a.wing, up = a.mover === w && !w.gust; W.kit2 ||= { rig: new WingRig(W, true), trail: new Trails(W) }; W.wingrig = W.kit2.rig; W.trail = W.kit2.trail; W.last = a.last; W.feet = new Edgewalk(W.me, W, W.def.walk); W.wing = new Glide(W.me, W, { ...w.o, home: () => beside(W) }); W.me.items = [W.roll = { ...a.roll, m: null, off: false }, W.bagItem = { ...a.bagItem, m: null, off: !W.bag }];
-    W.sound.loop('wind', 'wind', { k: .9, v: 0 }); W.sound.loop('rush', 'leaves', { k: 1.6, v: 0 }); W.sound.loop('cloth', 'cloth', { k: .34, v: 0 }); if (up) { W.wing.start({ x: w.x + cos(w.ry) * 11, y: w.y + 1.5, z: w.z - sin(w.ry) * 11, ry: w.ry, v: w.v, open: 1, pitch: w.pitch }); W.wing.v = w.v; W.board(W.wing, true); W.wing.seat(0); }
+    W.sound.loop('wind', 'wind', { k: .9, v: 0 }); W.sound.loop('rush', 'rush', { k: .75, v: 0 }); W.sound.loop('cloth', 'cloth', { k: .34, v: 0 }); if (up) { W.wing.start({ x: w.x + cos(w.ry) * 11, y: w.y + 1.5, z: w.z - sin(w.ry) * 11, ry: w.ry, v: w.v, open: 1, pitch: w.pitch }); W.wing.v = w.v; W.board(W.wing, true); W.wing.seat(0); }
   },
   leave(W) { W.kit2.rig.k = 0; W.kit2.rig.update(0, null); W.kit2.rig.G.visible = false; W.kit2.trail.clear(); W.kit2.trail.m.visible = false; if (W.swing.by === W.who) W.swing.by = null; W.swinging = false; W.me.busy = false; },
   second(W, dt) { swingStep(W, dt); airborne(W, dt); inCloud(W, dt); hear(W, dt); },
@@ -61,7 +63,7 @@ export const world = {
     else if (what === 'stall') { S.play('whoosh', { k: .8 }); if (!W.mushed) { W.mushed = 1; W.ui.say('<b>Too slow.</b> Let the nose drop and the air takes hold again.', 4); } } else if (what === 'river') { S.play('whoosh', { k: 1.2 }); I.rumble(.2, .5, 160); const i = nearFlow(w); if (!W.log.winds.includes(i)) { W.log.winds.push(i); store('log', W.log); W.ui.say(`<b>A river of wind.</b> Stay among the streaks and it carries you. ${W.log.winds.length} of ${FLOW.length}.`, 4); } }
     else if (what === 'gust') { W.whiteK = 1.25; S.play('gust'); I.rumble(.8, .6, 700); W.puffs.burst(w.x, w.y, w.z, { n: 26, wide: 9, tall: 4, sp: 6, up: 9, size: 2.6, a: .75, c: [1.2, 1.1, 1.05], life: 1.5 }); if (!W.log.gust) { W.log.gust = 1; store('log', W.log); W.ui.say('<b>The cloud throws you back.</b> A great soft gust, straight up. Nothing falls out of this sky for long.', 7); } } else if (what === 'thrown') { S.play('flap', { k: .7 }); I.rumble(.3, .4, 120); }
   },
-  update(W, dt) {
+  update(W, dt) { moreStep(W, dt);
     const R = W.R, c = R.camera, me = W.me, t = W.t; for (const f of W.anim) f(dt, t); W.bob(t); swingStep(W, dt); W.walkers.update(dt); airborne(W, dt);
     W.puffs.update(dt); W.sparks.update(dt); W.clouds.update(c, dt); inCloud(W, dt); near(W);
     // the crew, the lamps, petals off the orchard
@@ -70,7 +72,7 @@ export const world = {
     if (W.blow > 0) { W.blow -= dt; if ((W.bt = (W.bt || 0) - dt) < 0) { W.bt = .10; const F = isle.farm, a = Math.random() * 6.28, r = Math.random() * 30; W.puffs.burst(F.x + cos(a) * r, height(F.x + cos(a) * r, F.z + sin(a) * r) + 3, F.z + sin(a) * r, { n: 3, wide: 5, tall: 3, sp: 2, up: 7, size: .7, grow: 3, a: .5, c: [1.5, .78, .86], life: 2.6, vx: 3, vz: 1 }); } }
     hear(W, dt);
   },
-  sounds(W) { const S = W.sound, I = isle, F = W.fall; S.loop('wind', 'wind', { k: .9 }); S.loop('rush', 'leaves', { k: 1.6, v: 0 }); S.loop('cloth', 'cloth', { k: .34, v: 0 }); S.loop('falls', 'fountain', { x: F.x, z: F.z, k: 1.1, near: 9 }); S.loop('town', 'crowd', { x: I.town.x, z: I.town.z, k: .30, near: 8 }); S.loop('tree', 'leaves', { x: I.tree.x, z: I.tree.z, k: .9, near: 8 }); S.sing({ every: 1.6 }); S.song(W.home ? HOME : AIR, { k: .3 }); },
+  sounds(W) { const S = W.sound, I = isle, F = W.fall; S.scene({ room: 'wide', key: W.home ? 4 : 2, air: -1, music: -1.5 }); S.loop('wind', 'wind', { k: .9 }); S.loop('rush', 'rush', { k: .75, v: 0 }); S.loop('cloth', 'cloth', { k: .34, v: 0 }); S.loop('falls', 'fountain', { x: F.x, z: F.z, k: 1.1, near: 9 }); S.loop('town', 'crowd', { x: I.town.x, z: I.town.z, k: .30, near: 8 }); S.loop('tree', 'leaves', { x: I.tree.x, z: I.tree.z, k: .9, near: 8 }); S.sing({ every: 2.6, kinds: ['lark', 'swift', 'finch', 'lark'], k: .8 }); S.song(W.home ? W.tunes.home : W.tunes.air, { k: .7 }); },
   close(W) { W.clouds.white(0); W.input.touch.keep = false; }
 };
 // ---- for each player: how they fly, what the cloud does to their view, what is near enough to be drawn for them, and what they hear
@@ -91,12 +93,12 @@ function inCloud(W, dt) {
 }
 function near(W) {
   const c = W.R.camera, me = W.me; W.clouds.white(W.white || 0);
-    for (const s of [W.flowers, W.stones, W.forest]) (s.pick ? s.pick(c.position) : s.update(c.position)); const I = at(c.position.x, c.position.z, 12), low = I && c.position.y < height(c.position.x, c.position.z) + 26 && c.position.y > I.y - 6; W.grass.mesh.visible = !!low; if (low) W.grass.update(c, me);
+    for (const s of [W.flowers, W.tufts, W.stones, W.forest]) (s.pick ? s.pick(c.position) : s.update(c.position)); const I = at(c.position.x, c.position.z, 12), low = I && c.position.y < height(c.position.x, c.position.z) + 26 && c.position.y > I.y - 6; W.grass.mesh.visible = !!low; if (low) W.grass.update(c, me);
 }
 function hear(W, dt) {
   const me = W.me, w = W.wing, up = W.mover === w, S = W.sound;
     // sound and music: wind that rises with speed, cloth, and a tune that opens out when you fly
-    const v = up ? w.v : 0; S.rate('wind', up ? .30 + min(1, (v - 8) / 24) * .9 : .22 + min(.3, max(0, me.y - 30) * .01), up ? v / 34 : .2); S.rate('rush', up ? sm((v - 15) / 17) : 0); S.rate('cloth', up && !w.gust ? .18 + .8 * sm((v - 14) / 16) + w.mush * .8 : 0); const q = S.cur; if (q && !W.who.n) q.k += ((W.trial?.on ? .62 : up ? .60 : me.speed > .5 ? .34 : .22) - q.k) * min(1, dt * .5);
+    const v = up ? w.v : 0; S.rate('wind', up ? .30 + min(1, (v - 8) / 24) * .9 : .22 + min(.3, max(0, me.y - 30) * .01), up ? v / 34 : .2); S.rate('rush', up ? sm((v - 15) / 17) : 0); S.rate('cloth', up && !w.gust ? .18 + .8 * sm((v - 14) / 16) + w.mush * .8 : 0); const q = S.cur; if (q && !W.who.n) q.k += ((W.trial?.on || up ? 1 : me.speed > .5 ? .8 : .66) - q.k) * min(1, dt * .5);
 }
 // just off the last island, high enough to glide back in over its mat
 function beside(W) { const I = isle[W.last || 'hut'], m = W.targets[I.id], dx = m.x - I.x, dz = m.z - I.z, l = hypot(dx, dz) || 1, r = 62; return { x: m.x + dx / l * r, y: m.y + 8.5, z: m.z + dz / l * r, ry: Math.atan2(-dx, -dz) }; }

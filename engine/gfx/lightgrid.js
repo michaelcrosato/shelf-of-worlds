@@ -10,25 +10,28 @@ export function makeLighting(L) {
     const inside = []; for (let i = 0; i < nb; i++) { const o = i * 6, p = l.p; if (p[0] > B[o] - .01 && p[0] < B[o + 3] + .01 && p[1] > B[o + 1] - .01 && p[1] < B[o + 4] + .01 && p[2] > B[o + 2] - .01 && p[2] < B[o + 5] + .01) inside.push(i); }
     let n = l.n; if (n) { const k = Math.hypot(...n); n = n.map(v => v / k); } const pts = [[0, 0, 0]], R = l.r ?? .2;
     if (R >= .5) { pts.length = 0; const r = R * .6; for (const [a, b] of [[1, .6], [-1, .6], [0, -.8]]) pts.push(n ? (Math.abs(n[2]) > .5 ? [a * r, b * r, 0] : [0, b * r, a * r]) : [a * r, b * r * .5, 0]); }
-    return { ...l, r: R, n, inside, pts, reach2: Math.min((L.reach || 1e9) ** 2, l.i / .012), fin: l.t === 'finale' };
+    return { ...l, r: R, n, inside, pts, last: -1, reach2: Math.min((L.reach || 1e9) ** 2, l.i / .012), fin: l.t === 'finale' };
   });
   // solids and lights sorted on a coarse floor grid, so large worlds stay quick
   const gs = 6, buckets = new Map(), key = (i, k) => i * 4096 + k; for (let i = 0, o = 0; i < nb; i++, o += 6) for (let a = Math.floor(B[o] / gs); a <= Math.floor(B[o + 3] / gs); a++) for (let c = Math.floor(B[o + 2] / gs); c <= Math.floor(B[o + 5] / gs); c++) { const k = key(a, c); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(i); }
-  const big = nb > 90, seen = new Uint32Array(nb); let stamp = 0;
+  let bx0 = 1e9, bz0 = 1e9, bx1 = -1e9, bz1 = -1e9; for (const k of buckets.keys()) { const c = ((k % 4096) + 6144) % 4096 - 2048, a = (k - c) / 4096; bx0 = Math.min(bx0, a); bx1 = Math.max(bx1, a); bz0 = Math.min(bz0, c); bz1 = Math.max(bz1, c); }
+  const bw = bx1 - bx0 + 1, flat = nb ? Array.from({ length: bw * (bz1 - bz0 + 1) }, (_, i) => buckets.get(key(i % bw + bx0, Math.floor(i / bw) + bz0)) || null) : [], within = (a, c) => a >= bx0 && a <= bx1 && c >= bz0 && c <= bz1 ? flat[(c - bz0) * bw + a - bx0] : null;
+  const big = nb > 24, seen = new Uint32Array(nb); let stamp = 0, hitter = -1;
   const hitBox = (o, ax, ay, az, ix, iy, iz) => { let t1 = (B[o] - ax) * ix, t2 = (B[o + 3] - ax) * ix, lo = t1 < t2 ? t1 : t2, hi = t1 < t2 ? t2 : t1; t1 = (B[o + 1] - ay) * iy; t2 = (B[o + 4] - ay) * iy; if (t1 > t2) { const q = t1; t1 = t2; t2 = q; } if (t1 > lo) lo = t1; if (t2 < hi) hi = t2; if (lo > hi) return -1; t1 = (B[o + 2] - az) * iz; t2 = (B[o + 5] - az) * iz; if (t1 > t2) { const q = t1; t1 = t2; t2 = q; } if (t1 > lo) lo = t1; if (t2 < hi) hi = t2; if (lo > hi || hi < .002) return -1; return lo; };
-  function blocked(ax, ay, az, bx, by, bz, skip) {
-    const dx = bx - ax, dy = by - ay, dz = bz - az, ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-    if (!big) { for (let i = 0, o = 0; i < nb; i++, o += 6) { const lo = hitBox(o, ax, ay, az, ix, iy, iz); if (lo < -.5 && lo !== lo || lo === -1 || lo > .985) continue; if (skip && skip.includes(i)) continue; return true; } return false; }
+  // first: what stood in the way of this lamp the last time, which is mostly what stands in the way of the next place too
+  function blocked(ax, ay, az, bx, by, bz, skip, first = -1) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9); if (first >= 0) { const lo = hitBox(first * 6, ax, ay, az, ix, iy, iz); if (lo !== -1 && lo <= .985) return true; }
+    if (!big) { for (let i = 0, o = 0; i < nb; i++, o += 6) { const lo = hitBox(o, ax, ay, az, ix, iy, iz); if (lo < -.5 && lo !== lo || lo === -1 || lo > .985) continue; if (skip && skip.includes(i)) continue; hitter = i; return true; } return false; }
     stamp++; let cx = Math.floor(ax / gs), cz = Math.floor(az / gs); const ex = Math.floor(bx / gs), ez = Math.floor(bz / gs), sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1; let tx = dx ? ((cx + (dx > 0 ? 1 : 0)) * gs - ax) * ix : 1e9, tz = dz ? ((cz + (dz > 0 ? 1 : 0)) * gs - az) * iz : 1e9; const ux = Math.abs(gs * ix), uz = Math.abs(gs * iz);
-    for (let g = 0; g < 400; g++) { const b = buckets.get(key(cx, cz)); if (b) for (const i of b) { if (seen[i] === stamp) continue; seen[i] = stamp; const lo = hitBox(i * 6, ax, ay, az, ix, iy, iz); if (lo === -1 || lo > .985) continue; if (skip && skip.includes(i)) continue; return true; } if (cx === ex && cz === ez) break; if (tx < tz) { cx += sx; tx += ux; } else { cz += sz; tz += uz; } } return false;
+    for (let g = 0; g < 400; g++) { const b = within(cx, cz); if (b) for (let e = 0; e < b.length; e++) { const i = b[e]; if (seen[i] === stamp) continue; seen[i] = stamp; const lo = hitBox(i * 6, ax, ay, az, ix, iy, iz); if (lo === -1 || lo > .985) continue; if (skip && skip.includes(i)) continue; hitter = i; return true; } if (cx === ex && cz === ez) break; if (tx < tz) { cx += sx; tx += ux; } else { cz += sz; tz += uz; } } return false;
   }
   // direct light at a point. dirs: also keep the way it comes from
-  const near = (() => { const s = 8, M = new Map(); lights.forEach((l, i) => { const r = Math.sqrt(l.reach2); if (r > 200) { M.all = (M.all || []).concat(i); return; } for (let a = Math.floor((l.p[0] - r) / s); a <= Math.floor((l.p[0] + r) / s); a++) for (let c = Math.floor((l.p[2] - r) / s); c <= Math.floor((l.p[2] + r) / s); c++) { const k = key(a, c); if (!M.has(k)) M.set(k, []); M.get(k).push(i); } }); return (x, z) => M.all ? (M.get(key(Math.floor(x / s), Math.floor(z / s))) || []).concat(M.all) : M.get(key(Math.floor(x / s), Math.floor(z / s))) || []; })();
+  const nearer = fin => { const s = 8, M = new Map(); lights.forEach((l, i) => { if (l.fin !== fin) return; const r = Math.sqrt(l.reach2); if (r > 200) { M.all = (M.all || []).concat(i); return; } for (let a = Math.floor((l.p[0] - r) / s); a <= Math.floor((l.p[0] + r) / s); a++) for (let c = Math.floor((l.p[2] - r) / s); c <= Math.floor((l.p[2] + r) / s); c++) { const k = key(a, c); if (!M.has(k)) M.set(k, []); M.get(k).push(i); } }); const none = M.all || []; if (M.all) for (const L of M.values()) if (L !== M.all) L.push(...M.all); let at = NaN, was = none; return (x, z) => { const k = key(Math.floor(x / s), Math.floor(z / s)); return k === at ? was : (at = k, was = M.get(k) || none); }; }, nearNow = nearer(false), nearFin = nearer(true);
   function direct(x, y, z, nx, ny, nz, hasN, out, fin, dirs) {
-    for (const li of near(x, z)) {
-      const l = lights[li]; if (l.fin !== fin) continue; let dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z; const d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.reach2) continue; const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
+    const Q = (fin ? nearFin : nearNow)(x, z); for (let i = 0; i < Q.length; i++) {
+      const l = lights[Q[i]]; let dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z; const d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.reach2) continue; const d = Math.sqrt(d2) || 1e-3; dx /= d; dy /= d; dz /= d;
       let e = l.i / (d2 + l.r * l.r + .05) * (1 - (d2 / l.reach2) ** 2); if (l.n) { const c = -(l.n[0] * dx + l.n[1] * dy + l.n[2] * dz); e *= c > 0 ? c * .95 + .05 : 0; if (e <= 0) continue; } if (hasN) { const c = (nx * dx + ny * dy + nz * dz + .12) / 1.12; if (c <= 0) continue; e *= c; } if (e < .0015) continue;
-      let vis = 0; for (const p of l.pts) if (!blocked(x, y, z, l.p[0] + p[0], l.p[1] + p[1], l.p[2] + p[2], l.inside)) vis++; if (!vis) continue; e *= vis / l.pts.length;
+      const S = l.pts; let vis = 0; for (let k = 0; k < S.length; k++) { const p = S[k]; if (blocked(x, y, z, l.p[0] + p[0], l.p[1] + p[1], l.p[2] + p[2], l.inside, l.last)) { if (hitter >= 0) l.last = hitter; hitter = -1; } else vis++; } if (!vis) continue; e *= vis / S.length;
       for (let c = 0; c < 3; c++) { const v = e * l.c[c]; if (dirs) { const o = c * 4; out[o] += v; out[o + 1] += v * dx; out[o + 2] += v * dy; out[o + 3] += v * dz; } else out[c] += v; }
     }
   }
@@ -46,13 +49,13 @@ export function makeLighting(L) {
     }
     // one bounce off the ground and the walls, plus a little sky: walk rays through the grid itself
     const nd = g.rays || 26, dirs = []; for (let i = 0; i < nd; i++) { const y = 1 - 2 * (i + .5) / nd, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
-    const add = new Float32Array(total * 12), addF = new Float32Array(hasFin ? total * 12 : 0), steps = Math.ceil(14 / cell / 1.05);
+    const add = new Float32Array(total * 12), addF = new Float32Array(hasFin ? total * 12 : 0), steps = Math.ceil(14 / cell / 1.05), walk = new Int32Array(nd * steps * 4); /* where each step of each ray lands, counted from the cell it starts in */ for (let u = 0, w = 0; u < nd; u++) for (let s = 1; s <= steps; s++, w += 4) { const t = s * 1.05, a = Math.round(dirs[u][0] * t), b = Math.round(dirs[u][1] * t), c = Math.round(dirs[u][2] * t); walk[w] = a; walk[w + 1] = b; walk[w + 2] = c; walk[w + 3] = (c * N[1] + b) * N[0] + a; }
     for (let k = 0; k < N[2]; k++) {
       for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
         const id = at(i, j, k); if (solid[id]) continue; const q = id * 12;
-        for (const [dx, dy, dz] of dirs) {
-          let lx = i, ly = j, lz = k, hit = 0; for (let s = 1; s <= steps; s++) { const t = s * 1.05, a = Math.round(i + dx * t), b = Math.round(j + dy * t), c = Math.round(k + dz * t); if (b < 0) { hit = 1; break; } if (a < 0 || c < 0 || a >= N[0] || b >= N[1] || c >= N[2]) break; if (solid[at(a, b, c)] === 1) { hit = 1; break; } lx = a; ly = b; lz = c; }
-          let r = 0, gg = 0, b = 0, fr = 0, fg = 0, fb = 0; if (hit) { const p = at(lx, ly, lz) * 12, w = bn / nd * 2; r = base[p] * w; gg = base[p + 4] * w; b = base[p + 8] * w; if (hasFin) { fr = fin[p] * w; fg = fin[p + 4] * w; fb = fin[p + 8] * w; } } else if (dy > 0) { r = sky[0] * 26 / nd; gg = sky[1] * 26 / nd; b = sky[2] * 26 / nd; }
+        for (let u = 0; u < nd; u++) {
+          const D = dirs[u], dx = D[0], dy = D[1], dz = D[2]; let last = id, hit = 0; for (let s = 0, w = u * steps * 4; s < steps; s++, w += 4) { const a = i + walk[w], b = j + walk[w + 1], c = k + walk[w + 2]; if (b < 0) { hit = 1; break; } if (a < 0 || c < 0 || a >= N[0] || b >= N[1] || c >= N[2]) break; const e = id + walk[w + 3]; if (solid[e] === 1) { hit = 1; break; } last = e; }
+          let r = 0, gg = 0, b = 0, fr = 0, fg = 0, fb = 0; if (hit) { const p = last * 12, w = bn / nd * 2; r = base[p] * w; gg = base[p + 4] * w; b = base[p + 8] * w; if (hasFin) { fr = fin[p] * w; fg = fin[p + 4] * w; fb = fin[p + 8] * w; } } else if (dy > 0) { r = sky[0] * 26 / nd; gg = sky[1] * 26 / nd; b = sky[2] * 26 / nd; }
           add[q] += r; add[q + 1] += r * dx; add[q + 2] += r * dy; add[q + 3] += r * dz; add[q + 4] += gg; add[q + 5] += gg * dx; add[q + 6] += gg * dy; add[q + 7] += gg * dz; add[q + 8] += b; add[q + 9] += b * dx; add[q + 10] += b * dy; add[q + 11] += b * dz;
           if (hasFin) { addF[q] += fr; addF[q + 1] += fr * dx; addF[q + 2] += fr * dy; addF[q + 3] += fr * dz; addF[q + 4] += fg; addF[q + 5] += fg * dx; addF[q + 6] += fg * dy; addF[q + 7] += fg * dz; addF[q + 8] += fb; addF[q + 9] += fb * dx; addF[q + 10] += fb * dy; addF[q + 11] += fb * dz; }
         }

@@ -60,7 +60,7 @@ export function plants(W) {
     leafy(6, .20, .80, [.14, .35, .07], .5), leafy(5, .30, 1.2, [.22, .40, .08], .4), leafy(5, .17, .32, [.12, .40, .16], .5)], M = W.mat({ light: 'both', tint: 1, side: THREE.DoubleSide, bump: .2 }), sets = kinds.map(() => []), G = W.plantGroup = W.group();
   W.beds.forEach(([x, z, l, w, y], b) => { const top = y > 1, k = w > 1 ? [4, 2, 3, 4][b % 4] : top ? [0, 5, 1, 5][b % 4] : [2, 0, 3, 1][b % 4], nx = Math.round(l / (k > 1 && k < 5 ? .36 : .29)), nz = w > 1 ? 3 : w > .7 ? 2 : 2;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const q = w > 1 && j !== 1 && k === 4 ? 0 : k, c = R(.8, 1.2); sets[q].push({ x: x - l / 2 + (i + .5) / nx * l + R(-.04, .04), z: z - w / 2 + (j + .5) / nz * w + R(-.04, .04), y: P.FLOOR + y, ry: R(0, 6.28), s: R(.8, 1.15) * (top ? .85 : 1), c: [c, c, c] }); } });
-  for (const [x, y, z] of W.pots) { sets[5].push({ x, y, z, ry: 1, s: 1.2, c: [1, 1, 1] }); } sets.forEach((L, i) => { if (L.length) W.scatters.push(new Scatter(W.R, M, [[kinds[i].geometry(), 24], [far[i].geometry(), 95], [null, 1e9]], L, { cell: 200, add: { parent: G } })); });
+  for (const [x, y, z] of W.pots) { sets[5].push({ x, y, z, ry: 1, s: 1.2, c: [1, 1, 1] }); } sets.forEach((L, i) => { if (L.length) W.scatters.push(new Scatter(W.R, M, [[kinds[i].geometry(), W.R.qualityId === 'low' ? 10 : 24], [far[i].geometry(), 95], [null, 1e9]], L, { cell: 4, add: { parent: G } })); });
 }
 // ---- small bars low on the screen: the jet, the light on the wings, the drill, the load on the rack
 export class Meters {

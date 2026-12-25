@@ -1,4 +1,5 @@
 // What people have put on the islands: the post hut and its ramp, the farm, the mill, the ruins, the little town, the observatory, the swing.
+import { more } from './more.js';
 import * as THREE from 'three';
 import { Geo, random, sag, curve } from '../../engine/gfx/geo.js';
 import { letters } from '../../engine/kit/build.js';
@@ -35,7 +36,7 @@ export function* build(W) {
   const crate = (x, z, s = .7, ry = 0, y = height(x, z)) => { g.push(x, y + s * .5, z, ry); g.set({ ...PINE, c: tone(PINE.c, rnd(.7, 1)) }); g.box(s, s, s, .02); g.set(DARK); for (const e of [-1, 1]) for (const f of [-1, 1]) { g.push(e * s * .44, 0, f * s * .505).box(s * .13, s, .03, 0).pop(); g.push(f * s * .505, 0, e * s * .44).box(.03, s, s * .13, 0).pop(); } g.pop(); S.box(x, z, s, s, { y0: y - .2, y1: y + s, ry, cam: false }); }, basket = (x, z, c, y = height(x, z), r = .30) => { g.push(x, y, z, rnd(0, 6)); g.set({ l: 'fabric', c: [.74, .52, .32], u: 3 }); g.lathe([[r * .72, 0], [r, r * .9], [r * 1.05, r * .95], [r * .9, r * .95], [r * .85, r * .7]], 10, { keep: 1 }); for (let i = 0; i < 7; i++) { g.set({ l: 'plastic', c: tone(c, rnd(.8, 1.2)), r: -.05 }); g.push(cos(i * 2.4) * r * .5 * (i ? 1 : 0), r * .88, sin(i * 2.4) * r * .5 * (i ? 1 : 0)).sphere(r * .34, 7, 5).pop(); } g.pop(); };
   const flags = (a, b, s, n = 11, cols = [CLOTH.coral, CLOTH.cream, CLOTH.gold, CLOTH.sky, CLOTH.rose]) => { const P = sag(a, b, s, 24); g.set(ROPE); g.tube(P, .014, 3); const k = T.flap; for (let i = 0; i < n; i++) { const t = (i + .5) / n * 24, j = floor(t), p = P[j], q = P[j + 1], x = p[0] + (q[0] - p[0]) * (t - j), y = p[1] + (q[1] - p[1]) * (t - j), z = p[2] + (q[2] - p[2]) * (t - j), dx = q[0] - p[0], dz = q[2] - p[2], l = hypot(dx, dz) || 1, c = cols[i % cols.length], w = .20, st = k.p.length / 3; k.set({ l: 'fabric', c, u: 2 }); for (const sg of [1, -1]) { const N = [-dz / l * sg, 0, dx / l * sg]; const A = k.v(x - dx / l * w, y, z - dz / l * w, ...N, 0, 0, c, 0), B = k.v(x + dx / l * w, y, z + dz / l * w, ...N, 1, 0, c, 0), C = k.v(x, y - .52, z, ...N, .5, 1, c, 1); sg > 0 ? k.tri(A, C, B) : k.tri(A, B, C); } void st; } }; T.flags = flags; T.flap = new Geo(9); T.box = box; T.crate = crate; T.basket = basket; T.rail = rail; T.rnd = rnd;
   yield 'Opening the post hut';
-  mats(W, T); hut(T); farm(T); yield 'Filling the mill stream'; falls(W, T); arch(T); yield 'Hanging the lamps'; town(W, T); peak(W, T); oldTree(W, T);
+  mats(W, T); hut(T); farm(T); yield 'Filling the mill stream'; falls(W, T); arch(T); yield 'Hanging the lamps'; town(W, T); peak(W, T); oldTree(W, T); more(W, T);
   W.add(T.flap, { sway: [0, .10, 0, 0], cells: [110, 110], side: THREE.DoubleSide }); yield;
 }
 // ---- a cloth target to land on, one an island

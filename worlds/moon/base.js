@@ -1,4 +1,5 @@
 // The base: domes joined by tubes, an airlock, a greenhouse, a bunk room and an open garage. Walls are two skins, so there is an outside and an inside.
+import { bunkMore, outMore } from './more.js';
 import { THREE } from '../../engine/world.js';
 import { Geo, curve, sag } from '../../engine/gfx/geo.js';
 import { wall, letters } from '../../engine/kit/build.js';
@@ -55,9 +56,9 @@ export function* base(W) {
   // floors
   for (const [q, r, c] of [[HUB, 7.2, [.40, .37, .34]], [BUNK, 4.6, [.22, .27, .29]]]) { gi.set({ l: 'rubber', c, u: .5 }); gi.push(q.x, FLOOR, q.z).lathe([[r, 0], [r * .5, 0], [.001, 0]], 32).pop(); S.deck(q.x, q.z, r * 2, r * 2, FLOOR, { kind: 'wood' }); }
   S.deck(GREEN.x0 - 2, GREEN.z, 5.4, 2.9, FLOOR, { kind: 'metal' }); S.deck(-8.6, -9.3, 4.4, 3.4, FLOOR, { kind: 'metal' }); S.deck((GREEN.x0 + GREEN.x1) / 2, GREEN.z, GREEN.x1 - GREEN.x0, 7.6, FLOOR, { kind: 'metal' }); S.deck(0, 2, 3.0, 4.6, FLOOR, { kind: 'metal' }); yield;
-  lock(W, g, gi, gl, em, L); hub(W, gi, em, L); yield; bunk(W, gi, em, L); green(W, g, gi, gl, em, L); yield; garage(W, g, em, L); outside(W, g, em, bank); yield;
+  lock(W, g, gi, gl, em, L); hub(W, gi, em, L); yield; bunk(W, gi, em, L); bunkMore(W, gi, em, gl); outMore(W, g); green(W, g, gi, gl, em, L); yield; garage(W, g, em, L); outside(W, g, em, bank); yield;
   const both = { light: 'both' }; W.shell = W.add(g, { ...both, bump: .7, cells: [24, 24], cast: true }); W.inner = W.add(gi, { ...both, bump: .7, cast: false, cells: [0, 0] }); const q = W.add(gl, { light: 'both', material: glass(W.R), cast: false }); q.renderOrder = 12; W.panes = q; W.glowing = {};
-    for (const n in E) W.glowing[n] = W.add(E[n], { light: 'both', lamp: n, cast: false, cells: [40, 40] }); yield;
+    for (const n in E) W.glowing[n] = W.add(E[n], { light: 'both', lamp: n, cast: false, cells: [40, 40] }); yield; SP = null;
 }
 // thin clear glass: a little of the sky on it, brighter at a slant
 const glass = R => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uEnv: R.U.uEnv, uGain: R.U.uGain },
@@ -204,7 +205,7 @@ function outside(W, g, em, bank) {
   const [mx, mz] = P.MAST; g.push(mx, 0, mz); g.set(STEEL); g.lathe([[.28, 0], [.28, .05], [.07, .12], [.05, 5.4], [.035, 7.6]], 10); g.tube([[0, 7.3, 0], [2.35, 7.34, 0]], .022, 5, { keep: 1 }); g.set({ ...AMBER }); g.push(0, 7.64, 0).sphere(.08, 10, 7).pop();
     for (const a of [0, 2.1, 4.2]) { g.set(DARK); g.tube([[0, 4.6, 0], [cos(a) * 2.2, .05, sin(a) * 2.2]], .010, 3, { keep: 1 }); } g.pop(); S.post(mx, mz, .12, { y0: -1, y1: 7 });
   const f = new Geo(3), cr = (u, v) => .045 * sin(u * 23 + v * 5) * sin(v * 3 + .5) + .05 * sin(u * 9 + 1) + .03 * sin(v * 17 + u * 8) + .02 * noise(u * 9, v * 9); f.set({ l: 'fabric', c: [1, 1, 1], u: .8 });
-    f.surf((u, v) => [mx + .06 + u * 2.2, 7.30 - (1 - v) * 1.42, mz + cr(u, v)], 44, 28, { size: [2.2, 1.42], thick: .004, col: (u, v) => { const x = (u - .36) * 2.2, y = (v - .5) * 1.42, r = hypot(x, y), d = hypot(x - .43, y - .30), k = .93 + 1.4 * cr(u, v); let c = [.030, .075, .16]; if (y < -.36) c = [.62, .62, .60];
+    f.surf((u, v) => [mx + .06 + u * 2.2, 7.30 - (1 - v) * 1.42, mz + cr(u, v)], 38, 24, { size: [2.2, 1.42], thick: .004, col: (u, v) => { const x = (u - .36) * 2.2, y = (v - .5) * 1.42, r = hypot(x, y), d = hypot(x - .43, y - .30), k = .93 + 1.4 * cr(u, v); let c = [.030, .075, .16]; if (y < -.36) c = [.62, .62, .60];
     if (r < .46 && y > -.36) c = [.80, .80, .77]; if (r < .34 && y > -.36) c = [.030, .075, .16]; if (d < .115) c = [.95, .40, .05]; return c.map(q => q * k); } }); W.flag = W.add(f, { light: 'sun', side: THREE.DoubleSide, bump: .4, cast: true });
   // floodlights on poles, lit with the power
   for (const [x, z, a] of [[8.4, 6.8, 2.6], [-8.6, 7.4, -2.6], [30, 1.5, .8]]) { g.push(x, 0, z, a); g.set(STEEL); g.lathe([[.22, 0], [.22, .05], [.05, .1], [.04, 4.4]], 8); g.set(DARK); g.push(0, 4.45, .1, 0, .5).box(.9, .30, .16, .03).pop(); g.pop(); const m = em('main'); m.push(x, 0, z, a);

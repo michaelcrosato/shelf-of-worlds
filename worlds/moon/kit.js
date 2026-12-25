@@ -1,4 +1,5 @@
 // Everything that stands about: suits, the rover, dishes, wings, landers, the old probe, the drill, the little robot. Shapes only; what they do is in jobs.js.
+import { heatMore } from './more.js';
 import { THREE } from '../../engine/world.js';
 import { Geo, curve } from '../../engine/gfx/geo.js';
 import { letters } from '../../engine/kit/build.js';
@@ -158,7 +159,7 @@ export function* furnish(W) {
   { const { x, z } = P.HEAT, y = height(x, z), ry = -2.1; g.push(x, y, z, ry); W.heat = { x, z, y, ry }; g.set({ l: 'concrete', c: [.36, .36, .36], u: .3 }); g.push(0, .05, 0).box(5, .3, 3, .06).pop(); g.set(WHITE);
     g.push(-1.1, 1.35, -.5, 0, 0, PI / 2).lathe([[.001, -1.2], [.55, -1.15], [.80, -.9], [.80, .9], [.55, 1.15], [.001, 1.2]], 20, { keep: 1 }).pop(); g.set(AMBER); for (const s of [-.7, .7]) g.push(-1.1 + s, 1.35, -.5, 0, 0, PI / 2).lathe([[.81, 0], [.83, .02], [.83, .12], [.81, .14]], 20, { keep: 1 }).pop(); g.set(GREY);
     for (let i = 0; i < 5; i++) g.push(1.45, .9 + i * .28, -.6).box(1.4, .04, .9, .01).pop(); g.push(1.45, 1.2, -.6).box(.3, 2.0, .3, .02).pop(); g.set(WHITE); g.push(0, .75, .85).box(2.1, 1.1, .7, .05).pop(); g.set(DARK);
-    W.sockets = [-.62, 0, .62].map(s => { g.push(s, 1.30, .85).lathe([[.19, 0], [.20, .04], [.155, .05], [.155, .01], [.001, .005]], 16, { keep: 1 }).pop(); const c = cos(ry), n = sin(ry); return [x + s * c + .85 * n, y + 1.24, z - s * n + .85 * c]; }); letters(g, 'HEAT', 0, .78, 1.21, .26, { ...DARK }, { r: .024 }); g.pop();
+    W.sockets = [-.62, 0, .62].map(s => { g.push(s, 1.30, .85).lathe([[.19, 0], [.20, .04], [.155, .05], [.155, .01], [.001, .005]], 16, { keep: 1 }).pop(); const c = cos(ry), n = sin(ry); return [x + s * c + .85 * n, y + 1.24, z - s * n + .85 * c]; }); letters(g, 'HEAT', 0, .92, 1.21, .24, { ...DARK }, { r: .022 }); heatMore(W, g); g.pop();
     S.box(x, z, 4.8, 2.6, { ry, y0: y - 1, y1: y + 2 }); const e = em('heat'); e.push(x, y, z, ry); e.set({ l: 'plastic', c: [1, .42, .08], g: 3 }); for (const s of [-.62, 0, .62]) e.push(s, .98, 1.205).box(.16, .05, .02, .005).pop(); e.push(-1.1, 1.35, .32).box(1.5, .05, .02, .005).pop(); e.pop(); }
   yield;
   // small dishes in rows, all looking the same way; they are copies of one shape

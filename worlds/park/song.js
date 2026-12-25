@@ -1,9 +1,35 @@
-// "The Entertainer" by Scott Joplin, 1902 (in the public domain), first strain, set for trumpet, accordion, tuba and drums.
-const M = [ // the tune, in sixteenths: [bar, step, note, length]
-  [0, 0, 76, 1], [0, 1, 84, 2], [0, 3, 76, 1], [0, 4, 84, 2], [0, 6, 76, 1], [0, 7, 84, 6], [1, 5, 84, 1], [1, 6, 86, 1], [1, 7, 87, 1], [2, 0, 88, 1], [2, 1, 84, 1], [2, 2, 86, 1], [2, 3, 88, 2], [2, 5, 83, 1], [2, 6, 86, 2], [3, 0, 84, 6], [3, 6, 74, 1], [3, 7, 75, 1],
-  [4, 0, 76, 1], [4, 1, 84, 2], [4, 3, 76, 1], [4, 4, 84, 2], [4, 6, 76, 1], [4, 7, 84, 5], [5, 5, 81, 1], [5, 6, 79, 1], [5, 7, 78, 1], [6, 0, 81, 1], [6, 1, 84, 1], [6, 2, 88, 2], [6, 4, 86, 1], [6, 5, 84, 1], [6, 6, 81, 2], [7, 0, 86, 6], [7, 6, 74, 1], [7, 7, 75, 1],
-  [8, 0, 76, 1], [8, 1, 84, 2], [8, 3, 76, 1], [8, 4, 84, 2], [8, 6, 76, 1], [8, 7, 84, 6], [9, 5, 84, 1], [9, 6, 86, 1], [9, 7, 87, 1], [10, 0, 88, 1], [10, 1, 84, 1], [10, 2, 86, 1], [10, 3, 88, 2], [10, 5, 83, 1], [10, 6, 86, 2], [11, 0, 84, 5], [11, 5, 84, 1], [11, 6, 86, 1],
-  [12, 0, 88, 1], [12, 1, 84, 1], [12, 2, 86, 1], [12, 3, 88, 2], [12, 5, 84, 1], [12, 6, 86, 1], [12, 7, 84, 1], [13, 0, 88, 1], [13, 1, 84, 1], [13, 2, 86, 1], [13, 3, 88, 2], [13, 5, 84, 1], [13, 6, 86, 1], [13, 7, 84, 1], [14, 0, 88, 1], [14, 1, 84, 1], [14, 2, 86, 1], [14, 3, 88, 2], [14, 5, 83, 1], [14, 6, 86, 2], [15, 0, 84, 6], [15, 6, 74, 1], [15, 7, 75, 1]];
-const CH = { C: [48, [64, 67, 72]], C7: [46, [64, 67, 70]], F: [41, [65, 69, 72]], G7: [43, [65, 67, 71]], G: [43, [62, 67, 71]], D7: [50, [66, 69, 72]], Fm: [41, [65, 68, 72]], Cg: [43, [64, 67, 72]] }, BARS = 'C C7|F Cg|Cg G7|C C|C C7|F Cg|D7 D7|G G7|C C7|F Cg|Cg G7|C C|C C7|F Fm|Cg G7|C G7'.split('|').map(b => b.split(' '));
-const tuba = [], chords = [], kick = [], snare = []; BARS.forEach((b, i) => b.forEach((c, k) => { const [lo, up] = CH[c], t = i * 2 + k; tuba.push([t, k && b[0] === c ? lo + (c === 'G' || c === 'G7' ? 7 : c === 'D7' ? -5 : -5) : lo, .45]); chords.push([t + .5, up, .3]); kick.push([t, 36, .2]); snare.push([t + .5, 38, .1]); if (k) snare.push([t + .75, 38, .1]); }));
-export const RAG = { bpm: 81, beats: 32, near: 11, parts: [{ voice: 'brass', k: .62, notes: M.map(([b, s, n, l]) => [b * 2 + s / 4, n - 12, l / 4]) }, { voice: 'flute', k: .16, notes: M.map(([b, s, n, l]) => [b * 2 + s / 4, n, l / 4]) }, { voice: 'tuba', k: .55, notes: tuba }, { voice: 'accordion', k: .55, notes: chords }, { voice: 'kick', k: .35, notes: kick }, { voice: 'brush', k: .55, notes: snare }] };
+// Two tunes for a hot afternoon. "Long grass": guitar, flute and an upright bass, always there. "Bandstand strut": the band's own piece in an old ragtime step, written
+// for this park: three strains, each with its own turn, for cornet, clarinet, tuba, squeezebox and drums.
+import { score, part, lean, under, broken, chords, line, hits, held, shift, maybe } from '../../engine/audio/score.js';
+export const SOFT = level => score({
+  bpm: 94, beats: 4, form: 'I A A B C A B', mid: 62, bass: 42, n: 3, level, parts: {
+    I: { chords: 'G | Cmaj7 | G | D7sus' },
+    A: { chords: 'G | Em7 | Cmaj7 | D7sus D7 | G | Bm7 | Cmaj7 D | G', tune: `b4q. d5e g5q f#5e e5e | d5q. b4e e5h | -e c5e e5e g5e f#5q. e5e | d5h. -q | b4q. d5e g5q a5q | f#5q. d5e b4h | c5q e5q d5e c5e a4q | g4h. -q`, more: { two: `b4q. d5e g5q a5e b5e | d6q. b5e g5h | -e e5e g5e b5e a5q. g5e | f#5h a5h | b5q. a5e g5q d5q | f#5q. a5e b5h | c6q b5e a5e f#5q a5q | g5h. -q` } },
+    B: { chords: 'Em7 | Bm7 | Cmaj7 | G/B | Am7 | D7 | Bm7 E7 | Am7 D7', tune: `g5q. f#5e e5q b4q | d5h -e b4e d5e f#5e | e5q. g5e b5q a5e g5e | d5h. -q | c5q. e5e a5q g5q | f#5q. e5e d5q c5q | d5q. f#5e e5q g#4q | a4q c5q f#4q a4q` },
+    C: { chords: 'Cmaj7 | G/B | Am7 | G | Fmaj7 | C/E | D7sus | D7', tune: `e4h g4q. b4e | d4h -h | c4q. e4e a4h | g4h -q b3q | c4q. e4e a4q c5q | g4h -h | a4q. g4e a4q d5q | c5h f#4h` }
+  },
+  band({ sec, i, pass, c, next, mel, more, h }) {
+    const P = [part('nylon', sec === 'C' || sec === 'I' ? .20 : .16, broken(c, ['0 2 1 2 3 2 1 2', '0 1 2 3 2 1 2 1'][i % 2], .5, 2))]; P.push(part('bass', .21 + .05 * h, line(c, next, h > .5 ? [[0, 0, .9], [1.5, 0, .45, .7], [2, 5, .9], [3.5, 'n', .45, .7]] : [[0, 0, 1.8], [2, c.length > 1 ? 0 : 5, 1.7, .85]])));
+    if (h > .25) P.push(hits('shaker', .05 + .07 * h, [[0, 1], [.5, .6], [1, .9], [1.5, .6], [2, 1], [2.5, .6], [3, .9], [3.5, .6]])); if (h > .5) P.push(hits('brush', .08 + .05 * h, [1, 3]), hits('kick', .15, [0, [2.5, .6]])); if (h > .7) P.push(part('nylon', .09, chords(c, [[.5, .3], [1.5, .3], [2.5, .3], [3.5, .3]], 12), .3));
+    if (sec === 'A' && pass % 3 < 2) P.push(part('flute', .29, lean(pass === 1 ? more.two : mel))); if (sec === 'A' && pass === 2) P.push(part('clarinet', .26, lean(mel)), part('flute', .10, broken(c, 'x x 3 x x 4 x x', .5, 1.4, 12)));
+    if (sec === 'B') P.push(part(pass ? 'flute' : 'clarinet', .28, lean(mel)), part('strings', .055 + .03 * h, held(c))); if (sec === 'B' && pass) P.push(part('clarinet', .13, under(mel, c)));
+    if (sec === 'C') P.push(part('clarinet', .25, mel), part('harp', .10, maybe(c, 3, 24, .5, .5, 1.5))); return P;
+  }
+});
+// ---- the band. Two beats to a bar
+const STRUT = score({
+  bpm: 81, beats: 2, form: 'I A A B B A C C B', mid: 65, bass: 41, n: 3, parts: {
+    I: { chords: 'F | D7 | G7 C7 | F', tune: `f5e. c5s a4e f5e | f#5e. d5s a4e f#5e | g5e f5s d5s e5e c5e | f5e -e -q` },
+    A: { chords: 'F | F | C7 | C7 | C7 | C7 | F | F | F | F7 | Bb | Bbm | F/C | D7 | G7 C7 | F', tune: `c5s d5s c5e a4s c5e. | f5e e5s d5s c5q | bb4s c5s bb4e g4s bb4e. | e5e d5s c#5s c5q | g4s a4s bb4s b4s c5e e5e | g5e. e5s d5e c5e | a4s c5e a4s c5q | -e c5s c#5s d5e c5e | c5s d5s c5e a4s c5e. | f5e eb5s d5s eb5q | d5s f5e d5s bb4e d5e | db5s f5e db5s bb4q | c5e a4s c5s f5e a5e | f#5e. a5s d5q | g5s f5s d5s b4s c5e e5e | f5q -q` },
+    B: { chords: 'Bb | Bb | F | F | C7 | C7 | F | F7 | Bb | Bb | F | D7 | G7 | C7 | F | F', tune: `d5q f5e d5e | bb5e. a5s g5e f5e | a5q c5q | -e c5e f5e a5e | g5q e5e g5e | bb5e. a5s g5e e5e | f5q a5q | eb5e c5e a4e -e | d5e d5s eb5s f5e g5e | bb5e. g5s d5q | c5e f5s g5s a5e f5e | f#5e a5s f#5s d5q | g5e b4s d5s g5e f5e | e5s g5e e5s c5e bb4e | a4e c5s f5s a5e c5e | f5q -q` },
+    C: { chords: 'Bb | Bb/D | Eb | Eb | F7 | F7 | Bb | Bb | Gm | Gm | Cm | Cm | F7 | F7 | Bb F7 | Bb', tune: `f5q. d5e | bb4q d5e f5e | g5q. eb5e | g4h | a4q c5e eb5e | g5q f5e eb5e | d5q. f5e | bb4h | bb5q. a5e | g5q d5q | eb5q. g5e | c5h | f5e eb5e c5e a4e | c5e eb5e g5e f5e | d5e bb4e a4e c5e | bb4q -q` }
+  },
+  band({ sec, i, of, pass, c, next, mel }) {
+    const two = c.length > 1, end = i === of - 1, P = [part('tuba', .30, line(c, next, end ? [[0, 0, .4], [1, 0, .3]] : [[0, 0, .42], [1, two ? 0 : 5, .42, .9]]))]; if (!end) P.push(part('accordion', sec === 'C' ? .10 : .125, chords(c, [[.5, .22], [1.5, .22]])));
+    P.push(hits('kick', .15, end ? [0, 1] : [0, [1, .8]])); P.push(sec === 'C' ? hits('brush', .13, [.5, 1.5]) : hits('snare', .11, end ? [0, 1] : i % 4 === 3 ? [.5, [1, .6], [1.25, .7], 1.5, [1.75, .7]] : [.5, [1.25, .5], 1.5]));
+    if (sec === 'C') P.push(part('clarinet', .30, lean(mel)), part(pass ? 'brass' : 'flute', .10, pass ? under(mel, c) : broken(c, 'x 3 x 4', .5, .8, 12))); else P.push(part('brass', .28, lean(mel.map(([b, n, l]) => [b, n, l * .9]))), part('clarinet', sec === 'B' ? .16 : .12, under(mel, c)), part('flute', sec === 'B' || pass % 2 ? .08 : 0, shift(mel, 12)));
+    if (sec === 'B') P.push(hits('hat', .08, [0, .5, 1, 1.5])); return P;
+  }
+});
+export const RAG = { ...STRUT, near: 11 };
+void maybe;

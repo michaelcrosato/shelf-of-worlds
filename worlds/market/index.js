@@ -7,8 +7,10 @@ import { Geo } from '../../engine/gfx/geo.js';
 import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
 import { rainMap, rain, steam, Sparks } from '../../engine/gfx/weather.js';
 import { Quest, bodies } from '../../engine/play/life.js';
-import { drift } from '../../engine/audio/sound.js';
+import { mood } from '../../engine/audio/score.js';
+import { NEON } from './song.js';
 import { L as STREET } from './layout.js';
+import { more, moreStep, moreSpots, lit } from './more.js';
 import { drawn, umbrella } from './drawn.js';
 import { modelled, fetchModels } from './modelled.js';
 import { widen, solid, landing, moveLanding, cull, HOLE, XS, XE, XW } from './landing.js';
@@ -41,13 +43,13 @@ export const world = {
   },
   weather(W, v) { W.wetK = v.rain; W.heavens ||= night(W); W.heavens.material.uniforms.uK.value = v.clear; W.heavens.visible = v.clear > .01; W.sound.rate('rain', v.rain); W.rainOn?.(); },
   *build(W) {
-    const R = W.R, S = W.space, files = W.files; W.drawn = !files; yield 'Hanging the lamps'; const li = makeLighting(L); for (const f of li.build()) { void f; yield; } W.light = useLighting(R, li); solid(W);
+    const R = W.R, S = W.space, files = W.files; W.drawn = !files; yield 'Hanging the lamps'; const li = makeLighting(lit(L)); for (const f of li.build()) { void f; yield; } W.light = useLighting(R, li); solid(W);
     for (const s of L.solids) { const [x0, y0, z0, x1, y1, z1] = s.b, b = S.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, { y0, y1 }); if (!s.walk) b.off = true; else if (y1 < 1.2 && !s.nl) S.deck((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y1, { kind: y1 > .93 ? 'metal' : 'wood' }); }
     const g = files ? modelled(W, L, li, files) : drawn(W, L, li); let r; yield files ? 'Setting out the Blender models' : 'Drawing the stalls and signs'; while (!(r = g.next()).done) yield; const M = W.M = r.value; W.files = null; W.out = []; M.root.traverse(o => { if (o.isMesh && ![M.koi, M.train, M.fin, ...M.cells].includes(o)) W.out.push(o); }); W.cells = M.cells;
     yield 'Opening the way to the canal'; for (const _ of landing(W, L, li, M)) { void _; yield; }
     yield 'Letting the rain in'; { const lid = new THREE.Mesh(new THREE.PlaneGeometry(XS - XE, 34).rotateX(-PI / 2).translate((XS + XE) / 2, 4.5, 0), W.mat({})); W.root.add(lid); lid.updateMatrixWorld(); rainMap(R, W.root, [XW - 2.8, -17.5, 37, 35], 4.55, [740, 700]); W.root.remove(lid); lid.geometry.dispose(); } R.rain = rain(R, { x0: XW - .2, x1: 6.4, y: -1 }); W.rainOn = () => { const f = R.rain, k = W.wetK ?? 1; f.visible = f.splash.visible = k > .01; f.splash.geometry.instanceCount = Math.round(420 * k); }; const n0 = L.stalls[0]; steam(R, [...[-4.36, -3.70, -2.69].map(z => [n0.x + .99, 1.2, z, .75]), [L.cart.x, 1.15, L.cart.z, .75], [L.kiosk.x, 1.25, L.kiosk.z, .55], [-1.9, .02, 6.9, 1.2], [3.1, .02, -6.6, 1.3], [-5.3, .4, -.05, 1]]); R.mirror({ y: 0, hide: [M.ground], clear: NIGHT, when: () => { cull(W); return true; } }); W.sparks = new Sparks(R, { count: 90, size: .05 });
-    yield 'Opening the stalls'; people(W, M); setBar(W); W.out.push(W.M.root.children.at(-1)); toys(W); yield; const q = W.quest = new Quest(W, { items: L.cells.map(([x, z], i) => ({ x, z, y: 0, up: .8, where: WHERE[i] })), words: 'Five lamp cells rolled away in the rain', after: saved() ? 'The big sign is lit' : 'Take the cells to the noodle cook', take: it => { M.cells[it.i].visible = false; W.sparks.burst(it.x, .4, it.z, 26, 1); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = q.left(); W.ui.say(n ? `<b>A lamp cell</b> ${it.where}. ${n === 1 ? 'One more to find' : n + ' more to find'}.` : '<b>That\'s all five.</b> Take them to the cook at Low Tide.'); W.goal(); } });
-    q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); return {};
+    yield 'Opening the stalls'; people(W, M); setBar(W); W.out.push(W.M.root.children.at(-1)); toys(W); yield; yield* more(W); const q = W.quest = new Quest(W, { items: L.cells.map(([x, z], i) => ({ x, z, y: 0, up: .8, where: WHERE[i] })), words: 'Five lamp cells rolled away in the rain', after: saved() ? 'The big sign is lit' : 'Take the cells to the noodle cook', take: it => { M.cells[it.i].visible = false; W.sparks.burst(it.x, .4, it.z, 26, 1); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = q.left(); W.ui.say(n ? `<b>A lamp cell</b> ${it.where}. ${n === 1 ? 'One more to find' : n + ' more to find'}.` : '<b>That\'s all five.</b> Take them to the cook at Low Tide.'); W.goal(); } });
+    q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); moreSpots(W, () => !W.seat && W.mover === W.feet); return {};
   },
   ready(W) { bodies(W, W.cast.map(a => a.p)); },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The big sign is dark.</b> Five lamp cells rolled off down the street, glowing green. Find them for the noodle cook.', 9); },
@@ -59,13 +61,12 @@ export const world = {
     if (W.lit && W.fin < 1) { W.fin = min(1, W.fin + dt / 2.6); if ((W.ft = (W.ft || 0) + dt) > .09 || W.fin === 1) { W.ft = 0; W.light(W.fin); } } W.party = max(0, (W.party || 0) - dt);
     const koi = M.koi; if (W.fin > 0) { koi.material.uniforms.uOn.value = W.fin; const a = t * .22; koi.position.set(sin(a) * 2.6, 4.75 + .35 * sin(t * .5), -3.2 + cos(a) * 5.6); koi.rotation.set(.06 * sin(t * .5), atan2(cos(a) * 2.6, -sin(a) * 5.6), -.18); }
     const T = (t + 14) % 26, run = T < 7.5; M.train.position.x = -48 + T * 15; W.passing = run; if (run !== W.running) { W.running = run; if (run) W.sound.loop('train', 'engine', { x: 0, z: -18, k: .5, near: 9 }); else W.sound.drop('train'); }
-    shown(W); folk(W, dt); W.sparks.update(dt);
+    shown(W); folk(W, dt); moreStep(W); W.sparks.update(dt);
     if (W.seat && (W.input.steering || W.input.pressed('jump'))) { me.busy = false; me.act = ''; W.seat = null; W.off(W.stool[0] + 1, W.stool[1]); }
   },
-  sounds(W) { const S = W.sound; S.loop('canal', 'canal', { x: -20, z: 0, k: .8, near: 6 }); S.loop('shrine', 'fire', { x: -28.8, z: -10, k: .25, near: 1.6 }); S.loop('rain', 'rain', { k: .9 }); S.loop('talk', 'crowd', { x: 0, z: -2, k: .55, near: 7 }); S.loop('pan', 'grill', { x: -4, z: -3, k: 1, near: 1.8 }); S.loop('fire', 'fire', { x: L.cart.x, z: L.cart.z, k: .6, near: 1.4 }); S.loop('sign', 'hum', { x: -4.6, z: 5.6, k: .5, near: 1.6 }); S.song(NEON, { k: .75 }); },
+  sounds(W) { const S = W.sound; S.scene({ room: 'street', key: 0, wet: 1, packs: ['kitchen'], air: -7 }); S.loop('canal', 'canal', { x: -20, z: 0, k: .8, near: 6 }); S.loop('shrine', 'fire', { x: -28.8, z: -10, k: .25, near: 1.6 }); S.loop('rain', 'rain', { k: .9 }); S.loop('talk', 'crowd', { x: 0, z: -2, k: .55, near: 7 }); S.loop('pan', 'grill', { x: -4, z: -3, k: 1, near: 1.8 }); S.loop('fire', 'fire', { x: L.cart.x, z: L.cart.z, k: .6, near: 1.4 }); S.loop('sign', 'hum', { x: -4.6, z: 5.6, k: .5, near: 1.6 }); { const lively = mood(W, 5); S.song(NEON(() => W.cook ? .85 : lively())); } },
   close(W) { W.sound.drop('train'); W.R.rain = null; }
 };
-const NEON = drift({ bpm: 66, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], chords: [[0, 2, 4], [5, 7, 9], [3, 5, 7], [4, 6, 8]], hold: 2, mid: 'pluck', top: 'glass', k: .8, busy: .5 });
 const WHERE = ['by the rain barrel', 'behind the skewer cart', 'against the wall by the noodle stall', 'under the pipes past the fish tanks', 'at the far end, near the gate'];
 
 // what a pair of eyes can see of the things that move, and a lamp cell underfoot

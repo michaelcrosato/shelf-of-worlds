@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Geo } from '../../engine/gfx/geo.js';
 import { Quest } from '../../engine/play/life.js';
-import { drift } from '../../engine/audio/sound.js';
+import { mood } from '../../engine/audio/score.js';
+import { SONG as BLUE } from './song.js';
 import { tints } from '../../engine/gfx/foliage.js';
 import { GEM, socket } from './ruins.js';
 import { PLAZA, BOAT, CLAM, WRECK, STONES } from './plan.js';
@@ -66,8 +67,8 @@ function spots(W) {
   let i = -1; S.add({ x: BOAT.x, z: BOAT.z, y: -1.1, r: 3.6, tall: 1.1, label: 'Talk to the boat keeper', when: free, use: () => { const Q = W.quest, L = Q.items.filter(q => !q.got); W.keeper.happy = 1.6; W.sound.play('ui'); const s = W.awake ? ['Whole sea lit up last night. I didn\'t sleep. I didn\'t mind.', 'She\'s still down there, you know. Going round and round.'][++i % 2] : L.length ? TELL[L[++i % L.length].i] : 'All six? Then what are you doing up here?'; W.ui.say(`<b>Boat keeper:</b> "${s}"`, 7); } });
   S.add({ x: -13.2, z: -29.6, y: -23.5, r: 2.6, tall: 3, label: 'Look at the stone face', when: free, use: () => { W.sound.play('ui'); W.ui.say(W.awake ? 'You could swear the smile is wider than before.' : 'Somebody carved it smiling. It has been smiling at fish for a very long time.', 6); } }); void CLAM; void WRECK;
 }
-export const SONG = drift({ bpm: 52, root: 53, scale: [0, 2, 4, 7, 9], chords: [[0, 2, 4], [3, 5, 7], [1, 3, 5], [2, 4, 6]], hold: 2, low: 'bass', mid: 'bell', top: 'glass', k: .75, busy: .36 });
+export const SONG = W => BLUE(mood(W, 6), () => W.awake);
 // the chest in the captain's cabin
 const CHEST = 'pw:reef:chest'; export const chestWas = v => { try { if (v === undefined) return localStorage.getItem(CHEST) === '1'; v === null ? localStorage.removeItem(CHEST) : localStorage.setItem(CHEST, '1'); } catch { } return false; };
 export function chest(W) { const h = W.chest; h.open = chestWas(); if (h.open) h.k = 1; W.spots.add({ x: h.x, z: h.z, y: h.y, r: 2.6, tall: 2.6, label: 'Open the chest', when: () => W.mover === W.swim && !h.open, use: () => { h.open = true; chestWas(true); W.sound.play('chest', { x: h.x, z: h.z }); W.input.rumble(.5, .3, 260); W.after(.7, () => { W.sparks.burst(h.x, h.y + .7, h.z, 40, .9, [1.6, 1.1, .4]); W.sound.play('done'); W.ui.say('<b>The captain\'s chest.</b> Gold, three good stones, and a pearl as big as an apple. You leave it all where it is. It looks right here.', 8); }); } }); W.spots.add({ x: h.x, z: h.z, y: h.y, r: 2.2, tall: 2.6, label: 'Look at the treasure', when: () => W.mover === W.swim && h.open && h.k > .9, use: () => { W.sound.play('coins', { x: h.x, z: h.z }); W.ui.say((h.i = (h.i || 0) + 1) % 2 ? 'The pearl shows you your own face, very small and upside down.' : 'Somebody packed it carefully. Somebody meant to come back.', 5); } }); }
-export function hear(W, on) { const S = W.sound; S.under(on); if (on) { S.drop('sea'); S.drop('wind'); S.loop('deep', 'deep', { k: .8 }); } else { S.drop('deep'); S.loop('sea', 'sea', { k: .7 }); S.loop('wind', 'wind', { k: .35 }); } }
+export function hear(W, on) { const S = W.sound; S.under(on); S.scene({ room: on ? 'water' : 'open' }); if (on) { S.drop('sea'); S.drop('wind'); S.loop('deep', 'deep', { k: .8 }); } else { S.drop('deep'); S.loop('sea', 'sea', { k: .7 }); S.loop('wind', 'wind', { k: .35 }); } }

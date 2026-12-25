@@ -34,6 +34,7 @@ export class Under {
       void main(){ { float dp=max(0.,-vP.y); vec3 ab=exp(-dp*vec3(${(this.o.sink || [.052, .0145, .010]).map(v => v.toFixed(5)).join()})); ab*=.38+.62*exp(-dp*.052); seaA=ab; seaS=vP.y<.05?ab*caustic(vP):vec3(1.); }`)
       .replace('outC=vec4(clamp(col*uGain,', `for(int i=0;i<${LAMPS};i++){ vec4 l=uLampP[i]; if(l.w<=0.) continue; vec3 r=l.xyz-vP; float d2=dot(r,r); if(d2>l.w*l.w) continue; float d=sqrt(d2); float k=1.-d2/(l.w*l.w); col+=uLampC[i]*(alb*(.30+.70*clamp(dot(Nb,r/(d+.01)),0.,1.))+.02)*k*k/(.35+d2*.35); }
       if(uPing.w>0.){ float r=length(vP-uPing.xyz); float a=uPing.w; col+=vec3(.25,1.,.85)*(smoothstep(.55+a*.03,0.,abs(r-a))*2.6+smoothstep(9.,0.,a-r)*step(r,a)*.34)*exp(-a*.036)*(.30+lum(alb)); }
+      { float dk=smoothstep(-20.,-27.,vP.y)*step(.5,uWat.x); col+=alb*uSunCol*seaA*vec3(.165,.172,.170)*(.62-.38*Nb.y)*dk; } // far down, pale sand throws light back up onto whatever stands on it
       col=seaFog(col,vP); outC=vec4(clamp(col*uGain,`);
     m.fragmentShader = head + WATER.replace('uniform vec4 uWat,uPing;', 'uniform vec4 uWat,uPing;') + body; Object.assign(m.uniforms, this.u); if (!m.uniforms.uSunDir) m.uniforms.uSunDir = this.R.U.uSunDir; m.needsUpdate = true; return m;
   }

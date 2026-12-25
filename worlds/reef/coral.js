@@ -1,5 +1,6 @@
 // What grows: corals in a dozen made-up forms, sponges, fans, anemones, kelp and sea grass. Each form is drawn once near and once far,
 // then hundreds of copies are set on the rock and the sand, each with its own size, turn and colour.
+import { ledge } from './more.js';
 import * as THREE from 'three';
 import { Geo, random, curve } from '../../engine/gfx/geo.js';
 import { Scatter } from '../../engine/gfx/foliage.js';
@@ -54,9 +55,9 @@ export function* corals(W) {
   // the kelp wood
   const K = []; for (let i = 0; i < 260 && K.length < 74; i++) { const a = r(0, 2 * PI), q = Math.sqrt(r()) * KELP[2], x = KELP[0] + cos(a) * q * 1.15, z = KELP[1] + sin(a) * q; if (z - wall(x) > -5 || !free(x, 2, z, 1.5) || hypot(x - KELP[0], z - KELP[1]) < 1.8) continue; const y = height(x, z); K.push({ x, y, z, ry: r(0, 6), s: [1, r(.85, 1.22), 1].map(v => v * 1.08), c: [1.15 + r(0, .35), .82 + r(0, .25), .55] }); } (W.scatters ||= []).push(new Scatter(R, blade, [[kelp(sheet, 1, 1, 0), 26], [kelp(sheet, 1, 1, 1), 74]], K, { cell: 14, cast: true, castAt: 1, dens: .35, sway: 1 })); W.kelp = K;
   // sea grass
-  const G = []; for (let i = 0; i < 5200; i++) { const x = r(-58, 54), z = r(0, 60), m = meadow(x, z); if (r() > m || rock(x, height(x, z) + .3, z) < .3) continue; G.push({ x, y: height(x, z), z, ry: r(0, 6), s: r(.55, 1.05), c: [.55 + r(0, .3), .85 + r(0, .35), .55] }); } if (G.length) W.scatters.push(new Scatter(R, leaf, [[card(sheet, 3, 1.1, .95, { n: 3, nx: 1, ny: 3 }), 20], [card(sheet, 3, 1.5, .95, { n: 1, nx: 1, ny: 1 }), 58]], G, { cell: 18, sway: 1 }));
+  const G = []; for (let i = 0; i < 5200; i++) { const x = r(-58, 54), z = r(0, 60), m = meadow(x, z); if (r() > m || rock(x, height(x, z) + .3, z) < .3) continue; G.push({ x, y: height(x, z), z, ry: r(0, 6), s: r(.55, 1.05), c: [.55 + r(0, .3), .85 + r(0, .35), .55] }); } const S = [], SC = [[1.1, .30, .10], [.20, .42, 1.1], [1.1, .70, .18], [.80, .22, .55]], GL = ledge(S, SC); W.scatters.push(new Scatter(R, leaf, [[card(sheet, 3, 1.1, .95, { n: 2, nx: 1, ny: 2 }), 15], [card(sheet, 3, 1.4, .95, { n: 1, nx: 1, ny: 1 }), 44]], GL, { cell: 34, sway: 1 })); if (G.length) W.scatters.push(new Scatter(R, leaf, [[card(sheet, 3, 1.1, .95, { n: 3, nx: 1, ny: 3 }), 20], [card(sheet, 3, 1.5, .95, { n: 1, nx: 1, ny: 1 }), 58]], G, { cell: 18, sway: 1 }));
   // starfish
-  const S = [], SC = [[1.1, .30, .10], [.20, .42, 1.1], [1.1, .70, .18], [.80, .22, .55]]; for (let i = 0; i < 90; i++) { const x = r(-45, 48), z = r(2, 57), y = height(x, z); if (y > -1.2 || rock(x, y + .1, z) < .1) continue; S.push({ x, y: y + .005, z, ry: r(0, 6), s: r(.8, 1.6), c: SC[i % 4] }); } W.scatters.push(new Scatter(R, solid, [[star(4), 26]], S, { cell: 30 }));
+  for (let i = 0; i < 90; i++) { const x = r(-45, 48), z = r(2, 57), y = height(x, z); if (y > -1.2 || rock(x, y + .1, z) < .1) continue; S.push({ x, y: y + .005, z, ry: r(0, 6), s: r(.8, 1.6), c: SC[i % 4] }); } W.scatters.push(new Scatter(R, solid, [[star(4), 26]], S, { cell: 30 }));
   W.count = Object.fromEntries(Object.entries(L).map(([a, b]) => [a, b.length])); W.count.kelp = K.length; W.count.grass = G.length;
 }
 void curve;

@@ -1,8 +1,9 @@
 // Sounds of the jungle and of an old stone temple, made in code: leaves that rustle in the hand, a creaking vine, monkeys, parrots, frogs, songbirds,
 // stone that grinds, bronze that turns, light that wakes something. Importing this file teaches them to sound.js.
-import { PLAYS, LOOPS } from './motor.js';
-const { random } = Math, rnd = (a, b) => a + (b - a) * random();
-Object.assign(PLAYS, {
+import { teach } from './motor.js';
+import { chance as random } from './forge.js';
+const rnd = (a, b) => a + (b - a) * random();
+teach('wild', {
   // hands and feet
   rustle: (S, C) => { const c = C(.34); S.hiss(c, 0, .13, 1, { f: rnd(2100, 3000), q: .7, a: .015 }); S.hiss(c, .05, .12, .5, { f: 5200, q: .6, a: .02 }); S.tone(c, rnd(130, 180), 0, .07, .35, { to: 80 }); },
   creak: (S, C) => { const c = C(.20), f = rnd(150, 210); S.tone(c, f, 0, .5, .7, { to: f * 1.5, type: 'sawtooth', lp: 700, q: 3, a: .08, vib: [31, .10] }); S.hiss(c, 0, .22, .8, { f: 2400, q: .7, a: .02 }); },
@@ -25,13 +26,4 @@ Object.assign(PLAYS, {
   yawn: (S, C) => { const c = C(.16, 5); S.tone(c, 240, 0, 1.3, .8, { to: 150, type: 'triangle', lp: 700, a: .4, vib: [3.4, .03] }); },
   // one note of a songbird. o.f, o.l, o.how: 0 pure, 1 slurred up, 2 trilled, 3 reedy
   bird: (S, C, o) => { const c = C(.20, 7), f = o.f || 1568, l = o.l || .22, h = o.how || 0; if (h === 2) for (let i = 0; i < Math.max(2, l / .06); i++) S.tone(c, f * (i % 2 ? 1.122 : 1), i * .06, .055, .6, { a: .006 }); else if (h === 3) { S.tone(c, f / 2, 0, l, .5, { type: 'triangle', a: .02, hold: 1, r: .05, vib: [24, .02] }); S.tone(c, f, 0, l, .35, { a: .02, hold: 1, r: .05 }); } else { S.tone(c, h ? f * .80 : f * 1.04, 0, l, .75, { to: f, slide: h ? l * .5 : .04, a: .012, hold: 1, r: .06 }); S.tone(c, f * 2, 0, l * .5, .07, { a: .01 }); } }
-});
-Object.assign(LOOPS, {
-  // night and day insects, near and far; big water; a slope of water under you; a mirror on its bearing
-  insects: (c, g, nodes, src) => { src('white', 5400, 'bandpass', 9, .10, [13.3, .9]); src('white', 6800, 'bandpass', 12, .07, [8.1, 1]); src('white', 4100, 'bandpass', 8, .05, [.31, .9]); src('pink', 2600, 'bandpass', .6, .03, [.13, .7]); },
-  bigfall: (c, g, nodes, src) => { src('brown', 260, 'lowpass', .3, 1.0, [.21, .15]); src('pink', 900, 'bandpass', .3, .42, [.43, .12]); src('white', 3200, 'bandpass', .3, .10); },
-  stream: (c, g, nodes, src) => { src('pink', 760, 'bandpass', .6, .30, [1.7, .35]); src('white', 2600, 'bandpass', .7, .07, [2.9, .5]); },
-  drips: (c, g, nodes, src) => { src('brown', 180, 'lowpass', .5, .5, [.09, .4]); src('white', 2200, 'bandpass', 16, .22, [3.7, 1]); },
-  bronze: function (c, g, nodes, src, osc) { const a = src('brown', 420, 'bandpass', 1.2, .9), b = osc('triangle', 96, .10, 500); nodes.tune = v => { a.fl.frequency.setTargetAtTime(300 + v * 500, c.currentTime, .1); b.n.frequency.setTargetAtTime(84 + v * 40, c.currentTime, .1); }; },
-  spray: (c, g, nodes, src) => { const a = src('white', 1700, 'bandpass', .5, .40), b = src('pink', 520, 'bandpass', .5, .5); nodes.tune = v => { a.fl.frequency.setTargetAtTime(1100 + v * 2400, c.currentTime, .1); void b; }; }
 });

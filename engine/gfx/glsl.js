@@ -222,7 +222,11 @@ void main(){
     vec4 sp=texture(uSplat,mapUV(vP.xz));
     #endif
     sp/=max(1e-3,dot(sp,vec4(1.))); vec4 A=vec4(0.),T=vec4(0.); float mx=0.; vec4 hh; vec4 Aa[4],Ta[4];
-    for(int i=0;i<4;i++){ if(sp[i]<.004){ hh[i]=-1.; continue; } vec2 q=vP.xz*uTile[i]; Aa[i]=texture(uAlb,vec3(q,uLays[i])); Ta[i]=texture(uNrm,vec3(q,uLays[i])); hh[i]=sp[i]+Aa[i].a*.45; mx=max(mx,hh[i]); }
+    for(int i=0;i<4;i++){ if(sp[i]<.004){ hh[i]=-1.; continue; } vec2 q=vP.xz*uTile[i]; Aa[i]=texture(uAlb,vec3(q,uLays[i])); Ta[i]=texture(uNrm,vec3(q,uLays[i]));
+    #ifdef STEEP
+      if(i==STEEP){ float sd=smoothstep(.88,.70,N.y); if(sd>0.){ vec2 w=pow(abs(N.xz)+1e-3,vec2(5.)); w/=w.x+w.y; vec2 k=vec2(1.,.8)*uTile[i]; vec4 a=vec4(0.),t=vec4(0.); if(w.x>.04){ a+=texture(uAlb,vec3(vP.zy*k,uLays[i]))*w.x; t+=texture(uNrm,vec3(vP.zy*k,uLays[i]))*w.x; } if(w.y>.04){ a+=texture(uAlb,vec3(vP.xy*k,uLays[i]))*w.y; t+=texture(uNrm,vec3(vP.xy*k,uLays[i]))*w.y; } Aa[i]=mix(Aa[i],a/dot(w,step(.04,w)),sd); Ta[i]=mix(Ta[i],t/dot(w,step(.04,w)),sd); } }
+    #endif
+      hh[i]=sp[i]+Aa[i].a*.45; mx=max(mx,hh[i]); }
     #ifdef LAWN
     { vec4 lk=texture(uMask,mapUV(vP.xz)); float dt=length(cameraPosition-vP); vec3 g=lawn(vP.xz,lk)*(.80+3.2*Aa[0].g*Aa[0].g); g*=mix(.78,1.,smoothstep(4.,16.,dt)); g=daisies(vP.xz,g,lk,dt,N); Aa[0].rgb=sqrt(max(g,0.)); }
     #endif
@@ -232,6 +236,15 @@ void main(){
     vec4 A=texture(uAlb,vec3(vUv,vLayer)),T=texture(uNrm,vec3(vUv,vLayer));
   #endif
     alb=A.rgb*A.rgb*vCol.rgb*uTint; rough=clamp(T.b+vFx.y,.05,1.); metal=clamp(T.a*step(.004,T.a)+vFx.z,0.,1.);
+    #ifdef TIDE
+    { // stone beside the sea: beds that show on its sides, a pale band of barnacles, weed under it, and all of it wet
+      #ifdef TERRAIN
+      float rk=smoothstep(.25,.6,sp.y);
+      #else
+      float rk=step(abs(vLayer-TIDE),.5);
+      #endif
+      if(rk>0.){ float n1=vn(vP.xz*.8+vP.y*.3),n2=vn(vP.xz*5.+vP.y*7.),y=vP.y+.7*(n1-.5),side=smoothstep(.92,.55,abs(N.y)); float bd=vn(vec2(y*2.3+3.,dot(vP.xz,vec2(.05,.04)))),b2=vn(vec2(y*7.7,dot(vP.xz,vec2(.11,-.09)))); alb*=mix(1.,.62+.62*bd+.22*b2,side*rk); float wt=smoothstep(1.05,.45,y)*rk,wd=smoothstep(.62,.18,y+.35*(n2-.5))*rk,br=smoothstep(.40,.60,y)*smoothstep(1.15,.80,y)*smoothstep(.50,.68,vn(vP.xz*17.+vP.y*23.)*.7+n1*.4)*rk; alb*=1.-.42*wt; alb=mix(alb,vec3(.70,.67,.58)*.62,br*.75); alb=mix(alb,mix(vec3(.050,.062,.016),vec3(.12,.115,.030),n2),wd*.88); rough=mix(rough,.30+.2*n2,max(wt*.7,wd)); } }
+    #endif
     // bumps, without tangents stored in the mesh
     vec2 q0=vUv; 
   #ifdef TERRAIN

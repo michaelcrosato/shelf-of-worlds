@@ -5,11 +5,12 @@ import { Geo, curve, sag, strokes, round, chunk, random, mul, mix } from '../../
 import { COMMON, GRID } from '../../engine/gfx/glsl.js';
 import { tints } from '../../engine/gfx/foliage.js';
 import { wetGround } from '../../engine/gfx/wet.js';
+import { still } from '../../engine/gfx/still.js';
 import { surfaceSingle } from '../../engine/gfx/textures.js';
 import { steam } from '../../engine/gfx/weather.js';
 import { Beasts, run } from '../../engine/kit/critters.js';
 import { Signs } from './signs.js';
-import { cityMat } from './drawn.js';
+import { cityMat, SMALL } from './drawn.js';
 const { PI, sin, cos, min, max, abs, hypot, atan2, sqrt, floor, exp } = Math;
 // the street wall, the quay wall, the quay's edge, the far wall; the water; the passage between z PZ[0] and PZ[1]
 export const XS = -6, XE = -11.4, XQ = -17, XW = -27.2, WATER = -1.05, PZ = [.15, 2.35], PH = 2.7, HOLE = [-6.6, -.02, PZ[0], -5.6, PH, PZ[1]], BRIDGE = { z: -10, w: 1.8, up: 1.25 }, STEP = { z0: 6.2, z1: 9.2, x: -18.35 }, PONT = { z0: -2.2, z1: 6.2, x: -19.6, y: -.8 }, BOATS = [[-20.75, 2.2, 0], [-20.7, -6.4, .02], [-26.0, 9.6, PI]];
@@ -41,14 +42,14 @@ export function solid(W) {
 // ---- light worked out for every corner of a mesh, as in drawn.js: lamps with shadows, then one bounce
 export function* lit(li, g) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, k = N instanceof Int8Array ? 1 / 127 : 1, q = N.length / P.length * 3, n = P.length / 3, A = new Float32Array(n * 3), F = new Float32Array(n * 3), M = new Map(), o = new Float32Array(3);
-  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * q] * k, b = N[i * q + 1] * k, c = N[i * q + 2] * k, id = `${Math.round(x * 12)},${Math.round(y * 12)},${Math.round(z * 12)},${Math.round(a * 2)},${Math.round(b * 2)},${Math.round(c * 2)}`; let v = M.get(id); if (!v) { const px = x + a * .07, py = y + b * .07, pz = z + c * .07; v = new Float32Array(3); o.fill(0); li.direct(px, py, pz, a, b, c, true, o, false, false); li.sample(li.bounce, px, max(.15, py), pz, a, b, c, o); v.set(o); M.set(id, v); } A.set(v, i * 3); F.set(v, i * 3); if (i % 5000 === 4999) yield; }
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * q] * k, b = N[i * q + 1] * k, c = N[i * q + 2] * k, id = (((Math.round(x * 9) + 2048) * 4096 + Math.round(z * 9) + 2048) * 1024 + Math.round(y * 9) + 256) * 125 + (Math.round(a * 2) + 2) * 25 + (Math.round(b * 2) + 2) * 5 + Math.round(c * 2) + 2; let v = M.get(id); if (!v) { const px = x + a * .07, py = y + b * .07, pz = z + c * .07; v = new Float32Array(3); o.fill(0); li.direct(px, py, pz, a, b, c, true, o, false, false); li.sample(li.bounce, px, max(.15, py), pz, a, b, c, o); v.set(o); M.set(id, v); } A.set(v, i * 3); F.set(v, i * 3); if (i % 5000 === 4999) yield; }
   g.setAttribute('aLit', new THREE.BufferAttribute(A, 3)); g.setAttribute('aLitF', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g;
 }
 // cut a box-shaped hole in a mesh. Corners made by the cut take their look from the edge they lie on. b: [x0, y0, z0, x1, y1, z1]
 export function carve(g, b) {
   const P = g.attributes.position.array, I = g.index.array, names = Object.keys(g.attributes), n = P.length / 3, X = {}, out = []; for (const k of names) X[k] = []; let m = n; const val = (k, i, e) => { const a = g.attributes[k], s = a.itemSize; return i < n ? a.array[i * s + e] : X[k][(i - n) * s + e]; }, pos = (i, e) => val('position', i, e), lerp = (i, j, t) => { for (const k of names) { const a = g.attributes[k], fl = a.array instanceof Float32Array; for (let e = 0; e < a.itemSize; e++) { const v = val(k, i, e) * (1 - t) + val(k, j, e) * t; X[k].push(fl ? v : Math.round(v)); } } return m++; };
   for (let i = 0; i < I.length; i += 3) {
-    let poly = [I[i], I[i + 1], I[i + 2]], away = false; for (let e = 0; e < 3 && !away; e++) { const v = poly.map(q => P[q * 3 + e]); if (Math.max(...v) <= b[e] || Math.min(...v) >= b[e + 3]) away = true; } if (away) { out.push(...poly); continue; }
+    const i0 = I[i], i1 = I[i + 1], i2 = I[i + 2]; let away = false; for (let e = 0; e < 3 && !away; e++) { const u = P[i0 * 3 + e], v = P[i1 * 3 + e], w = P[i2 * 3 + e]; if (Math.max(u, v, w) <= b[e] || Math.min(u, v, w) >= b[e + 3]) away = true; } if (away) { out.push(i0, i1, i2); continue; } let poly = [i0, i1, i2];
     for (let s = 0; s < 6 && poly.length > 2; s++) { const e = s % 3, w = b[s], sg = s < 3 ? 1 : -1, d = poly.map(q => (pos(q, e) - w) * sg), kin = [], kout = []; for (let q = 0; q < poly.length; q++) { const r = (q + 1) % poly.length; (d[q] >= 0 ? kin : kout).push(poly[q]); if (d[q] >= 0 !== d[r] >= 0) { const c = lerp(poly[q], poly[r], d[q] / (d[q] - d[r])); kin.push(c); kout.push(c); } } for (let q = 2; q < kout.length; q++) out.push(kout[0], kout[q - 1], kout[q]); poly = kin; }
   }
   const h = new THREE.BufferGeometry(); for (const k of names) { const a = g.attributes[k], o = new a.array.constructor(m * a.itemSize); o.set(a.array); o.set(X[k], n * a.itemSize); h.setAttribute(k, new THREE.BufferAttribute(o, a.itemSize, a.normalized)); } h.setIndex(new THREE.BufferAttribute(new Uint32Array(out), 1)); h.computeBoundingSphere(); return h;
@@ -148,7 +149,7 @@ export function* landing(W, L, li, M) {
   { // the machines' cabinets stand against the wall; toys.js puts the works in
     W.box = { arcade: [XE - .62, 0, 4.7], fortune: [XE - .50, 0, -2.6] }; }
   yield;
-  for (const _ of lit(li, W.ga = A.geometry())) { void _; yield; } for (const q of chunk(W.ga, [0, 5.5])) put(new THREE.Mesh(q, W.mat({ vlit: true, bump: 1 }))); for (const q of chunk(G.geometry(), [0, 5.5])) put(new THREE.Mesh(q, W.mat({ bump: .8, side: THREE.DoubleSide }))); put(S.mesh(E), { noRain: true }); W.ga = null;
+  for (const _ of lit(li, W.ga = A.geometry())) { void _; yield; } for (const q of chunk(W.ga, [0, 5.5])) put(still(W.R, q, W.mat({ vlit: true, bump: 1 }), SMALL)); for (const q of chunk(G.geometry(), [0, 5.5])) put(still(W.R, q, W.mat({ bump: .8, side: THREE.DoubleSide }), SMALL)); put(S.mesh(E), { noRain: true }); W.ga = null;
   // ---- the wet stones
   const ground = []; { const slab = (x0, x1, z0, z1, sx, sz) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, sx, sz); g.rotateX(-PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); return g; }; for (const g of [slab(XQ + .1, XE, -14.7, 15.4, 12, 56), slab(XE, XS, PZ[0], PZ[1], 12, 6)]) { for (const _ of lit(li, g)) { void _; yield; } const m = put(new THREE.Mesh(g, W.wetMat ||= wetGround(E, M.setts || surfaceSingle(E, 'setts', E.quality.tex)))); m.userData.noMirror = true; ground.push(m); } }
   // ---- the water, black and full of lights

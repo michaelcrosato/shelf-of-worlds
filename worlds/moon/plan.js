@@ -26,6 +26,9 @@ const RAMP = [-41, 121, -66, 90, -5.2, .1, 7], ramp = () => { const [ax, az, bx,
   const s = (x - ax) * ux + (z - az) * uz, d = abs(-(x - ax) * uz + (z - az) * ux); if (s < -8 || s > l + 14 || d > w + 9) continue; const t = clamp(s / l, 0, 1), k = (1 - sm((d - w) / 9)) * sm((s + 8) / 8) * sm((l + 14 - s) / 14), o = j * NX + i; G[o] = mix(G[o], mix(ha, hb, t * .55 + sm(t) * .45), k); } };
 export const trackD = (x, z) => { let b = 1e9; for (let i = 1; i < TRACK.length; i++) { const p = TRACK[i - 1], q = TRACK[i], dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), d = hypot(x - p[0] - dx * t, z - p[1] - dz * t); if (d < b) b = d; } return b; };
 
+// long work over a grid, a band of rows at a time, with a stop after each
+const bands = function* (n, m, f) { for (let a = 0; a < n; a += m) { f(a, min(n, a + m)); yield; } };
+
 // ---- the main crater: crest height all the way round, [degrees from east towards south, metres]
 const CREST = [[-180, 43], [-135, 36], [-104, 38], [-84, 41], [-58, 30], [-32, 15], [0, 13], [22, 15], [36, 5.5], [50, 5.5], [66, 22], [96, 28], [136, 36], [180, 43]];
 const crestAt = a => { const d = a * 180 / PI; let i = 1; while (i < CREST.length - 1 && CREST[i][0] < d) i++; const p = CREST[i - 1], q = CREST[i]; return mix(p[1], q[1], sm((d - p[0]) / (q[0] - p[0]))); };
@@ -66,16 +69,18 @@ export const BIG = [[-34, 128, 31, 6.4, 1.7], [66, -134, 25, 5, 1.4], [-62, -128
   [400, 170, 52, 10, 3], [262, 208, 34, 7.5, 2.4, .7], [372, -210, 46, 9.5, 2.8], [250, -190, 22, 5, 1.5], [452, -92, 26, 5.4, 1.6], [300, 92, 15, 3.4, 1.1], [-262, -160, 26, 5.6, 1.7], [-268, 190, 30, 6.4, 1.8], [-150, 262, 34, 7, 2], [40, 270, 26, 5.6, 1.7], [150, -262, 30, 6.4, 1.9, .6], [-80, -278, 24, 5, 1.6], [330, 24, 7, 1.7, .55]];
 const freeOf = (x, z, r) => { if (r > 2.4 && trackD(x, z) < 4 + r * 1.5) return false; for (const f of FLAT) if (hypot(x - f[0], z - f[1]) < f[2] * .85 + r * 1.5) return false; for (const b of BURROWS) if (b.near(x, z)) { const q = b.find(x, z, Q); if (abs(q.d) < 13 + r * 1.4 && q.s > -30 && q.s < b.len + 26) return false; } return true; };
 export const SCAR = []; // middling craters, kept so that boulders can lie round the fresh ones
-{ const lev = FLAT.map(f => f[3] ?? basin(f[0], f[1]));
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * C, z = Z0 + j * C; let h = basin(x, z); h += 1.0 * (fbm(x * .045 + 11, z * .045, 2) - .5) + .35 * (noise(x * .16, z * .16) - .5); G[j * NX + i] = h; }
+// the ground is raised when the world opens (raise), a band of rows at a time. Whoever asks before that gets it at once
+function* raising() { const lev = FLAT.map(f => f[3] ?? basin(f[0], f[1]));
+  yield* bands(NZ, 90, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * C, z = Z0 + j * C; let h = basin(x, z); h += 1.0 * (fbm(x * .045 + 11, z * .045, 2) - .5) + .35 * (noise(x * .16, z * .16) - .5); G[j * NX + i] = h; } });
   for (const b of BIG) cone(G, NX, NZ, C, b[0], b[1], b[2], b[3], b[4]);
   const R = dice(4177); for (let n = 0; n < 1050; n++) { const x = X0 + R() * MAP.size[0], z = Z0 + R() * MAP.size[1], r = min(15, 2.1 * (R(.004, 1)) ** -.54), fr = R(); if (!freeOf(x, z, r)) continue; const d = r * (.13 + .12 * fr); cone(G, NX, NZ, C, x, z, r, d, d * (.22 + .12 * fr)); if (r > 3.2) SCAR.push([x, z, r, fr]); }
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * C, z = Z0 + j * C, k = j * NX + i; let h = G[k]; for (let n = 0; n < FLAT.length; n++) { const f = FLAT[n], d = hypot(x - f[0], z - f[1]); if (d < f[2] * 1.5) h = mix(lev[n], h, sm((d / f[2] - .72) / .78)); } for (const b of BURROWS) if (b.near(x, z)) h = hill(b, x, z, h);
-    for (const [kx, kz, ry, w, run, up] of KICK) { const dx = x - kx, dz = z - kz, a = dx * sin(ry) + dz * cos(ry), l = abs(dx * cos(ry) - dz * sin(ry)); if (a > -run && a < 5 && l < w + 6) h += up * (a < 0 ? ((a + run) / run) ** 1.7 : 1 - sm(a / 5)) * (1 - sm((l - w) / 6)); } G[k] = h; } }
-  ramp();
+  yield; yield* bands(NZ, 140, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * C, z = Z0 + j * C, k = j * NX + i; let h = G[k]; for (let n = 0; n < FLAT.length; n++) { const f = FLAT[n], d = hypot(x - f[0], z - f[1]); if (d < f[2] * 1.5) h = mix(lev[n], h, sm((d / f[2] - .72) / .78)); } for (const b of BURROWS) if (b.near(x, z)) h = hill(b, x, z, h);
+    for (const [kx, kz, ry, w, run, up] of KICK) { const dx = x - kx, dz = z - kz, a = dx * sin(ry) + dz * cos(ry), l = abs(dx * cos(ry) - dz * sin(ry)); if (a > -run && a < 5 && l < w + 6) h += up * (a < 0 ? ((a + run) / run) ** 1.7 : 1 - sm(a / 5)) * (1 - sm((l - w) / 6)); } G[k] = h; } });
+  ramp(); }
+let up = raising(), busy = false; export function* raise() { while (up) { busy = true; const r = up.next(); busy = false; if (r.done) up = null; else yield; } } const now = () => { for (const _ of raise()) void _; };
 const lerp = (A, x, z) => { const u = clamp((x - X0) / C, 0, NX - 1.001), v = clamp((z - Z0) / C, 0, NZ - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * NX + i; return (A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + NX] * (1 - f) + A[k + NX + 1] * f) * g; };
 // the ground seen from above, roofs of tunnels included
-export const land = (x, z) => lerp(G, x, z);
+export const land = (x, z) => { if (up && !busy) now(); return lerp(G, x, z); };
 export const inBurrow = (x, z, g = land(x, z)) => { for (const b of BURROWS) if (b.near(x, z)) { const k = b.kind(x, z, g); if (k) return b; } return null; };
 export const floorOf = (b, x, z) => { const q = b.find(x, z, Q); return b.f(q.s) + .16 * (noise(x * .6, z * .6) - .5) * 2; };
 // the ground as a solid thing: the floor inside a tunnel. What lies over it is a deck (solid.js)
@@ -84,21 +89,21 @@ export const slope = (x, z, e = .9) => [(land(x + e, z) - land(x - e, z)) / (2 *
 
 // ---- twice as fine, for the picture only: small craters, which way the ground leans, how bright it is, and where the sun does not reach
 export const FC = C / 2, FX = 1344, FZ = 1088; export let SHADE = null, HS = null;
-export function relief() {
+export function* relief() {
   const F = new Float32Array(FX * FZ), row = new Float32Array(FX * (NZ + 2)), g = (i, j) => G[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < FX; i++) { const a = i >> 1; row[j * FX + i] = i & 1 ? (9 * (g(a, j) + g(a + 1, j)) - g(a - 1, j) - g(a + 2, j)) / 16 : g(a, j); }
-  for (let j = 0; j < FZ; j++) { const b = j >> 1, o = j * FX, r0 = max(0, b - 1) * FX, r1 = b * FX, r2 = min(NZ - 1, b + 1) * FX, r3 = min(NZ - 1, b + 2) * FX; if (j & 1) for (let i = 0; i < FX; i++) F[o + i] = (9 * (row[r1 + i] + row[r2 + i]) - row[r0 + i] - row[r3 + i]) / 16; else for (let i = 0; i < FX; i++) F[o + i] = row[r1 + i]; }
-  const R = dice(991), A = new Float32Array(FX * FZ).fill(1); for (let n = 0; n < 7600; n++) { const x = X0 + R() * MAP.size[0], z = Z0 + R() * MAP.size[1], r = .75 * R(.03, 1) ** -.42, fr = R(); if (r < 2.3 && hypot(x, z + 4) > 27) cone(F, FX, FZ, FC, x, z, r, r * (.12 + .16 * fr), r * .055, .9); }
+  yield* bands(NZ, 280, (j0, j1) => { for (let j = j0; j < j1; j++) for (let i = 0; i < FX; i++) { const a = i >> 1; row[j * FX + i] = i & 1 ? (9 * (g(a, j) + g(a + 1, j)) - g(a - 1, j) - g(a + 2, j)) / 16 : g(a, j); } });
+  yield* bands(FZ, 600, (y0, y1) => { for (let j = y0; j < y1; j++) { const b = j >> 1, o = j * FX, r0 = max(0, b - 1) * FX, r1 = b * FX, r2 = min(NZ - 1, b + 1) * FX, r3 = min(NZ - 1, b + 2) * FX; if (j & 1) for (let i = 0; i < FX; i++) F[o + i] = (9 * (row[r1 + i] + row[r2 + i]) - row[r0 + i] - row[r3 + i]) / 16; else for (let i = 0; i < FX; i++) F[o + i] = row[r1 + i]; } });
+  const R = dice(991), A = new Float32Array(FX * FZ).fill(1); yield* bands(7600, 2600, (n0, n1) => { for (let n = n0; n < n1; n++) { const x = X0 + R() * MAP.size[0], z = Z0 + R() * MAP.size[1], r = .75 * R(.03, 1) ** -.42, fr = R(); if (r < 2.3 && hypot(x, z + 4) > 27) cone(F, FX, FZ, FC, x, z, r, r * (.12 + .16 * fr), r * .055, .9); } });
   // bright rays thrown out by the fresh ones
-  for (const [x, z, r, , , fr] of [...BIG, ...SCAR.filter(s => s[3] > .90 && s[2] > 4).map(s => [s[0], s[1], s[2], 0, 0, .55])]) { if (!fr) continue; const W = r * 6.5, i0 = max(0, floor((x - W - X0) / FC)), i1 = min(FX - 1, floor((x + W - X0) / FC)), j0 = max(0, floor((z - W - Z0) / FC)), j1 = min(FZ - 1, floor((z + W - Z0) / FC));
+  const FRESH = [...BIG, ...SCAR.filter(s => s[3] > .90 && s[2] > 4).map(s => [s[0], s[1], s[2], 0, 0, .55])].filter(b => b[5]); yield* bands(FRESH.length, 6, (n0, n1) => { for (let n = n0; n < n1; n++) { const [x, z, r, , , fr] = FRESH[n]; const W = r * 6.5, i0 = max(0, floor((x - W - X0) / FC)), i1 = min(FX - 1, floor((x + W - X0) / FC)), j0 = max(0, floor((z - W - Z0) / FC)), j1 = min(FZ - 1, floor((z + W - Z0) / FC));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = X0 + i * FC - x, dz = Z0 + j * FC - z, d = sqrt(dx * dx + dz * dz), t = d / r; if (t > 6.5) continue;
-      const a = atan2(dz, dx), ray = noise(cos(a) * 5 + x, sin(a) * 5 + z) * .6 + noise(cos(a) * 13 + z, sin(a) * 13) * .4, k = t < 1.15 ? .55 : exp(-(t - 1.15) / 1.9) * sm((ray - .36) * 4) * .75; A[j * FX + i] += fr * k * .75; } }
-  // shadows of the land: swept from the sunny side, one column at a time. S is the height below which it is dark, D how far off what throws it stands
+      const a = atan2(dz, dx), ray = noise(cos(a) * 5 + x, sin(a) * 5 + z) * .6 + noise(cos(a) * 13 + z, sin(a) * 13) * .4, k = t < 1.15 ? .55 : exp(-(t - 1.15) / 1.9) * sm((ray - .36) * 4) * .75; A[j * FX + i] += fr * k * .75; } } });
+  // shadows of the land: swept from the sunny side, each dot from the two before it in its own row and the next, so the last row comes first. S is the height below which it is dark, D how far off what throws it stands
   const lx = -SUNDIR[0], hz = hypot(SUNDIR[0], SUNDIR[2]), dz = SUNDIR[2] / lx, st = FC * hz / lx, drop = st * SUNDIR[1] / hz, S = new Float32Array(FX * FZ).fill(-99), D = new Float32Array(FX * FZ);
-  for (let i = 1; i < FX; i++) for (let j = 0; j < FZ; j++) { const k = j * FX + i, a = k - 1, b = j < FZ - 1 ? a + FX : a, ha = max(F[a], S[a]), hb = max(F[b], S[b]); S[k] = ha + (hb - ha) * dz - drop; D[k] = (F[a] >= S[a] ? 0 : D[a]) * (1 - dz) + (F[b] >= S[b] ? 0 : D[b]) * dz + st; }
+  yield* bands(FZ, 280, (n0, n1) => { for (let j = FZ - 1 - n0; j >= FZ - n1; j--) for (let i = 1; i < FX; i++) { const k = j * FX + i, a = k - 1, b = j < FZ - 1 ? a + FX : a, ha = max(F[a], S[a]), hb = max(F[b], S[b]); S[k] = ha + (hb - ha) * dz - drop; D[k] = (F[a] >= S[a] ? 0 : D[a]) * (1 - dz) + (F[b] >= S[b] ? 0 : D[b]) * dz + st; } });
   const px = new Uint8Array(FX * FZ * 4), sh = SHADE = new Uint8Array(FX * FZ); HS = S; const byte = v => clamp(Math.round(v * 255), 0, 255);
-  for (let j = 0; j < FZ; j++) for (let i = 0; i < FX; i++) { const k = j * FX + i, gx = (F[j * FX + min(FX - 1, i + 1)] - F[j * FX + max(0, i - 1)]) / (2 * FC), gz = (F[min(FZ - 1, j + 1) * FX + i] - F[max(0, j - 1) * FX + i]) / (2 * FC), l = 1 / sqrt(1 + gx * gx + gz * gz), w = .07 + .011 * D[k], o = k * 4, x = X0 + i * FC, z = Z0 + j * FC;
-    const lit = sm((F[k] - S[k]) / w * .5 + .5); px[o] = byte(-gx * l * .5 + .5); px[o + 1] = byte(-gz * l * .5 + .5); px[o + 2] = byte((A[k] * (.80 + .34 * noise(x * .013 + 3, z * .013) + .10 * (noise(x * .11, z * .11) - .5)) * (1 + .22 * sm((1 - l) * 5))) * .5); px[o + 3] = sh[k] = byte(lit); }
+  yield* bands(FZ, 180, (y0, y1) => { for (let j = y0; j < y1; j++) for (let i = 0; i < FX; i++) { const k = j * FX + i, gx = (F[j * FX + min(FX - 1, i + 1)] - F[j * FX + max(0, i - 1)]) / (2 * FC), gz = (F[min(FZ - 1, j + 1) * FX + i] - F[max(0, j - 1) * FX + i]) / (2 * FC), l = 1 / sqrt(1 + gx * gx + gz * gz), w = .07 + .011 * D[k], o = k * 4, x = X0 + i * FC, z = Z0 + j * FC;
+    const lit = sm((F[k] - S[k]) / w * .5 + .5); px[o] = byte(-gx * l * .5 + .5); px[o + 1] = byte(-gz * l * .5 + .5); px[o + 2] = byte((A[k] * (.80 + .34 * noise(x * .013 + 3, z * .013) + .10 * (noise(x * .11, z * .11) - .5)) * (1 + .22 * sm((1 - l) * 5))) * .5); px[o + 3] = sh[k] = byte(lit); } });
   return { px, D };
 }
 // how much sun reaches a place: 0 in the shade of the land, 1 in the open

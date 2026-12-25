@@ -100,5 +100,9 @@ export function stop(W, g, gl, fl, neon) {
   // straw bales with tape between, to stand behind
   for (const [s0, s1, d] of [[-30, -8, -6.6], [16, 34, -6.9], [-26, 26, 6.7]]) for (let s = s0; s <= s1; s += 2.7) { const [a, b, q] = side(s, d); bale(g, a, land(a, b), b, atan2(q.tx, q.tz) + PI / 2 + .12 * sin(s)); S.box(a, b, .62, 1.4, { ry: atan2(q.tx, q.tz), y1: land(a, b) + .6, cam: false }); }
 }
-export function bale(g, x, y, z, ry) { g.push(x, y + .27, z, ry); g.set({ l: 'fabric', c: [1.05, .74, .34], u: 1.4, r: .2 }); g.box(1.36, .56, .58, .09); g.set({ l: 'fabric', c: [.80, .25, .10], u: 2 }); for (const e of [-.36, .36]) g.push(e, 0, 0).box(.03, .575, .595, .09).pop(); g.pop(); }
+// a straw bale: rounded, a little out of true, stalks sticking out of it, and its two strings
+export function bale(g, x, y, z, ry) {
+  const k = .86 + .24 * ((x * .73 + z * .41) % 1 + 1) % 1, e = x * 3.1 + z; g.push(x, y + .27, z, ry); g.set({ l: 'timber', c: [1.32 * k, .98 * k, .50 * k], u: 1.7, r: .25 });
+  g.surf((u, v) => { const a = u * 2 * PI, q = (v - .5) * PI, sq = (c, p) => Math.sign(c) * Math.abs(c) ** p, r = 1 + .035 * sin(a * 5 + e) + .03 * sin(q * 7 + a * 3 + e); return [sq(cos(a), .32) * sq(cos(q), .30) * .69 * r, sq(sin(q), .34) * .285 * r, -sq(sin(a), .32) * sq(cos(q), .30) * .30 * r]; }, 14, 5, { both: false, size: [3.6, 1.1], col: (u, v) => [...g.s.c, .55 + .45 * v] });
+  g.set({ l: 'fabric', c: [.80, .25, .10], u: 2 }); for (const q of [-.34, .34]) g.tube([[q, -.27, .30], [q, .27, .305], [q, .292, 0], [q, .27, -.305], [q, -.27, -.30]], .012, 3); g.set({ l: 'plastic', c: [1.25 * k, .92 * k, .46 * k], r: .3 }); for (let i = 0; i < 6; i++) { const a = i * 2.4 + e, px = .60 * sin(a * 1.7), up = i % 3 ? .27 : -.24, s = i % 2 ? 1 : -1; g.tube([[px, up, s * (up > 0 ? .16 : .28)], [px + .10 * cos(a), up + (up > 0 ? .07 : .01), s * (.30 + .10 * sin(a) ** 2)]], .006, 3); } g.pop(); }
 void noise; void sm;

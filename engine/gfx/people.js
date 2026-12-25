@@ -127,9 +127,10 @@ export class Crowd {
   }
   // detail: the player 0, near 1, middle 2, far 3, very far 4. The last two are one shape for the whole crowd
   body(o, lod) {
-    const far = lod > 2, key = far ? 'everybody,' + lod : [o.body, o.legs, o.shoe, o.hair, o.hat, o.bag, o.scarf, o.hero, o.apron, o.stripe, o.gloves, o.beard, lod].join() + (o.print === undefined ? '' : ',' + o.print); let b = this.bodies.get(key); if (b) return b;
-    const g = weld(far ? [made(key, s => distant(s, lod === 4))] : outfit(o, lod), this.max), m = new THREE.Mesh(g, this.R.surface(this.tex, { crowd: this.u, bump: .5, rim: .28, side: THREE.DoubleSide, light: this.o.light })); m.frustumCulled = false;
-      this.R.add(m, { actor: true, cast: this.o.cast !== false, parent: this.group }); m.userData.noRain = true; b = { g, m, list: [], tris: g.index.count / 3, ours: true }; this.bodies.set(key, b); return b;
+    const far = lod > 2, key = far ? 'everybody,' + lod : [o.body, o.legs, o.shoe, o.hair, o.hat, o.bag, o.scarf, o.hero, o.apron, o.stripe, o.gloves, o.beard, lod].join() + (o.print === undefined ? '' : ',' + o.print); let b = this.bodies.get(key); if (b) return b; b = { g: null, m: null, list: [], tris: 0, ours: true }; this.bodies.set(key, b);
+    // while a world opens the shape itself is made with the other work put off, one at a time, so that inviting twenty people never holds the page up
+    const make = () => { const g = weld(far ? [made(key, s => distant(s, lod === 4))] : outfit(o, lod), this.max), m = new THREE.Mesh(g, this.R.surface(this.tex, { crowd: this.u, bump: .5, rim: .28, side: THREE.DoubleSide, light: this.o.light })); m.frustumCulled = false;
+      this.R.add(m, { actor: true, cast: this.o.cast !== false, parent: this.group }); m.userData.noRain = true; b.g = g; b.m = m; b.tris = g.index.count / 3; }; if (this.R.later) this.R.later.push((function* () { make(); yield; })()); else make(); return b;
   }
   person(o) {
     if (this.people.length >= this.max) throw new Error('crowd is full'); o = styled(o); const p = new Person(o); p.row = this.people.length; this.people.push(p); if (o.hero) p.lods = [0, 0, 0, 0].map(() => this.body(o, 0)); else p.lods = [1, 2, 3, 4].map(q => this.body(o, q)); p.own = !p.lods[0].ours; this.paint(p, o); return p;
@@ -159,7 +160,7 @@ export class Crowd {
         k += 4) { const A = w[s + k] * sx, Q = w[s + k + 1] * sy, C = w[s + k + 2] * sz; a[t + k] = A; a[t + k + 1] = Q; a[t + k + 2] = C; a[t + k + 3] = w[s + k + 3] - A * x - Q * y - C * z; } }
       if (far) pieces(p, a, o); else small(p, a, o, step, n === 0 || hero); this.holdThings(p);
     }
-    for (const b of this.bodies.values()) { const r = b.g.attributes.aRow, L = b.list; for (let i = 0; i < L.length; i++) r.array[i] = L[i]; r.needsUpdate = true; b.g.instanceCount = L.length; b.m.visible = L.length > 0; b.m.userData.casting = L.cast; b.m.userData.total = L.length; }
+    for (const b of this.bodies.values()) { if (!b.g) continue; const r = b.g.attributes.aRow, L = b.list; for (let i = 0; i < L.length; i++) r.array[i] = L[i]; r.needsUpdate = true; b.g.instanceCount = L.length; b.m.visible = L.length > 0; b.m.userData.casting = L.cast; b.m.userData.total = L.length; }
     for (const t of this.things.values()) { t.instanceMatrix.needsUpdate = true; t.visible = t.count > 0; } this.t.needsUpdate = true;
   }
   holdThings(p) { const { m } = this; for (const it of p.items) { const t = this.things.get(it.thing); if (!t || it.off || t.count >= t.instanceMatrix.count) continue; const w = p.rig.w, s = B[it.bone] * 12, E = m.elements; E[0] = w[s]; E[4] = w[s + 1]; E[8] = w[s + 2]; E[12] = w[s + 3]; E[1] = w[s + 4]; E[5] = w[s + 5];

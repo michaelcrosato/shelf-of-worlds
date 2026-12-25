@@ -2,17 +2,18 @@
 // walls, shake snow off the pines and the roofs, and ring the tower bell. And the fight: ninety seconds on the green against four children behind snow forts.
 import { THREE, wrap } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
-import { PLAYS } from '../../engine/audio/motor.js';
+import { teach } from '../../engine/audio/motor.js';
 import { drift } from './houses.js';
 import { HOUSES, TOWER, ground, icy } from './plan.js';
 const { PI, sin, cos, min, max, abs, hypot, atan2, floor, exp, sqrt, random } = Math, G = 11.5, LONG = 90, KEY = 'pw:village:fight', RUNG = 'pw:village:rung', rnd = (a, b) => a + (b - a) * random();
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, keep = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 export const forgetSnow = () => { keep(KEY, null); keep(RUNG, null); };
-Object.assign(PLAYS, {
-  scoop: (S, C) => { const c = C(.24, 4); S.hiss(c, 0, .12, .8, { f: 1500, to: 900, q: .8, a: .03 }); S.hiss(c, .10, .09, .6, { f: 700, q: 1, a: .01 }); },
-  splat: (S, C) => { const c = C(.36, 6); S.hiss(c, 0, .10, 1, { f: 1100, to: 420, q: .6, a: .001 }); S.tone(c, 150, 0, .07, .7, { to: 70 }); S.hiss(c, .05, .30, .25, { f: 3200, q: .7, a: .02 }); },
-  shed: (S, C) => { const c = C(.40, 9); S.hiss(c, 0, .9, .7, { f: 500, to: 260, q: .5, a: .12, src: 'pink' }); S.hiss(c, .35, .7, .5, { f: 1500, to: 600, q: .6, a: .1 }); S.tone(c, 74, .5, .25, .6, { to: 40 }); },
-  giggle: (S, C, o) => { const c = C(.13, 7), f = o.f || rnd(560, 760); for (let i = 0; i < 5; i++) S.tone(c, f * (1.12 - i * .05), i * .11, .09, .9 - i * .12, { type: 'sawtooth', lp: 1900, q: 2, a: .015, to: f * (1.02 - i * .05) }); }
+teach('snow', {
+  // both hands into it, and packed
+  scoop: (S, C) => { const c = C(.24, 4); S.hiss(c, 0, .16, .8, { f: 1200, to: 700, q: .8, a: .03 }); for (let i = 0; i < 12; i++) S.hiss(c, .06 + i * .014, .010, .5, { f: 1300 + (i * 397) % 900, q: 2.6, a: .001 }); S.hiss(c, .24, .07, .7, { f: 620, q: 1, a: .01 }); },
+  splat: (S, C) => { const c = C(.36, 6); S.hiss(c, 0, .10, 1, { f: 1000, to: 400, q: .6, a: .001 }); S.tone(c, 170, 0, .07, .7, { to: 74 }); for (let i = 0; i < 9; i++) S.hiss(c, .03 + i * .022, .014, .4 - i * .035, { f: 1500 + (i * 531) % 1300, q: 2, a: .001 }); S.hiss(c, .05, .28, .14, { f: 2300, q: .7, a: .02 }); },
+  shed: (S, C) => { const c = C(.40, 9); S.hiss(c, 0, .9, .7, { f: 500, to: 260, q: .5, a: .12, src: 'pink' }); S.hiss(c, .35, .7, .5, { f: 1300, to: 560, q: .6, a: .1 }); S.tone(c, 90, .5, .25, .7, { to: 46 }); },
+  giggle: (S, C, o) => { const c = C(.13, 7), f = o.f || 660; for (let i = 0; i < 5; i++) S.tone(c, f * (1.12 - i * .05), i * .11, .09, .9 - i * .12, { type: 'sawtooth', lp: 1900, q: 4, a: .015, to: f * (1.02 - i * .05) }); }
 });
 
 // ---- the green: a fort for you and one for each of them, yours to the south, so the village and the sky are behind them

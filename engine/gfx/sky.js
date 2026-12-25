@@ -20,8 +20,7 @@ export function* makeSky(R, o) {
   const S = R.skyU; S.uZen.value.set(...o.zen); S.uHor.value.set(...o.hor); S.uGnd.value.set(...(o.gnd || o.hor)); S.uGlow.value.set(...(o.glow || [0, 0, 0])); S.uDisk.value.set(...(o.disk || [0, 0, 0]));
   S.uSkyK.value.set(...(o.k || [3.2, 6, 5, 9])); S.uStar.value.set(o.stars || 0, o.diskSize || .9998, o.moon || 0, R.quality.clouds > 1024 ? 26 : 16); S.uAur.value.set(o.aurora || 0, 0, ...(o.auroraAt || [0, 0]));
   const c = o.clouds; S.uCloudK.value.set(c ? 1 : 0, (c?.drift ?? .0006), c?.fade ?? 1, 0);
-  if (c) S.uClouds.value = yield* bakeClouds(R, o); else S.uClouds.value = R.blank;
-  skyTones(R, o, sun);
+  skyTones(R, o, sun); S.uClouds.value = R.blank; if (c) S.uClouds.value = yield* bakeClouds(R, o);
 }
 // the clouds of a sky, painted into a picture of their own, a strip at a time. own: the sky they belong to when it is not the one that shows (skies.js)
 export function* bakeClouds(R, o, own) {
@@ -33,7 +32,7 @@ export function* bakeClouds(R, o, own) {
       void main(){ float az=vUv.x*6.2831853; float y=vUv.y*vUv.y; float r=sqrt(max(0.,1.-y*y)); vec3 d=vec3(cos(az)*r,max(y,.004),sin(az)*r); float t0=1.1/d.y,t1=(1.1+uD.x)/d.y; t1=min(t1,t0+7.); vec3 L=normalize(vec3(uSunDir.x,max(uSunDir.y,.12),uSunDir.z)); float mu=dot(d,L); float ph=.55+.9*pow(clamp(mu*.5+.5,0.,1.),5.)+1.7*pow(clamp(mu,0.,1.),22.);
         if(t0>46.){ o=vec4(0.,0.,0.,1.); return; } const int N=44; float dt=(t1-t0)/float(N),j=ign(gl_FragCoord.xy); vec3 S=vec3(0.); float T=1.; for(int i=0;i<N;i++){ if(T<.02) break; vec3 p=d*(t0+(float(i)+j)*dt); float a=dens(p,0.); if(a<=0.) continue; float l=0.; for(int k=1;k<=5;k++) l+=dens(p+L*(.07*float(k*k)*.55+.03),step(2.5,float(k)))*(.05+.045*float(k)); float sh=exp(-l*7.)*.8+exp(-l*1.7)*.2; float pw=1.-exp(-a*6.); float hh=(p.y-1.1)/uD.x; vec3 c=uLit*sh*ph*mix(.6,1.,pw)+uDark*(.55+.6*hh); float e=exp(-a*dt*9.*uD.z); S+=T*(1.-e)*c; T*=e; }
         float f=exp(-t0*.055*uD.w); S=mix(skyBase(d)*(1.-T),S,f); o=vec4(S,T); }`, { ...K, uN3: { value: noise3(R) }, uC: { value: new THREE.Vector4(c.cover ?? .5, c.sharp ?? 5, c.scale ?? .55, c.seed ?? 3.3) }, uD: { value: new THREE.Vector4(c.tall ?? 1.4, c.streak ?? 1, c.thick ?? 1, c.haze ?? 1) }, uLit: { value: V3(c.lit || [2.4, 2.3, 2.1]) }, uDark: { value: V3(c.dark || [.45, .55, .72]) } });
-    const r = R.renderer, strips = R.quality.strips || 12; for (let i = 0; i < strips; i++) { R.fsMesh.material = m; rt.scissorTest = true; rt.scissor.set(0, Math.floor(H * i / strips), W, Math.ceil(H / strips) + 1); r.setRenderTarget(rt); r.render(R.fsScene, R.fsCam); yield; } rt.scissorTest = false; m.uniforms.uN3.value.dispose(); m.dispose(); return rt.texture;
+    if (R.ready) yield* R.ready(m); const r = R.renderer, strips = R.quality.strips || 12; for (let i = 0; i < strips; i++) { R.fsMesh.material = m; rt.scissorTest = true; rt.scissor.set(0, Math.floor(H * i / strips), W, Math.ceil(H / strips) + 1); r.setRenderTarget(rt); r.render(R.fsScene, R.fsCam); yield; } rt.scissorTest = false; m.uniforms.uN3.value.dispose(); m.dispose(); return rt.texture;
   }
 }
 // what the sky gives to a surface facing up, toward the sun, and away from it

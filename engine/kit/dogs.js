@@ -19,7 +19,9 @@ function field(x, y, z) {
   const ear = max(ball(X, y, z, [.082, .672, .328], [.032, .078, .052]), -(X - .050)); d = smin(d, ear, .010); let t = limb(x, y, z, [0, .452, -.285], [0, .505, -.375], .028, .034); t = smin(t, limb(x, y, z, [0, .505, -.375], [0, .600, -.430], .034, .044), .02); t = smin(t, limb(x, y, z, [0, .600, -.430], [0, .715, -.415], .044, .012), .02); d = smin(d, t, .025);
   return d + .0026 * sin(z * 95 + y * 60) * sin(y * 120 + x * 70) * min(1, y * 3); // a little fur
 }
-let SHAPES = null; // sculpted once, whichever world asks
+let SHAPES = null;
+// the two shapes, one at a time: a world may do this just before it lets the dogs in (yield* sculpted()), so that the page does not stand still for both
+export function* sculpted() { const L = SHAPES || []; if (L.length < 1) { L.push(build(.0188)); SHAPES = L; yield; } if (L.length < 2) { L.push(build(.034)); yield; } }
 function build(h, cap) {
   const S = sculpt(field, [-.14, -.02, -.50], [.14, .79, .56], h), n = S.p.length / 3, g = new Geo(2), uv = [], col = [], fx = [], W = [], I = [], P = []; const pl = g.set({ l: 'plastic' }).s.l; g.p = S.p; g.n = S.n; g.i = S.i;
   for (let v = 0; v < n; v++) { const x = S.p[v * 3], y = S.p[v * 3 + 1], z = S.p[v * 3 + 2]; let D = []; for (const [b, a, c, r] of SEG) { if (a[0] * x < -1e-4 && abs(a[0]) > .01) continue; D.push([b, max(.0015, limb(x, y, z, a, c, r * .55, r * .55))]); } D.sort((a, b) => a[1] - b[1]); D = D.slice(0, 3); const w = D.map(d => 1 / d[1] ** 2.7), s = w.reduce((a, b) => a + b, 0); for (let k = 0; k < 4; k++) { I.push(D[k]?.[0] ?? 0); W.push(D[k] ? w[k] / s : 0); }
@@ -35,7 +37,7 @@ const M4 = () => new THREE.Matrix4();
 export class Dogs {
   constructor(W, max = 10) {
     this.W = W; this.max = max; this.list = []; this.t = 0; const R = W.R; this.a = new Float32Array(COLS * max * 4); const t = this.tex = R.own(new THREE.DataTexture(this.a, COLS, max, THREE.RGBAFormat, THREE.FloatType)); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; const mat = R.surface(W.tex, { crowd: { value: t }, bump: .3, rim: .3, side: THREE.DoubleSide });
-    SHAPES = [.0188, .034].map(h => build(h)); this.lod = SHAPES.map(G => { const r = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); r.setUsage(THREE.DynamicDrawUsage); G.setAttribute('aRow', r); G.instanceCount = 0; const m = new THREE.Mesh(G, mat); m.frustumCulled = false; m.userData.tag = 'dogs'; R.add(m, { actor: true, cast: true, mirror: false }); return { G, r, m }; });
+    for (const _ of sculpted()) void _; this.lod = SHAPES.map(G => { const r = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); r.setUsage(THREE.DynamicDrawUsage); G.setAttribute('aRow', r); G.instanceCount = 0; const m = new THREE.Mesh(G, mat); m.frustumCulled = false; m.userData.tag = 'dogs'; R.add(m, { actor: true, cast: true, mirror: false }); return { G, r, m }; });
     this.rest = N.map((b, i) => new THREE.Vector3(...at(i)).sub(b[1] < 0 ? new THREE.Vector3() : new THREE.Vector3(...at(b[1])))); this.w = N.map(M4); this.k = N.map(M4); this.back = N.map((b, i) => M4().makeTranslation(-b[2], -b[3], -b[4])); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(1, 1, 1); this.one = new THREE.Vector3(1, 1, 1); this.r = Array.from({ length: NB }, () => [0, 0, 0]);
   }
   add(o) { const b = { x: 0, y: 0, z: 0, ry: 0, speed: 0, phase: random() * 6, size: 1, sit: 0, look: 0, nod: 0, tilt: 0, wag: .4, air: 0, visible: true, coat: [.78, .50, .24], under: [1.25, 1.05, .78], dark: [.50, .28, .12], collar: [.75, .08, .06], legs: 1, fat: 1, mouth: { x: 0, y: 0, z: 0 }, id: this.list.length, ...o }; b.row = this.list.length; this.list.push(b); this.paint(b); return b; }

@@ -55,10 +55,10 @@ export const world = {
     // sounds that go on, and which tune is playing
     const v = F.speed; S.rate('rush', max(0, min(1, (v - 5) / 6)) * (F.mode === 'zip' ? 1 : .75)); S.rate('wire', F.mode === 'zip' ? 1 : 0, min(1, v / 14)); S.rate('wind', .30 + .25 * max(0, min(1, me.y / 22))); for (const [i, q] of W.trains.entries()) S.rate('train' + i, .12 + .88 * q.v / P.TRAIN.v); W.box = max(0, (W.box || 0) - dt);
     const near = ([x, z], r) => hypot(x - me.x, z - me.z) < r, run = W.trial?.on, want = run ? 'groove' : W.box && near(P.PLACES.table, 15) ? 'box' : near(P.PLACES.party, W.tune === 'party' ? 18 : 15) && me.y > 0 ? 'party' : W.playing && near(P.PLACES.sax, W.tune === 'horn' ? 34 : 28) ? 'horn' : 'groove';
-    if (want !== W.tune) { W.tune = want; S.song({ groove: W.groove, horn: W.horn, party: W.party, box: BOX }[want], { k: { groove: .80, horn: 2.0, party: 1.0, box: .9 }[want] }); }
+    if (want !== W.tune) { W.tune = want; S.song({ groove: W.groove, horn: W.horn, party: W.party, box: BOX }[want], { k: { groove: 1, horn: .75, party: .7, box: 1.1 }[want] }); }
   },
   sounds(W) {
-    const S = W.sound, at = (n, kind, x, z, o) => S.loop(n, kind, { x, z, ...o }), [bx, bz] = P.PLACES.booth; W.tune = ''; S.loop('wind', 'wind', { k: .55, v: .3 }); S.loop('city', 'city', { k: .5 }); S.loop('rush', 'rush', { k: .75, v: 0 }); S.loop('wire', 'wire', { k: .55, v: 0 });
+    const S = W.sound, at = (n, kind, x, z, o) => S.loop(n, kind, { x, z, ...o }), [bx, bz] = P.PLACES.booth; W.tune = ''; S.scene({ room: 'roofs', key: 5, packs: ['roofs'], air: -3, music: 1.5 }); S.sing({ every: 8, kinds: ['swift', 'dove', 'swift'], k: .7 }); S.loop('wind', 'wind', { k: .55, v: .3 }); S.loop('city', 'city', { k: .5 }); S.loop('rush', 'rush', { k: .75, v: 0 }); S.loop('wire', 'wire', { k: .55, v: 0 });
       at('party', 'crowd', P.PLACES.party[0], P.PLACES.party[1], { k: .42, near: 6 }); at('hall', 'crowd', 1, 5, { k: .26, near: 7 }); at('reel', 'reel', bx, bz, { k: .75, near: 3 });
     for (const [i, t] of W.trains.entries()) S.loop('train' + i, 'viaduct', { get x() { return t.x; }, get z() { return max(t.s - 20, min(t.s + 20, W.me.z)); }, y: 0, k: .65, near: 7 }); P.ITEMS.filter(q => q.k === 'unit').filter((_, i) => i % 5 === 0).slice(0, 7).forEach((q, i) => at('fan' + i, 'fan', q.x, q.z, { y: q.y, k: .60, near: 3 }));
   },

@@ -1,4 +1,5 @@
 // Moon base: a long early morning on the Moon. A base that a storm on the sun has put to sleep, a rover, a torch, and the Earth over the hills.
+import { moreStep, moreSpots } from './more.js';
 import { THREE, wrap } from '../../engine/world.js';
 import { Lunar, heavens } from '../../engine/gfx/lunar.js';
 import { LAYER } from '../../engine/gfx/geo.js';
@@ -29,7 +30,7 @@ export const world = {
   schemes: ['walk', 'car'], people: 8, bounds: P.BOUNDS, ground: (x, z) => indoors(x, z) ? 'metal' : 'sand', start: P.START, env: [2, 6, 24],
   surfaces: ['regolith', 'breccia', 'glacier', 'hull', 'foil', 'plastic', 'fabric', 'rubber', 'wood', 'concrete', 'card', 'dirt', 'tile', 'panel'], hero: { ...SUIT, ...WHITES, trim: [.85, .36, .07], hair: 'short', bag: '' }, crowd: { light: 'both' }, camera: { walk: { dist: 4.6, up: 1.42, side: .30, rest: .05, fov: 55 },
     car: { dist: 6.2, up: 1.25, side: 0, rest: .15, low: -.10, high: 1.1, fov: 57, wide: 11 } }, map: { ...P.MAP, height: P.height, cell: 4.4, res: 1024 }, theme: { mark: '#ffb347' },
-  look: R => { const L = new Lunar(R, {}); return { lunar: L, dress: (m, o) => L.dress(m, o), light: 'sun', sky: { zen: [.0006, .0008, .0014], hor: [.0006, .0008, .0014], sun: P.SUNDIR, ambient: 1 }, sunCol: [7.4, 7.15, 6.8], fill: [.004, .005, .009], shadow: { near: 40, far: 330, actors: 30, up: 120 }, far: 3200, near: .15,
+  look: R => { const L = new Lunar(R, { tube: { a: P.TUBE.a, u: [P.TUBE.ux, P.TUBE.uz], from: 52, to: 172, hole: [P.TUBE.light.s, P.TUBE.light.l, P.TUBE.light.w] } }); return { lunar: L, dress: (m, o) => L.dress(m, o), light: 'sun', sky: { zen: [.0006, .0008, .0014], hor: [.0006, .0008, .0014], sun: P.SUNDIR, ambient: 1 }, sunCol: [7.4, 7.15, 6.8], fill: [.004, .005, .009], shadow: { near: 40, far: 330, actors: 30, up: 120 }, far: 3200, near: .15,
     clear: 0, haze: { density: [0, 0, .5, 0], own: { uniforms: {}, glsl: () => 'precision highp float; in vec2 vUv; out vec4 o; void main(){ o=vec4(0.,0.,0.,1.); }' } }, grade: { exposure: .62, contrast: .55, saturation: 1.08, bloomMix: .05, bloomAdd: .035, knee: 1.6, vignette: .5, grain: .014, fringe: .001, lo: [0, .001, .006], hi: [.004, .001, -.004] }, ao: .8 }; },
   // two can play: the second one walks, jumps and rides along in the rover. The jobs are player one's
   two: 'walk', mine: ['zone', 'inLock', 'side', 'flip', 'fillV', 'tor', 'aimY', 'dark', 'flash', 'along', 'seat'], only: /rover|wings|loose end|cable|cell|sockets|drill|ice|tank|radio|dish|stick|tea|side|Let go|^Sit|Join|Plug/, guest: { ...SUIT, ...WHITES, top: [.93, .47, .13], pants: [.93, .47, .13], trim: [.95, .95, .92], accent: [.10, .38, .80], hair: 'curly', bag: '' },
@@ -37,9 +38,9 @@ export const world = {
   second(W, dt) { zone(W, dt); torch(W, dt); if (W.feet.jetting) W.fx.jet(dt); },
   see(W) { nearby(W); if (W.fillV) W.R.U.uFill.value.copy(W.fillV); torch(W, 0); },
   *build(W) {
-    W.tune = () => tune(W); W.lunar = W.look.lunar; W.rubber = LAYER.rubber; W.scatters = []; W.zone = 'out'; W.air = 0; W.film = null; W.lit = { emer: 1, main: 0, green: .3, radio: 0 }; W.want = { main: 0, radio: 0, relay: 0, aerial: 0, heat: 0, pad: 0, green: 0, dish: 0 }; const U = W.R.U, L = n => W.lunar.lamp(n);
+    yield 'Raising the crater wall'; yield* P.raise(); W.tune = () => tune(W); W.lunar = W.look.lunar; W.rubber = LAYER.rubber; W.scatters = []; W.zone = 'out'; W.air = 0; W.film = null; W.lit = { emer: 1, main: 0, green: .3, radio: 0 }; W.want = { main: 0, radio: 0, relay: 0, aerial: 0, heat: 0, pad: 0, green: 0, dish: 0 }; const U = W.R.U, L = n => W.lunar.lamp(n);
       U.uSkyUp.value.set(.030, .042, .075); U.uSkySide.value.set(.020, .024, .034); U.uSkyBack.value.set(.040, .062, .115); L('field').value = L('eyes').value = 1; L('emer').value = 1;
-    harden(W.space); yield 'Smoothing the dust'; pictures(W); yield; W.ground = new Ground(W); yield* W.ground.build(); beyond(W); yield 'Digging the tunnels'; yield* tunnels(W); yield* rocks(W); yield 'Airing the rooms'; yield* base(W); yield 'Parking the rover'; yield* furnish(W); W.rockShape = rockGeo; plants(W); yield;
+    harden(W.space); yield 'Smoothing the dust'; yield* pictures(W); yield; W.ground = new Ground(W); yield* W.ground.build(); beyond(W); yield 'Digging the tunnels'; yield* tunnels(W); yield* rocks(W); yield 'Airing the rooms'; yield* base(W); yield 'Parking the rover'; yield* furnish(W); W.rockShape = rockGeo; plants(W); yield;
       suits(W); W.bot = robot(W); W.fx = new Fx(W); W.sparks = new Sparks(W.R, { count: 90, size: .03 }); yield 'Changing the bulbs'; yield* lamps(W); yield 'Hanging the Earth'; heavens(W.R, { earth: P.EARTH, size: .142, stars: 1 });
   },
   ready(W) {
@@ -56,11 +57,11 @@ export const world = {
   bell(W) { if (W.mover === W.rover) { W.flash = 1.2; W.input.rumble(.1, .4, 120); W.sound.play('click'); if (!W.honked) { W.honked = 1; W.ui.say('<b>No air, no horn.</b> The lamps blink instead.', 3.5); } } },
   spot: W => W.jobs.home ? null : W.quest.done ? { x: W.desk[0], z: W.desk[1], y: FLOOR, up: 1.9 } : W.jobs.nearest(),
   update(W, dt) {
-    const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); W.as(W.of(W.nearest(LOCK.x, LOCK.z0)), () => locks(W, dt)); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
+    const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); W.as(W.of(W.nearest(LOCK.x, LOCK.z0)), () => locks(W, dt)); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); moreStep(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
     nearby(W); void R;
     if (W.seat && (hypot(W.input.move.x, W.input.move.y) > .5 || W.input.pressed('jump'))) stand(W);
   },
-  sounds(W) { const S = W.sound; S.loop('breath', 'breath', { k: .30 }); S.loop('suit', 'suit', { k: .07 }); S.loop('jet', 'jet', { k: .30 }); S.rate('jet', 0); S.loop('hubs', 'hubs', { k: .20 }); S.rate('hubs', 0, { v: 0, load: 0 }); S.loop('drill', 'drill', { k: .22 }); S.rate('drill', 0, { press: 0, heat: 0 }); S.loop('air', 'air', { k: .12 }); W.song = null; W.tune(); },
+  sounds(W) { const S = W.sound; S.scene({ room: 'wide', key: 2, packs: ['suit'], voices: false, music: 1.3 }); S.loop('breath', 'breath', { k: .30 }); S.loop('suit', 'suit', { k: .20 }); S.loop('jet', 'jet', { k: .30 }); S.rate('jet', 0); S.loop('hubs', 'hubs', { k: .20 }); S.rate('hubs', 0, { v: 0, load: 0 }); S.loop('drill', 'drill', { k: .22 }); S.rate('drill', 0, { press: 0, heat: 0 }); S.loop('air', 'air', { k: .35 }); W.song = null; W.tune(); },
   menu: W => [['Jobs done', `${W.quest.got()} of 5`], ['Longest leap', W.leap ? `${W.leap.toFixed(1)} m` : 'Not yet']],
   things: W => [{ name: 'Turn the big dish', help: 'From the radio desk, once the whole base is awake. Somebody is waiting to hear from you', state: W.jobs.home ? 'Done' : W.quest.done ? 'Ready' : 'Not yet', go: W.quest.done && !W.jobs.home ? () => { W.ping = 9; W.goal();
     } : null }, { name: 'Longest leap', help: 'Run, jump and hold on. The posts south of the base are a good place to try', state: W.leap ? `${W.leap.toFixed(1)} m` : 'Not yet', go: () => { goto(W, P.LEAP.x, P.LEAP.z, atan2(P.LEAP.dx, P.LEAP.dz));
@@ -159,6 +160,7 @@ function extras(W) {
   // a stick to write with
   const g = W.stickAt = { x: 11.5, z: 33 }; { W.crowd.thing('stick', toGeo(W, .016, 1.15), W.mat({ light: 'both' }), 2); W.stick = W.add(toGeo(W, .016, 1.15), { light: 'both', actor: true }); W.stick.position.set(g.x, land(g.x, g.z) - .12, g.z); W.stick.rotation.set(.18, 0, .12); }
   S.add({ at: g, r: 1.7, label: 'Take the stick', when: () => foot() && !W.jobs.hand, use: () => { W.jobs.hand = 'stick'; W.stick.visible = false; m.items.push({ thing: 'stick', bone: 'handR', at: [0, -.95, .28], turn: [.30, 0, 0] }); W.sound.play('take'); W.pen = {}; W.ui.say(`<b>Walk, and it draws behind you.</b> There is no wind here. Whatever you write stays.`, 6); } });
+  moreSpots(W, foot);
   // a slow ball in the hub
   { const b = W.ball = { x: 1.9, y: FLOOR + .2, z: -10, vx: 0, vy: 0, vz: 0, r: .19 }; b.m = W.add(ballGeo(b.r), { light: 'both', actor: true, cast: true }); }
   S.add({ x: W.kettle?.[0] ?? 2.8, z: W.kettle?.[1] ?? -12.6, r: 1.6, label: 'Make tea', when: foot, use: () => { m.busy = true; m.act = 'work'; W.sound.play('water');
@@ -190,8 +192,8 @@ function moveExtras(W, dt) {
 }
 // ---- what you hear: breath that quickens when you run, and music that knows where you are
 function voices(W, dt) { const S = W.sound, m = W.me, base2 = W.zone === 'base'; W.puffed = max(0, min(1, (W.puffed || 0) + (W.mover === W.feet && m.speed > 3.5 ? dt * .10 : -dt * .07))); S.rate('breath', base2 ? 0 : .55 + .45 * W.puffed, { rate: .20 + .24 * W.puffed, k: .55 + .45 * W.puffed }); S.rate('suit', base2 ? 0 : 1);
-  S.rate('air', base2 ? .5 + .5 * W.lit.main : 0); if (!base2 && W.puffed > .55 && (W.beat = (W.beat || 0) - dt) < 0) { W.beat = 1 / (1.2 + W.puffed); S.play('kick', { k: .3 }); } }
-const tune = W => { const on = W.zone === 'base' && W.want.aerial ? 'cabin' : W.zone === 'base' ? 'hush' : 'wide'; if (W.songOn === on) return; W.songOn = on; if (on === 'cabin') W.sound.song(CABIN(W.speaker), { k: .75 }); else W.sound.song(WIDE(() => W.quest ? W.quest.got() / 5 : 0), { k: on === 'hush' ? .35 : .8 }); };
+  S.rate('air', base2 ? .5 + .5 * W.lit.main : 0); if (!base2 && W.puffed > .55 && (W.beat = (W.beat || 0) - dt) < 0) { W.beat = 1 / (1.2 + W.puffed); S.play('heart', { k: .25 + .45 * W.puffed }); } }
+const tune = W => { const on = W.zone === 'base' && W.want.aerial ? 'cabin' : W.zone === 'base' ? 'hush' : 'wide'; if (W.songOn === on) return; W.songOn = on; if (on === 'cabin') { W.sound.scene({ room: 'cabin', steps: 1 }); W.sound.song(CABIN(W.speaker), { k: .65 }); } else { W.sound.scene({ room: 'wide', steps: 0 }); W.sound.song(WIDE(() => Math.max(W.trial?.on ? .8 : 0, W.quest ? W.quest.got() / 5 : 0, W.sound.heat(14) * .7)), { k: on === 'hush' ? .4 : 1 }); } };
 // ---- bars low on the screen, only while they mean something
 function bars(W) { const J = W.jobs, F = W.feet, r = []; if (J.work === 'sun') r.push(['Sunlight', J.light, J.light > .8 ? '#7dffaa' : '#ffb347']); else if (J.work === 'ice') r.push(['Heat', J.hot, J.hot > .8 ? '#ff5a3c' : '#ffb347', [.38, .80]], ['Depth', J.depth, '#7fd4ff']);
   else if (W.mover === W.rover && J.rack.some(o => o)) r.push(['Tilt', J.load, J.load > .7 ? '#ff5a3c' : '#7dffaa']); else if (W.mover === F && !W.film && W.zone !== 'base' && (F.jetting || F.leap && F.fuel < .99 && !F.ground)) r.push(['Jet', F.fuel, '#7fd4ff']); W.meters.show(r); }

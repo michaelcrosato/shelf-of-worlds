@@ -77,7 +77,7 @@ function vaneSpots(W) {
   const had = read('vanes', []); for (const v of W.vanes) {
     v.got = had.includes(v.shape); if (v.got) v.spin = 1; W.spots.add({ x: v.x, z: v.z, y: v.y, r: 2.3, tall: 3, when: () => !W.job && v.spin < 4, label: () => v.got ? 'Spin it again' : 'Set the vane spinning', use: () => {
       v.spin = 15; W.sound.play('vane', { x: v.x, y: v.y, z: v.z }); W.input.rumble(.3, .6, 260); W.sparks.burst(v.x, v.y + 2.0, v.z, 22, 1.4, [1, .75, .3]); if (v.got) return; v.got = true; const n = count(W); keep('vanes', W.vanes.filter(q => q.got).map(q => q.shape));
-      if (n < 7) { W.sound.play('gate', { f: 392 * 2 ** ([0, 2, 4, 7, 9, 12][n - 1] / 12) }); W.ui.say(`<b>The ${v.shape} turns again.</b> ${n} of 7. ${next(W)}`, 6); } else { W.ui.say('<b>The last one turns.</b> Listen.', 3); W.after(2.4, () => finale(W)); }
+      if (n < 7) { W.sound.play('gate', { f: 440 * 2 ** ([0, 2, 4, 7, 9, 12][n - 1] / 12) }); W.ui.say(`<b>The ${v.shape} turns again.</b> ${n} of 7. ${next(W)}`, 6); } else { W.ui.say('<b>The last one turns.</b> Listen.', 3); W.after(2.4, () => finale(W)); }
     } });
   }
 }

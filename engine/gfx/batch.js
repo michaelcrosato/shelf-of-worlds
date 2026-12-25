@@ -1,6 +1,7 @@
 // Many copies of one shape whose list changes all the time: only those in view are sent to the graphics card, near ones whole and far ones light.
 // Shadows keep a list of their own, because what is behind you still throws one.
 import * as THREE from 'three';
+import { Still, sort } from './still.js';
 const { hypot, sqrt, max, min, round } = Math;
 export const share = g => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; return h; };
 export const byte = c => max(0, min(255, round(sqrt(max(0, c) / 2) * 255)));
@@ -20,7 +21,7 @@ export class Caster {
   end() { this.src.count = this.mesh.count = this.n; this.src.visible = this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true; }
 }
 // a shape that only throws shadows: plain blocks in place of a house with all its mouldings
-export function castOnly(R, geo) { const T = new THREE.Mesh(geo, R.castMaterial({}, 1, THREE.FrontSide)); T.matrixAutoUpdate = false; T.userData.src = { userData: {}, visible: true }; T.userData.tag = 'blocks'; R.castStatic.add(T); return T; }
+export function castOnly(R, geo) { const big = geo.index?.count > 1200; if (big) sort(R, geo, { fine: R.quality.fine }); const T = new (big ? Still : THREE.Mesh)(geo, R.castMaterial({}, 1, THREE.FrontSide, false)); T.matrixAutoUpdate = false; T.userData.src = { userData: {}, visible: true }; T.userData.tag = 'blocks'; R.castStatic.add(T); return T; }
 // what the camera can see, sideways only, so that the same answer holds for its picture in the water
 export class Sight {
   constructor() { this.f = new THREE.Frustum(); this.m = new THREE.Matrix4(); }

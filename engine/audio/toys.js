@@ -1,7 +1,8 @@
 // Sounds of small things: wood on wood, glass, a tin whistle, a clockwork key, thunder a long way off. Importing this adds them to sound.js.
-import { LOOPS, PLAYS } from './motor.js';
-const { random, max, min } = Math, rnd = (a, b) => a + (b - a) * random();
-Object.assign(PLAYS, {
+import { teach } from './motor.js';
+import { chance as random } from './forge.js';
+const rnd = (a, b) => a + (b - a) * random();
+teach('toys', {
   // o.f how small the thing is (its note), k how hard
   knock: (S, C, o) => { const c = C(.5, 5), f = (o.f || 620) * rnd(.93, 1.07); S.tone(c, f, 0, .07, .8, { type: 'triangle', to: f * .82 }); S.tone(c, f * 2.7, 0, .03, .25); S.hiss(c, 0, .018, .5, { f: f * 3.2, q: 1.1, a: .001 }); },
   clink: (S, C, o) => { const c = C(.26, 5), f = (o.f || 2600) * rnd(.95, 1.05); S.tone(c, f, 0, .16, .7, { a: .001 }); S.tone(c, f * 1.62, 0, .09, .35, { a: .001 }); S.hiss(c, 0, .01, .3, { f: 7000, q: 1, a: .001 }); },
@@ -14,14 +15,3 @@ Object.assign(PLAYS, {
   curtain: (S, C) => { const c = C(.32, 9); S.hiss(c, 0, 2.2, .8, { f: 700, to: 1500, q: .6, a: .5 }); for (let i = 0; i < 16; i++) S.hiss(c, .1 + i * .12, .02, .25, { f: 3200, q: 4 }); },
   tick: (S, C) => S.hiss(C(.16, 3), 0, .014, 1, { f: 3400, q: 2.5, a: .001 })
 });
-Object.assign(LOOPS, {
-  // wooden wheels on a wooden track. tune: 0..1 how fast
-  rails(c, out, nodes, src) { const a = src('pink', 520, 'bandpass', 1.1, .5, [5, .8]), b = src('white', 1700, 'bandpass', 2, .10, [10, .9]); nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(300 + v * 500, t, .1); a.n.playbackRate.setTargetAtTime(.6 + v * .7, t, .1); b.fl.frequency.setTargetAtTime(1100 + v * 1500, t, .1); }; },
-  // a clockwork motor: a spring running down through small gears
-  clockwork(c, out, nodes, src, osc) { const a = src('white', 2600, 'bandpass', 3.5, .30, [23, 1]), b = osc('square', 74, .05, 520); nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(1700 + v * 2100, t, .06); a.n.playbackRate.setTargetAtTime(.6 + v * .9, t, .06); b.n.frequency.setTargetAtTime(52 + v * 96, t, .06); }; },
-  // one marble rolling in a wooden groove
-  roll(c, out, nodes, src) { const a = src('pink', 380, 'bandpass', 1.6, .7), b = src('white', 1500, 'bandpass', 2.4, .08); nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(220 + v * 560, t, .06); b.fl.frequency.setTargetAtTime(900 + v * 1700, t, .06); }; },
-  // rain on a window, close to: a soft hush with drops you can pick out
-  pane(c, out, nodes, src) { src('white', 5200, 'bandpass', .5, .05, [.23, .3]); src('pink', 1300, 'bandpass', .5, .16, [.17, .25]); src('white', 2400, 'bandpass', 7, .10, [7.3, 1]); src('white', 3300, 'bandpass', 9, .07, [11.1, 1]); }
-});
-void max; void min;

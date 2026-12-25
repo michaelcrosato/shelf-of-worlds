@@ -3,6 +3,7 @@
 //   const moon = new Lunar(R, { sun, relief, layer });
 //   look: { ..., dress: (m, o) => moon.dress(m, o) }     goes over every surface the world makes
 //   R.surface(tex, { land: 1 })   the ground itself, drawn from a relief picture     R.surface(tex, { rego: 1 })   rock lit the same way
+//   o.tube: { a: [x, z], u: [x, z], from, to, hole: [middle, half length, half width] }   a long tunnel with one hole in its roof, measured along u from a
 //   moon.torch(pos, dir, colour, strength, inner, outer, falloff)     one spot light that everything can feel
 import * as THREE from 'three';
 import { COMMON } from './glsl.js';
@@ -11,11 +12,13 @@ const SHADOW = 'return s*cloudShade(p); }', TEX = 'vec4 A=texture(uAlb,vec3(vUv,
 export class Lunar {
   constructor(R, o) { this.R = R; this.o = o; this.u = { uTorP: { value: V4(0, -99, 0, .02) }, uTorD: { value: V4(0, 0, 1, .8) }, uTorC: { value: V4(0, 0, 0, .95) }, uRelief: { value: null } }; }
   dress(m, o) {
-    const d = m.defines; if (!d.SUN) return; Object.assign(m.uniforms, { uTorP: this.u.uTorP, uTorD: this.u.uTorD, uTorC: this.u.uTorC }); let f = m.fragmentShader; if (o.land || o.rego) d.REGO = 1; if (o.land) { d.LAND = 1; m.uniforms.uRelief = this.u.uRelief; }
+    const fl = v => v.toFixed(4), t = this.o.tube, T = t && { a: t.a.map(fl).join(), u: t.u.map(fl).join(), from: fl(t.from), to: fl(t.to), hole: t.hole.map(fl) }; const d = m.defines; if (!d.SUN) return; Object.assign(m.uniforms, { uTorP: this.u.uTorP, uTorD: this.u.uTorD, uTorC: this.u.uTorC }); let f = m.fragmentShader; if (o.land || o.rego) d.REGO = 1; if (o.land) { d.LAND = 1; m.uniforms.uRelief = this.u.uRelief; }
     // uGround also carries the height below which the land's own shadow lies (g), how soft its edge is there (b), and the ground above a tunnel (a)
     f = swap(f, SHADOW, `
     #ifndef LAND
-    { vec2 hu=(p.xz-uMap.xy)*uMap.zw; if(hu.x>0.&&hu.y>0.&&hu.x<1.&&hu.y<1.){ vec4 hg=textureLod(uGround,hu,0.); s*=smoothstep(-hg.b,hg.b,p.y-hg.g); } }
+    { vec2 hu=(p.xz-uMap.xy)*uMap.zw; if(hu.x>0.&&hu.y>0.&&hu.x<1.&&hu.y<1.){ vec4 hg=textureLod(uGround,hu,0.); s*=smoothstep(-hg.b,hg.b,p.y-hg.g);${T ? `
+      // inside the long tunnel the sun comes in by the hole in its roof and nowhere else: follow the light up to the ground and see whether it leaves there
+      { vec2 tp=p.xz-vec2(${T.a}),tu=vec2(${T.u}); float al=dot(tp,tu),ac=-tp.x*tu.y+tp.y*tu.x; if(al>${T.from}&&al<${T.to}&&abs(ac)<14.&&hg.a-hg.r>2.&&p.y<hg.a-.4){ vec2 q=tp+uSunDir.xz*(hg.a-p.y)/uSunDir.y; float e=length(vec2((dot(q,tu)-${T.hole[0]})/${T.hole[1]},(-q.x*tu.y+q.y*tu.x)/${T.hole[2]})); s*=mix(1.,smoothstep(1.16,.84,e),smoothstep(2.,3.4,hg.a-hg.r)*smoothstep(-.4,-1.4,p.y-hg.a)); } }` : ''} } }
     #endif
     return s; }`);
     f = swap(f, 'void main(){\n  float nl=', `uniform vec4 uTorP,uTorD,uTorC;

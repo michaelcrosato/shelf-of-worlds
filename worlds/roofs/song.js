@@ -1,23 +1,28 @@
-// The night groove. It writes itself two beats at a time, and how much of it you hear is how well you are moving: a pad and a bell when you
-// stand still, then bass, a hat, a plucked line, drums, and a horn on top when the chain runs hot.
-const { max, min, random, floor } = Math, SC = [0, 2, 3, 5, 7, 9, 10], ROOT = 50; // D, with a bright sixth
-const N = (d, o = 0) => ROOT + 12 * (o + floor(d / 7)) + SC[((d % 7) + 7) % 7];
-const CH = [[0, 2, 4, 6], [3, 5, 7, 9], [5, 7, 9, 11], [4, 6, 8, 10]], BASS = [[[0, 0], [.75, 0], [1.5, 4]], [[0, 0], [1, 7], [1.75, 4]]], RIFF = [[0, 4, 6, 7], [7, 6, 4, 2], [4, 6, 9, 7], [2, 4, 7, 6]];
-export const groove = level => {
-  let last = 7; return { bpm: 104, beats: 2, swing: .10, make(bar) {
-    const k = max(0, min(1, level())), c = CH[floor(bar / 4) % 4], b2 = bar % 2, P = []; if (b2 === 0) P.push({ voice: 'pad', k: .40 + .12 * k, notes: [[0, c.slice(0, 3).map(d => N(d, 1)), 4.1]] }); if (k < .30 && random() < .55) P.push({ voice: 'bell', k: .13, notes: [[floor(random() * 4) / 2, N(c[floor(random() * 4)], 2), 1.5]] });
-    if (k > .10) P.push({ voice: 'bass', k: .15 + .13 * min(1, k * 1.6), notes: BASS[b2].map(([b, d]) => [b, N(c[0] + d, -1), .55]) }); if (k > .18) P.push({ voice: 'hat', k: .10 + .10 * k, notes: k > .5 ? [[0, 60, .1], [.5, 60, .1], [1, 60, .1], [1.5, 60, .1], [1.75, 60, .1]] : [[.5, 60, .1], [1.5, 60, .1]] });
-    if (k > .28) { const r = RIFF[(floor(bar / 2) + b2) % 4], a = []; r.forEach((d, i) => { if (random() < .55 + .45 * k) a.push([i * .5, N(c[0] + d, 1), .45]); }); P.push({ voice: 'pluck', k: .15 + .10 * k, notes: a }); }
-      if (k > .42) P.push({ voice: 'kick', k: .34 + .16 * k, notes: b2 ? [[0, 40, .2], [.75, 40, .2]] : [[0, 40, .2], [1.5, 40, .2]] }, { voice: 'snare', k: .11 + .10 * k, notes: [[1, 50, .1]] });
-    if (k > .60 && bar % 4 < 3) { const a = []; let b = random() < .5 ? 0 : .5; while (b < 1.9) { last = max(4, min(13, last + floor(random() * 5) - 2)); const l = random() < .4 ? 1 : .5; a.push([b, N(last, 1), l * .9]); b += l; } P.push({ voice: 'brass', k: .13 + .09 * k, notes: a }); } if (k > .80) P.push({ voice: 'glass', k: .12, notes: [[0, [N(c[2], 2), N(c[3], 2)], 1.6]] });
-    return P; } };
-};
-// one horn alone, for the player on the west roof: slow turns round the same notes, with room to breathe
-export const HORN = at => { let l = 7; return { bpm: 72, beats: 4, swing: .14, at, near: 11, make(bar) { const a = []; if (bar % 4 === 3) return [{ voice: 'pad', k: .16, notes: [[0, [N(0, 1), N(2, 1), N(4, 1)], 4]] }]; let b = random() < .4 ? .5 : 0;
-    while (b < 3.4) { const q = [.5, .5, 1, 1.5, 2][floor(random() * 5)]; l = max(2, min(12, l + [-2, -1, -1, 1, 1, 2, 3][floor(random() * 7)])); a.push([b, N(l, 1), q * .92]); b += q + (random() < .2 ? .5 : 0); } return [{ voice: 'sax', k: .60, notes: a }, { voice: 'pad', k: .14, notes: [[0, CH[bar % 4].slice(0, 3).map(d => N(d, 1)), 4]] }]; } }; };
-// what the party dances to
-export const PARTY = at => ({ bpm: 118, beats: 4, swing: .06, at, near: 10, make(bar) { const c = CH[floor(bar / 2) % 4];
-  return [{ voice: 'kick', k: .5, notes: [0, 1, 2, 3].map(b => [b, 40, .2]) }, { voice: 'hat', k: .2, notes: [.5, 1.5, 2.5, 3.5].map(b => [b, 60, .1]) }, { voice: 'snare', k: .2, notes: [[1, 50, .1], [3, 50, .1]] }, { voice: 'bass', k: .34, notes: [0, .75, 1.5, 2.5, 3.25].map((b, i) => [b, N(c[0] + [0,
-      0, 4, 0, 6][i], -1), .4]) }, { voice: 'brass', k: .13, notes: [[.5, [N(c[0], 1), N(c[1], 1)], .3], [2, [N(c[1], 1), N(c[2], 1)], .3], [2.75, [N(c[1], 1), N(c[2], 1)], .3]] }]; } });
-// the music box in the third parcel's paper: eight bars that go round
-export const BOX = { bpm: 84, beats: 4, swing: 0, make(bar) { const L = [[7, 9, 11, 9], [8, 7, 6, 4], [5, 7, 9, 7], [6, 4, 3, 1]][floor(bar / 1) % 4], a = []; L.forEach((d, i) => { a.push([i, N(d, 1), 1], [i + .5, N(CH[bar % 4][i % 3], 1), .5]); }); return [{ voice: 'musicbox', k: .55, notes: a }]; } };
+// The music of the roofs. "Eaves": it is there according to how well you move: a pad and a bell when you stand still, then the bass, a hat, a plucked figure, drums, and the
+// horns with the tune when the chain runs hot. "Last light" is what the player on the west roof turns over; the roof party has a number of its own; and the box plays a small round.
+import { score, part, lean, under, broken, chords, line, hits, held, maybe, shift } from '../../engine/audio/score.js';
+const { max, min } = Math;
+export const groove = level => score({ bpm: 104, beats: 4, swing: .07, form: 'A A B A C A B C', mid: 62, bass: 40, n: 4, level: () => max(0, min(1, level())), parts: {
+  A: { chords: 'Dm9 | Dm9 | G9 | G9 | Bbmaj7 | C6 | Am7 | A7sus A7', tune: `a5q. g5e f5e d5e -q | -h e5e f5e a5q | b5q. a5e g5e d5e -q | -h f5e g5e b5q | d6q. c6e a5e f5e a5q | g5h. e5q | e5q. g5e c6e b5e g5q | a5h. -q` },
+  B: { chords: 'Fmaj7 | Em7 | Dm9 | Dm9 | Fmaj7 | G6 | Bbmaj7 | A7', tune: `c6q. a5e g5e a5e c6q | b5h g5h | a5h. -q | -h d5e e5e g5q | a5q. c6e e6q c6q | d6q. b5e g5h | f5q. a5e d6q c6q | c#6h a5h` },
+  C: { chords: 'Dm9 | Bbmaj7 | Gm9 | A7sus | Dm9 | Bbmaj7 | C6 | C6', tune: `-w | d5q. f5e a5h | bb5q. a5e f5h | e5h. -q | -w | d5q. f5e a5q d6q | g5w | -w` }
+}, band({ sec, i, pass, c, next, mel, h: k }) {
+  const P = [part('pad', .11, held(c, 0, .3))]; if (k < .34) P.push(part('bell', .09, maybe(c, 2, 12, .6, .5, 1.5))); if (k > .10) P.push(part('bass', .20 + .06 * k, line(c, next, k > .5 ? [[0, 0, .6], [.75, 0, .3, .7], [1.5, 5, .5, .9], [2, c.length > 1 ? 0 : 8, .7], [3.5, 'n', .4, .8]] : [[0, 0, .7], [1.5, 5, .5, .8], [2, 0, 1.3]])));
+  if (k > .18) P.push(hits('hat', .05 + .06 * k, k > .5 ? [[0, .5], .5, [1, .5], 1.5, [1.75, .5], [2, .5], 2.5, [3, .5], 3.5, [3.75, .6]] : [.5, 1.5, 2.5, 3.5])); if (k > .28) P.push(part('pluck', .09 + .07 * k, broken(c, i % 2 ? '3 2 x 1 2 x 4 3' : '1 x 2 3 x 4 3 2', .5, .9, 12)));
+  if (k > .42) P.push(hits('kick', .20 + .06 * k, i % 2 ? [0, [.75, .7], 2.5] : [0, [1.75, .7], 2.5]), hits(k > .7 ? 'snare' : 'rim', .10 + .04 * k, i % 8 === 7 ? [1, 3, [3.5, .7], [3.75, .8]] : [1, 3]));
+  if (k > .60 || pass % 3 === 2 && k > .3) P.push(part(sec === 'C' ? 'sax' : 'brass', .15 + .11 * k, lean(mel))); else if (k > .2 && sec !== 'A') P.push(part('mallet', .16, lean(mel))); if (k > .80) P.push(part('sax', .12, under(mel, c)), part('strings', .07, held(c, 12)), hits('clap', .06, [1, 3])); return P; } });
+export const HORN = at => score({ bpm: 72, beats: 4, swing: .12, at, near: 11, form: 'A B A C B', mid: 60, bass: 41, n: 3, parts: {
+  A: { chords: 'Dm9 | G9 | Dm9 | Am7 | Bbmaj7 | Gm9 | A7sus | A7', tune: `-h a4q c5q | d5h. b4e a4e | f4q. e4e d4h | -q e4q g4q a4q | d5q. c5e a4h | bb4q. a4e g4q d4q | e4h. -q | -e c#4e e4e g4e bb4q a4q` },
+  B: { chords: 'Fmaj7 | Em7b5 A7 | Dm9 | G9 | Gm9 | C7sus | Fmaj7 | A7', tune: `c5q. a4e e5h | d5q bb4q c#5q. a4e | f5h. -q | -q b4q d5q f5q | d5q. bb4e g4h | f4q g4q bb4q d5q | c5h. -q | -h a4e g4e e4q` },
+  C: { chords: 'Bbmaj7 | C6 | Am7 | Dm9 | Gm9 | Gm9 | A7sus | A7', tune: `f5h. d5q | e5q. c5e g4h | c5q. b4e a4h | -w | bb4q. c5e d5q a4q | bb4h. -q | d5q. c5e a4q g4q | c#5h. -q` }
+}, band({ i, c, mel }) { return [part('sax', .36, lean(mel)), part('pad', .10, held(c, 0, .3)), i % 4 === 3 && part('keys', .10, chords(c, [[2, 1.5]]))]; } });
+export const PARTY = at => score({ bpm: 118, beats: 4, swing: .05, at, near: 10, form: 'A A B A C B', mid: 62, bass: 41, n: 3, parts: {
+  A: { chords: 'Dm7 | Dm7 | G9 | G9 | Bbmaj7 | Bbmaj7 | C6 | A7', tune: `d5e -e f5e d5e -e a5q g5e | -h f5e g5e a5q | b5e -e a5e g5e -e d5q. | -w | bb5e -e a5e f5e -e d5q. | -h f5e a5e c6q | g5e -e a5e g5e -e e5q. | c#5e e5e g5e a5e -h` },
+  B: { chords: 'Fmaj7 | Fmaj7 | Em7 | Em7 | Dm7 | Dm7 | Bbmaj7 | C6', tune: `a5h c6h | ~c6q a5q g5q a5q | b5h. g5q | e5h -h | f5h a5h | ~a5q f5q e5q f5q | d5h. f5q | g5h e5h` },
+  C: { chords: 'Dm7 | Dm7 | Dm7 | Dm7 | G9 | G9 | A7 | A7' }
+}, band({ sec, i, c, next, mel }) { return [hits('kick', .22, [0, 1, 2, 3]), hits('hat', .12, [.5, 1.5, 2.5, 3.5]), hits('clap', .11, [1, 3]), hits('shaker', .05, [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75].map((b, j) => [b, j % 2 ? .5 : 1])), part('bass', .27, line(c, next, [[0, 0, .4], [.75, 0, .3, .8], [1.5, 5, .4, .9], [2.5, 8, .4, .85], [3.25, 'n', .3, .8]])), part('keys', .13, chords(c, [[.5, .3], [2, .3], [2.75, .3, .8]])), mel.length && part('brass', .22, lean(mel)), sec === 'C' && part('keys', .19, maybe(c, 7, 12, .7, .5, .5), .2), i % 8 === 7 && hits('snare', .10, [3, 3.25, 3.5, 3.75])]; } });
+// the music box in the third parcel's paper
+export const BOX = score({ bpm: 84, beats: 3, form: 'A B A C', mid: 67, bass: 57, n: 3, parts: {
+  A: { chords: 'Dm | C | Bb | A | Dm | F | Gm | A', tune: `a5q d6q c6q | g5h e5q | f5q bb5q a5q | e5h. | f5q a5q d6q | c6h a5q | bb5q g5q d5q | c#5h e5q` }, B: { chords: 'F | C | Gm | Dm | Bb | F | Em7b5 | A', tune: `c6q a5q f5q | e5h g5q | bb5q a5q g5q | f5h. | d6q bb5q f5q | c6h a5q | g5q e5q bb5q | a5h.` }, C: { chords: 'Bb | C | Dm | Dm | Gm | A | Dm | Dm', tune: `d5q f5q bb5q | g5h c6q | a5h. | -h. | bb5q g5q d6q | c#6h e5q | d5h. | -h.` }
+}, band({ c, mel }) { return [part('musicbox', .30, mel), part('musicbox', .12, broken(c, '0 1 2', 1, 1.5))]; } });
+void shift;

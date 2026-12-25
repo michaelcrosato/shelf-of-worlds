@@ -57,9 +57,11 @@ export function path(x, z, reach = 4) { let d = hypot(x - TREE[0], (z - TREE[1])
 // ---- everything together, kept on a grid so that asking is cheap
 const CELL = .5, W = Math.ceil(MAP.size[0] / CELL) + 2, H = Math.ceil(MAP.size[1] / CELL) + 2; let A = null, Q = null;
 function build() {
+  // which blocks of 4 m the run and the trodden paths can touch at all, asked once in the middle of each
+  const BW = (W >> 3) + 1, BH = (H >> 3) + 1, near = new Uint8Array(BW * BH); for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { const x = MAP.org[0] + (i * 8 + 3.5) * CELL, z = MAP.org[1] + (j * 8 + 3.5) * CELL; near[j * BW + i] = (abs(onRun(x, z).d) < 15 ? 1 : 0) + (path(x, z, 6) < 3.4 ? 2 : 0); }
   A = new Float32Array(W * H); Q = new Float32Array(W * H).fill(99); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = MAP.org[0] + i * CELL, z = MAP.org[1] + j * CELL, k = j * W + i; let h = land(x, z); if (z < 0 && z > -152 && x > -46 && x < 42) { const q = onRun(x, z), a = abs(q.d); if (a < 12) { const e = 1 - sm((a - HALF - 1.5) / 6.5); h += (runY(q) - h) * e; Q[k] = q.s < .5 || q.s > RUN.len - .5 ? 99 : q.d; } }
-    const d = z > -24 ? shore(x, z) : 9; if (d < 5) { const lip = ICE + .10 + .34 * sm(d / .9) + .30 * sm((d - .6) / 3.4), e = 1 - sm((d - 2.2) / 2.8), r = Q[k] > 90 ? 1 : sm((abs(Q[k]) - 3.2) / 3); h += (min(h, lip) - h) * e * r; if (d < .15) h = ICE - .25 * sm((.15 - d) / .7); } if (d >= 5 || Q[k] > 90) { const p = path(x, z, 1.2); h -= .075 * (1 - sm((p + .1) / .6)); } A[k] = h;
+    const x = MAP.org[0] + i * CELL, z = MAP.org[1] + j * CELL, k = j * W + i; let h = land(x, z); const by = near[(j >> 3) * BW + (i >> 3)]; if (by & 1 && z < 0 && z > -152 && x > -46 && x < 42) { const q = onRun(x, z), a = abs(q.d); if (a < 12) { const e = 1 - sm((a - HALF - 1.5) / 6.5); h += (runY(q) - h) * e; Q[k] = q.s < .5 || q.s > RUN.len - .5 ? 99 : q.d; } }
+    const d = z > -24 ? shore(x, z) : 9; if (d < 5) { const lip = ICE + .10 + .34 * sm(d / .9) + .30 * sm((d - .6) / 3.4), e = 1 - sm((d - 2.2) / 2.8), r = Q[k] > 90 ? 1 : sm((abs(Q[k]) - 3.2) / 3); h += (min(h, lip) - h) * e * r; if (d < .15) h = ICE - .25 * sm((.15 - d) / .7); } if (by & 2 && (d >= 5 || Q[k] > 90)) { const p = path(x, z, 1.2); h -= .075 * (1 - sm((p + .1) / .6)); } A[k] = h;
   }
 }
 const read = (a, x, z) => { const u = clamp((x - MAP.org[0]) / CELL, 0, W - 1.001), v = clamp((z - MAP.org[1]) / CELL, 0, H - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * W + i; return (a[q] * (1 - f) + a[q + 1] * f) * (1 - g) + (a[q + W] * (1 - f) + a[q + W + 1] * f) * g; };

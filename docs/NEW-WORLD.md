@@ -18,7 +18,7 @@
 | `surfaces`, `leaves` | Which surfaces from `gfx/textures.js` it uses. Fewer opens faster |
 | `hero` | What you wear |
 | `look(R)` | Sun, sky, haze, wind, shadows and the colour grade |
-| `*build(W)` | Makes everything. `yield` often, with a few words now and then: that is what keeps the opening screen moving |
+| `*build(W)` | Makes everything. `yield` often, with a few words now and then: that is what keeps the opening screen moving. No step over about 100 ms on a desktop, and heavy loops in plain functions, not in the generator itself |
 | `ready(W)`, `hello(W)` | Just before it shows, and just after |
 | `update(W, dt)` | Every frame |
 | `use(W)`, `bell(W)` | The use and bell buttons, when nothing nearby wanted them |
@@ -29,7 +29,7 @@
 
 ## Handy things on `W`
 
-- `W.add(geo, { cast, cells, actor, ... })` puts a shape in the world. `cells: [16, 16]` cuts a big one up so that parts out of sight cost nothing. `actor: true` is for things that move.
+- `W.add(geo, { cast, cells, actor, ... })` puts a shape in the world. Anything still and big is sorted by place and drawn in one call, so that parts out of sight cost nothing; `cells: [16, 16]` says how large a part may be at most. Add things of one surface together: each `W.add` is one drawing call. `actor: true` is for things that move.
 - `W.space.box / post / wall / deck` make things solid or good to stand on.
 - `W.crowd.person({ ... })` adds somebody. `W.spots.add({ x, z, r, label, use })` makes something usable.
 - `new Quest(W, { items, words, after, take })` is a hunt, saved on the player's device.

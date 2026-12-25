@@ -40,6 +40,7 @@ export function railway(W, g, w) {
   w.set({ l: 'plastic', c: [.05, .045, .045], r: .3 }); for (const [a, b] of wire) w.tube(sag(a, b, .75, 7), .016, 3, { keep: 1 });
 }
 // ---- the train: an old slow engine and what it pulls
+const FR = new THREE.Frustum(), PM = new THREE.Matrix4(), SP = new THREE.Sphere(new THREE.Vector3(), 8);
 export class Train {
   constructor(W) {
     this.W = W; const R = W.R, mat = W.mat({ bump: .8 }), mk = (g, n) => { const m = R.add(new THREE.InstancedMesh(g.geometry(), mat, n), { actor: true, cast: false }); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; };
@@ -50,6 +51,8 @@ export class Train {
     if (near && (this.toot = (this.toot ?? 3) - dt) < 0) { this.toot = 17; W.sound.play('train', { x: this.x, z: RAIL.z(this.x), k: 1 }); } this.place(); W.sound.rate('train', 1); const l = W.sound.loops?.get?.('train');
     if (l) { const c = max(this.x - this.list.length * this.gap, min(this.x, me.x)); l.o.x = c; l.o.z = RAIL.z(c); } if (this.smoke === undefined) this.smoke = 0;
     if ((this.smoke += dt * (near || hypot(me.x - this.x, me.z - 240) < 260 ? 5 : 0)) > 1) { this.smoke = 0; W.fx.dust.puff(this.x + 1.5, RAIL.y + 5.0, RAIL.z(this.x), this.v * .5, 2.4, 0, { size: .4, grow: 2.6, life: 3.2, fall: -.5, alpha: .34, c: [.16, .14, .14] }); } }
+  // a wagon of any kind is only drawn while one of them is in the picture
+  see(c) { FR.setFromProjectionMatrix(PM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const k in this.kinds) this.kinds[k].visible = false; this.list.forEach((k, i) => { const s = this.solid[i], m = this.kinds[k]; if (!m.visible && !s.off) { SP.center.set(s.x, RAIL.y + 2, s.z); m.visible = FR.intersectsSphere(SP); } }); }
   place() { const n = {}; this.list.forEach((k, i) => { const x = this.x - i * this.gap - (i ? 1.2 : 0), hid = abs(x) > 372, m = this.kinds[k], j = n[k] = (n[k] ?? -1) + 1, z = RAIL.z(x), a = atan2(12, RAIL.z(x + 6) - RAIL.z(x - 6)), sway = .006 * sin(this.t * 2.1 + i); this.m.makeRotationFromEuler(new THREE.Euler(0, a, sway, 'YXZ')); if (hid) this.m.makeScale(0, 0, 0); this.m.setPosition(x, RAIL.y + .16, z); this.m.toArray(m.instanceMatrix.array, j * 16); m.instanceMatrix.needsUpdate = true; const s = this.solid[i]; s.x = x; s.z = z; s.c = cos(a); s.s = sin(a); s.off = hid; s.v = [this.v, 0]; });
     }
 }

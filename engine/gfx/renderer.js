@@ -3,17 +3,26 @@
 //
 //   const R = new Renderer(canvas); R.resize(w, h, dpr);
 //   R.begin(look); R.add(mesh, { cast: true }); yield* R.finish(world); ... each frame: R.render(dt)
+import '../fast.js';
 import * as THREE from 'three';
+import { Still, aimed, listen, relist } from './still.js';
 import { COMMON, GRID, SUN, SURF_VERT, SURF_FRAG, DEPTH_FRAG } from './glsl.js';
 import { skyDome } from './sky.js';
 
+// fine, dots: what is smaller than so many dots of the picture is drawn together further off, in these steps of metres (still.js). None at High: there everything is whole
 export const QUALITY = {
-  low:    { name: 'Low',    cap: .75e6, samples: 0, shadow: [1024, 1024, 512],  soft4: true,  ao: false, mirror: .35, haze: 8,  aniso: 2, tex: 256, clouds: 1024, grass: .18, lod: .55, people: .5,  strips: 8, cell: 40 },
-  medium: { name: 'Medium', cap: 1.25e6, samples: 2, shadow: [2048, 2048, 1024], soft4: true,  ao: false, mirror: .5, haze: 12, aniso: 4, tex: 512, clouds: 1536, grass: .42, lod: .8,  people: .75, strips: 12, cell: 34 },
+  low:    { name: 'Low',    cap: .75e6, samples: 0, shadow: [1024, 1024, 512],  soft4: true,  ao: false, mirror: .35, haze: 8,  aniso: 2, tex: 256, clouds: 1024, grass: .18, lod: .55, people: .5,  strips: 8, cell: 40, fine: [.022, .05, .11, .25, .6, 1.5], dots: 3.4 },
+  medium: { name: 'Medium', cap: 1.25e6, samples: 2, shadow: [2048, 2048, 1024], soft4: true,  ao: false, mirror: .5, haze: 12, aniso: 4, tex: 512, clouds: 1536, grass: .42, lod: .8,  people: .75, strips: 12, cell: 34, fine: [.04, .1, .25, .6, 1.5], dots: 1.1 },
   high:   { name: 'High',   cap: 2.6e6, samples: 4, shadow: [2048, 2048, 1024], soft4: false, ao: true,  mirror: .5, haze: 16, aniso: 8, tex: 512, clouds: 2048, grass: 1,   lod: 1,   people: 1,   strips: 16 },
   ultra:  { name: 'Ultra',  cap: 8.3e6, samples: 4, shadow: [4096, 4096, 2048], soft4: false, ao: true,  mirror: .75, haze: 20, aniso: 8, tex: 1024, clouds: 3072, grass: 1.6, lod: 1.5, people: 1,  strips: 24 }
 };
+// the same settings for a small screen held in the hand: fewer dots, since they are too small to tell apart, and no multisampling, which costs a phone the most.
+// The last pass smooths the edges in its place (SMOOTH in makePost)
+export const forPhone = q => ({ ...q, phone: true, cap: Math.min(q.cap, q.cap < 1e6 ? .64e6 : q.cap < 2e6 ? .98e6 : 1.7e6), samples: q.cap > 5e6 ? q.samples : 0, shadow: q.shadow.map((n, i) => Math.min(n, [q.cap > 2e6 ? 2048 : 1024, q.cap > 2e6 ? 2048 : 1536, q.cap > 2e6 ? 1024 : 512][i])), aniso: Math.min(q.aniso, q.cap > 2e6 ? 4 : 2), haze: Math.min(q.haze, q.cap > 2e6 ? 16 : 10) });
 const V4 = (a = [0, 0, 0, 0]) => new THREE.Vector4(...a), V3 = (a = [0, 0, 0]) => new THREE.Vector3(...a), HF = THREE.HalfFloatType;
+// three asks every program for its list of inputs at each drawing call. The browser reads such a list far quicker once it has been the model for another object
+const quick = o => { const F = function () { }; F.prototype = o; return new F(); };
+const MX2 = new THREE.Matrix4(), VF = V3(), VA = V3(), VB = V3(), VU = V3(), VT = V3(), VX = V3(), V0 = V3(), VM = V3(), MX = new THREE.Matrix4(), FR = new THREE.Frustum();
 const PICK = (o, k) => Object.fromEntries(k.map(n => [n, o[n]]));
 const GRID_U = ['uVolR', 'uVolG', 'uVolB', 'uVolC', 'uVolOrg', 'uVolInv', 'uWet', 'uRainH', 'uRainB'], SUN_U = ['uSunDir', 'uSunCol', 'uSkyUp', 'uSkySide', 'uSkyBack', 'uFill', 'uShM0', 'uShM1', 'uShM2', 'uSh0', 'uSh1', 'uSh2', 'uShK', 'uVis', 'uBounce', 'uGround', 'uMap', 'uCloudSh'];
 
@@ -21,11 +30,11 @@ export class Renderer {
   constructor(canvas, o = {}) {
     this.canvas = canvas; this.quality = { ...QUALITY[o.quality || 'high'] }; this.time = 0; this.scale = 1; this.owned = new Set(); this.shared = new Set(); this.lite = false;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: o.context, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.shadowMap.enabled = false; this.maxSamples = o.samples ?? r.capabilities.maxSamples;
+    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.shadowMap.enabled = false; r.debug.checkShaderErrors = false; /* asking waits for the compiler: proof() asks later, when it is done */ this.fresh = []; this.seen = new Set(); this.void = new THREE.Scene(); this.strip = new THREE.Scene(); this.strip.matrixWorldAutoUpdate = false; this.maxSamples = o.samples ?? r.capabilities.maxSamples;
     // some phones smooth ordinary pictures but not the wide-range ones used here: ask for no more than both kinds of buffer allow
     try { const g = r.getContext(); for (const f of [g.RGBA16F, g.DEPTH_COMPONENT24]) { const n = g.getInternalformatParameter(g.RENDERBUFFER, f, g.SAMPLES); if (n) this.maxSamples = Math.min(this.maxSamples, Math.max(0, ...n)); } g.getError(); } catch { /* keep what the card said */ }
     this.camera = new THREE.PerspectiveCamera(52, 1, .12, 900); this.camera.layers.enable(1); this.mirrorCam = new THREE.PerspectiveCamera(); this.mirrorCam.matrixAutoUpdate = true;
-    const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.fsMesh = new THREE.Mesh(tri, null); this.fsMesh.frustumCulled = false; this.fsScene = new THREE.Scene(); this.fsScene.add(this.fsMesh); this.fsCam = new THREE.Camera();
+    const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.fsMesh = new THREE.Mesh(tri, null); this.fsMesh.frustumCulled = false; this.fsMesh.matrixAutoUpdate = false; this.fsScene = new THREE.Scene(); this.fsScene.add(this.fsMesh); this.fsCam = new THREE.Camera(); this.fsScene.matrixWorldAutoUpdate = this.fsCam.matrixWorldAutoUpdate = false;
     const px = (a, f = THREE.RGBAFormat) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1, f); t.needsUpdate = true; return t; }; this.blank = px([0, 0, 0, 255]); this.black = px([0, 0, 0, 0]); this.white = px([255, 255, 255, 255]);
     const vis = new THREE.Data3DTexture(new Uint8Array([128, 191, 128, 255]), 1, 1, 1); vis.needsUpdate = true; this.openVis = vis;
     const nolit = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); nolit.compareFunction = THREE.LessEqualCompare; const nrt = new THREE.WebGLRenderTarget(1, 1); nrt.depthTexture = nolit; this.noShadow = nrt; r.setRenderTarget(nrt); r.setClearColor(0, 1); r.clear();
@@ -35,15 +44,27 @@ export class Renderer {
       uSunDir: u(V3([0, 1, 0])), uSunCol: u(V3()), uSkyUp: u(V3()), uSkySide: u(V3()), uSkyBack: u(V3()), uFill: u(V3()), uShM0: u(new THREE.Matrix4()), uShM1: u(new THREE.Matrix4()), uShM2: u(new THREE.Matrix4()), uSh0: u(nolit), uSh1: u(nolit), uSh2: u(nolit), uShK: u(V4([1, 1, 1, .02])), uVis: u(vis), uBounce: u(this.black), uGround: u(this.black), uMap: u(V4([0, 0, 1, 1])), uCloudSh: u(V4()), uSnow: u(0) };
     this.skyU = { uZen: u(V3()), uHor: u(V3()), uGnd: u(V3()), uGlow: u(V3()), uDisk: u(V3()), uSkyK: u(V4([3, 6, 5, 9])), uStar: u(V4()), uAur: u(V4()), uClouds: u(this.blank), uCloudK: u(V4()) };
     this.fill = this.fsMaterial('precision highp float; uniform vec4 uV; out vec4 o; void main(){ o=uV; }', { uV: u(V4()) });
-    this.makePost(); this.scene = new THREE.Scene(); this.fx = new THREE.Group(); this.dome = skyDome(this); this.begin({});
+    this.makePost(); this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = false; this.fx = new THREE.Group(); this.dome = skyDome(this); this.once = []; listen(this.renderer.getContext()); this.begin({});
   }
   // ---- small helpers
-  fsMaterial(fs, uniforms = {}) { const cu = /uTime|uWind/.test(fs) ? { uTime: this.U?.uTime, uWind: this.U?.uWind } : {}; return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: fs, uniforms: { ...cu, ...uniforms }, depthTest: false, depthWrite: false }); }
+  fsMaterial(fs, uniforms = {}) { const m = this.fsMade(fs, uniforms); this.once?.push(m); return m; } // (what a world makes of these goes with it)
+  fsMade(fs, uniforms) { const cu = /uTime|uWind/.test(fs) ? { uTime: this.U?.uTime, uWind: this.U?.uWind } : {}; return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'out vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: fs, uniforms: { ...cu, ...uniforms }, depthTest: false, depthWrite: false }); }
   pass(m, rt) { this.fsMesh.material = m; this.renderer.setRenderTarget(rt); this.renderer.render(this.fsScene, this.fsCam); }
+  // ---- shaders. A phone takes a while over each: all are asked for as soon as they are known, while the world is still being built, and waited for together at the end
+  warm() { const L = this.fresh; while (L.length) { const m = L.pop(), k = m.material?.id + (m.isInstancedMesh ? 'i' : ''); if (!m.material || this.seen.has(k)) continue; this.seen.add(k); this.renderer.compile(m, this.camera, this.void); } }
+  // everything there is, hidden things and the passes after the scene too
+  warmAll() { this.warm(); for (const s of [this.scene, this.castStatic, this.castActors]) this.renderer.compile(s, this.camera, this.void); const M = [this.mHaze, this.mDown, this.mUp, this.mOut, ...(this.quality.ao ? [this.mAO, this.mAOB] : [])]; for (const m of M) this.ask(m); }
+  ask(m) { this.fsMesh.material = m; this.renderer.compile(this.fsMesh, this.fsCam, this.void); }
+  // wait for one of them, or for all. Yields 'wait' while the compiler is at it
+  *ready(m) { const P = this.renderer.info.programs, t = performance.now(); if (m) this.ask(m); const on = () => m ? this.renderer.properties.get(m).currentProgram?.isReady() !== false : P.every(p => p.isReady()); while (!on() && performance.now() - t < 25000) yield 'wait'; }
+  // did they all come out right? A card that will not take one says so here, and the rest is drawn without it
+  proof() { const g = this.renderer.getContext(); let bad = 0; for (const p of this.renderer.info.programs) { if (p.proved || !p.program) continue; p.proved = true; if (g.isContextLost()) continue; if (g.getProgramParameter(p.program, g.LINK_STATUS)) { p.getUniforms(); quick(p.getAttributes()); continue; } bad++; console.error('A shader was refused:', g.getProgramInfoLog(p.program), g.getShaderInfoLog(p.fragmentShader), g.getShaderInfoLog(p.vertexShader)); } return bad; }
+  // the same surface for many copies of a shape. Copies need a program of their own: were one material used for both kinds, it would be set up afresh at every turn
+  twin(m) { let t = m.userData.twin; if (t) return t; const u = m.uniforms, d = m.userData; m.uniforms = {}; m.userData = {}; t = m.clone(); m.uniforms = t.uniforms = u; m.userData = d; t.userData = { ...d, twin: t }; t.onBeforeCompile = m.onBeforeCompile; t.alphaToCoverage = m.alphaToCoverage; d.twin = t; return t; }
   own(x) { this.owned.add(x); return x; } // freed when the next world opens
   // ---- worlds
   begin(look) { // clear the stage for a new world
-    if (this.pair) this.share(null); this.free(); this.look = look; this.world = null; const U = this.U, s = this.scene; s.add(this.fx, this.dome); this.castStatic = new THREE.Scene(); this.castActors = new THREE.Scene(); this.actorPairs = []; this.env = null; this.finished = false;
+    if (this.pair) this.share(null); this.free(); this.look = look; this.world = null; const U = this.U, s = this.scene; s.add(this.fx, this.dome); this.castStatic = new THREE.Scene(); this.castActors = new THREE.Scene(); this.actorPairs = []; this.env = null; this.finished = false; this.fresh.length = 0; this.packs = []; this.seen.clear(); Still.dots = this.quality.dots || 1; this.castStatic.matrixAutoUpdate = this.castActors.matrixAutoUpdate = false; this.edges();
     U.uWet.value = look.wet || 0; U.uGain.value = look.gain ?? 1; U.uFin.value = 0; U.uWind.value.set(...(look.wind || [1, 0, .25, 0])); U.uSnow.value = look.snow || 0; U.uCloudSh.value.set(...(look.cloudShade || [0, 0, 0, 0])); U.uFill.value.set(...(look.fill || [0, 0, 0])); U.uSunCol.value.set(...(look.sunCol || [0, 0, 0])); if (look.sky) U.uSunDir.value.set(...look.sky.sun).normalize(); U.uBoxA.value.set(0, 0, 0, 0);
     U.uVis.value = this.openVis; U.uBounce.value = this.black; U.uGround.value = this.black; U.uMap.value.set(0, 0, 1, 1); for (const k of ['uSh0', 'uSh1', 'uSh2']) U[k].value = this.noShadow.depthTexture; for (const k of ['uVolR', 'uVolG', 'uVolB', 'uVolC']) U[k].value = this.blank3; U.uEnvOn.value = 0; U.uEnv.value = this.blankCube ||= new THREE.CubeTexture([]); U.uRainH.value = this.black;
     this.dome.visible = !!look.sky; this.camera.far = look.far || 900; this.camera.near = look.near || .12; const h = look.haze || {}; this.setGrade(look.grade || {}); const z = this.mHaze.uniforms; z.uHz.value.set(...(h.density || [0, 0, .5, .4])); z.uHzCol.value.set(...(h.color || [0, 0, 0])); z.uHzSun.value.set(...(h.sun || [0, 0, 0, .6])); z.uHzR.value.set(h.reach || 120, h.sky ?? .0, h.lamps ?? 0, h.noise ?? 0); z.uHzOut.value.set(...(h.beyond || [0, 0, 0])); z.uHzUp.value.set(...(h.beyondLow || [0, 0, 0])); this.hazeDefs(h); if (!!look.crisp !== !!this.mOut.defines.CRISP) { if (look.crisp) this.mOut.defines.CRISP = 1; else delete this.mOut.defines.CRISP; this.mOut.needsUpdate = true; }
@@ -51,8 +72,9 @@ export class Renderer {
     if (!!look.focus !== !!this.mOut.defines.FOCUS) { if (look.focus) this.mOut.defines.FOCUS = 1; else delete this.mOut.defines.FOCUS; this.mOut.needsUpdate = true; } if (look.focus) this.mOut.uniforms.uFoc.value.set(...look.focus);
   }
   free() {
-    if (this.scene) { this.fx.clear(); this.dome.parent?.remove(this.dome); this.fx.parent?.remove(this.fx); const kill = o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); o.dispose?.(); }; this.scene.traverse(o => { if (o !== this.scene) kill(o); }); this.castStatic?.traverse(o => { for (const m of [].concat(o.material || [])) m?.dispose(); }); this.scene.clear(); }
-    for (const x of this.owned) { x.depthTexture?.dispose(); x.dispose(); } this.owned.clear(); this.mats = new Map(); this.mirrorRT = null; this.sh = null;
+    if (this.scene) { const loose = [...this.fx.children]; this.fx.clear(); this.dome.parent?.remove(this.dome); this.fx.parent?.remove(this.fx); const kill = o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m.uniforms) { const u = m.uniforms[k], t = u?.value; if (t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && u !== this.U[k]) t.dispose(); } m.dispose(); m.userData?.twin?.dispose(); } o.dispose?.(); }; this.scene.traverse(o => { if (o !== this.scene) kill(o); }); for (const q of loose) q.traverse(kill); for (const c of [this.castStatic, this.castActors]) c?.traverse(o => { if (o !== c) kill(o); }); this.scene.clear(); }
+    for (const m of this.once || []) m.dispose(); this.once = this.once ? [] : null; for (const m of this.mats?.values() || []) m.dispose();
+    for (const x of this.owned) { x.depthTexture?.dispose(); x.dispose(); } this.owned.clear(); this.mats = new Map(); this.mirrorRT = null; this.sh = null; this.strip.children = []; this.noMirror = []; this.root = null;
   }
   // surface material. o: { rooms (windows with rooms behind them, rooms.js), facade (layer), fleet, folk, crowd, sway:[bend,flutter,from,1/height], cut:leafSheet, leaf, glass, tint, snow, spark, terrain:{splat,tile,lays}, bump, rim, side, light:'sun'|'grid'|'both', lm, vlit }
   surface(tex, o = {}) {
@@ -65,14 +87,16 @@ export class Renderer {
     if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; this.look?.dress?.(m, o); return m;
   }
   get samples() { return Math.min(this.quality.samples, this.maxSamples); }
+  addCaster(T, mesh) { T.matrixAutoUpdate = false; T.userData.src = mesh; this.fresh.push(T); this.castStatic.add(T); return T; }
   // add a mesh to the world. o: { cast (throws shadows), actor (moves), dens (how solid it is to sky light), ground, mirror:false (left out of reflections) }
   add(mesh, o = {}) {
-    if (!mesh.parent) (o.parent || this.root || this.scene).add(mesh); const D = mesh.userData; D.ground = o.ground; if (o.mirror === false) D.noMirror = true; if (!o.actor) { mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = o.auto ?? false; }
-    if (o.cast) { const s = mesh.material.userData.o || {}, m = this.castMaterial(s, o.dens ?? 1, mesh.material.side), T = mesh.isInstancedMesh ? (() => { const q = new THREE.InstancedMesh(mesh.geometry, m, 0); q.instanceMatrix = mesh.instanceMatrix; q.count = mesh.count; q.boundingSphere = mesh.boundingSphere; return q; })() : new THREE.Mesh(mesh.geometry, m); T.matrixAutoUpdate = false; T.frustumCulled = mesh.frustumCulled; mesh.updateWorldMatrix(true, false); T.matrix.copy(mesh.matrixWorld); T.matrixWorldNeedsUpdate = true; T.userData.src = mesh; if (o.actor) { this.castActors.add(T); this.actorPairs.push([mesh, T]); } else this.castStatic.add(T); D.caster = T; }
+    if (!mesh.parent) (o.parent || this.root || this.scene).add(mesh); if (mesh.material?.isShaderMaterial) { const m = mesh.material, k = mesh.isInstancedMesh ? 2 : 1; if ((m.userData.kind ||= k) !== k && m.userData.twin !== m) mesh.material = this.twin(m); } this.fresh.push(mesh); const D = mesh.userData; D.ground = o.ground; if (o.mirror === false) D.noMirror = true; if (!o.actor) { mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = o.auto ?? false; }
+    const lists = this.quality.fine && mesh.isInstancedMesh && !mesh.fill && !mesh.material.userData.o?.cut && !mesh.material.transparent && mesh.geometry.index?.count > 900; if (lists) { if (!o.actor && !mesh.boundingSphere) mesh.computeBoundingSphere(); relist(mesh, this.quality.fine, o.actor); }
+    if (o.cast) { const s = mesh.material.userData.o || {}, m = this.castMaterial(s, o.dens ?? 1, mesh.material.side, !!mesh.isInstancedMesh), T = mesh.isInstancedMesh ? (() => { const q = new THREE.InstancedMesh(mesh.geometry, m, 0); q.instanceMatrix = mesh.instanceMatrix; q.count = mesh.count; q.boundingSphere = mesh.boundingSphere; return q; })() : new (mesh.still !== undefined ? Still : THREE.Mesh)(mesh.geometry, m); T.matrixAutoUpdate = false; T.frustumCulled = mesh.frustumCulled; mesh.updateWorldMatrix(true, false); T.matrix.copy(mesh.matrixWorld); T.matrixWorld.copy(mesh.matrixWorld); T.userData.src = mesh; if (lists && mesh.geometry.userData.lists) relist(T, this.quality.fine, o.actor); this.fresh.push(T); if (o.actor) { this.castActors.add(T); this.actorPairs.push([mesh, T]); } else this.castStatic.add(T); D.caster = T; }
     return mesh;
   }
-  castMaterial(s, dens, side) {
-    const k = [!!s.crowd, !!s.skin, !!s.folk, s.sway || 0, s.wag || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.folk) d.FOLK = 1; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.wag) { d.WAG = 1; u.uWag = { value: V4(s.wag) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
+  castMaterial(s, dens, side, many = true) {
+    const k = [!!many, !!s.crowd, !!s.skin, !!s.folk, s.sway || 0, s.wag || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.folk) d.FOLK = 1; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.wag) { d.WAG = 1; u.uWag = { value: V4(s.wag) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
     m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: THREE.DoubleSide, vertexShader: COMMON + SURF_VERT, fragmentShader: DEPTH_FRAG.replace('out vec4 o;', 'in vec3 vP; uniform float uDens; out vec4 o;').replace('o=vec4(1.)', 'o=vec4(vP.y,uDens,0.,1.)') }); this.mats.set(k, m); return m;
   }
   // ---- the ground's height as a picture, from world.map.height(x, z)
@@ -84,20 +108,35 @@ export class Renderer {
     const m = W.map, c = L.at ? new THREE.Vector3(...L.at) : new THREE.Vector3(m.org[0] + m.size[0] / 2, 0, m.org[1] + m.size[1] / 2), rad = L.far || Math.hypot(...m.size) / 2;
     this.sh = { near: L.near || 30, act: L.actors || 24, far: rad, rt: q.map(mk), cam: [0, 1, 2].map(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600)), at: null, c, up: L.up || 90 }; const U = this.U; ['uSh0', 'uSh1', 'uSh2'].forEach((k, i) => { U[k].value = this.sh.rt[i].depthTexture; }); U.uShK.value.set(q[0], q[1], q[2], 2 * this.sh.near / q[0] * 1.6); this.sh.M = [U.uShM0.value, null, U.uShM2.value]; this.sh.mk = mk; for (const rt of this.sh.rt) { this.renderer.setRenderTarget(rt); this.renderer.setClearColor(0xffffff, 1); this.renderer.clear(); } this.drawShadow(1, c, rad);
   }
+  // where the sun's camera stands for one of them, and the way from a place in the world to a dot in its picture
+  aimShadow(cam, i, at, rad, n, M) {
+    const s = this.sh, S = this.U.uSunDir.value, up = VU.set(0, Math.abs(S.y) > .95 ? 0 : 1, Math.abs(S.y) > .95 ? 1 : 0); cam.left = cam.bottom = -rad; cam.right = cam.top = rad; const D = i === 1 ? rad + s.up : 130; cam.near = 1; cam.far = 2 * D; cam.up.copy(up); cam.position.copy(at).addScaledVector(S, D); cam.lookAt(at); cam.updateMatrixWorld(); // step by whole texels so still shadows don't crawl
+    const v = VT.copy(at).applyMatrix4(MX.lookAt(V0, VX.copy(S).negate(), up).invert()), tx = 2 * rad / n, fx = v.x - Math.round(v.x / tx) * tx, fy = v.y - Math.round(v.y / tx) * tx; cam.position.addScaledVector(VX.setFromMatrixColumn(cam.matrixWorld, 0), -fx).addScaledVector(VT.setFromMatrixColumn(cam.matrixWorld, 1), -fy); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5 - (i === 1 ? .0006 : .00025), 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+  }
   // k: 1 for the pictures that only the second player's half uses (see pair)
   drawShadow(i, at, rad, k = 0) {
-    const s = this.sh, T = k ? s.two : s, cam = T.cam[i], n = T.rt[i].width, S = this.U.uSunDir.value, up = Math.abs(S.y) > .95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), r = this.renderer; cam.left = cam.bottom = -rad; cam.right = cam.top = rad; const D = i === 1 ? rad + s.up : 130; cam.near = 1; cam.far = i === 1 ? 2 * D : 2 * D; cam.up.copy(up); cam.position.copy(at).addScaledVector(S, D); cam.lookAt(at); cam.updateMatrixWorld(); // step by whole texels so still shadows don't crawl
-    const v = at.clone().applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(), S.clone().negate(), up).invert()), tx = 2 * rad / n; const fx = v.x - Math.round(v.x / tx) * tx, fy = v.y - Math.round(v.y / tx) * tx; const X = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Y = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); cam.position.addScaledVector(X, -fx).addScaledVector(Y, -fy); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    r.setRenderTarget(T.rt[i]); r.setClearColor(0xffffff, 1); r.clear(); const sc = i === 2 ? this.castActors : this.castStatic; for (const o of sc.children) { const m = o.userData.src; if (o.isInstancedMesh) o.count = m.count; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.casting; } this.polyOffset(sc, i); r.render(sc, cam); if (i === 2) for (const o of sc.children) { const m = o.userData.src; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.total; }
-    const M = i === 1 ? this.U.uShM1.value : T.M[i]; M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5 - (i === 1 ? .0006 : .00025), 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    const s = this.sh, T = k ? s.two : s, cam = T.cam[i], r = this.renderer; this.aimShadow(cam, i, at, rad, T.rt[i].width, i === 1 ? this.U.uShM1.value : T.M[i]); if (i !== 2) this.castStatic.updateMatrixWorld();
+    r.setRenderTarget(T.rt[i]); r.setClearColor(0xffffff, 1); r.clear(); const sc = i === 2 ? this.castActors : this.castStatic; for (const o of sc.children) { const m = o.userData.src; if (o.fill) { o.fill([aimed(cam)]); continue; } if (o.isInstancedMesh) o.count = m.count; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.casting; } this.polyOffset(sc, i); r.render(sc, cam); if (i === 2) for (const o of sc.children) { const m = o.userData.src; if (m.userData.casting !== undefined) o.geometry.instanceCount = m.userData.total; }
   }
   polyOffset() { for (const m of this.mats.values()) if (!m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = 1.6; m.polygonOffsetUnits = 2; } }
   updateShadows() {
-    const s = this.sh; if (!s) return; if (this.pair) return this.pairShadows(s); const c = this.camera, f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); const p = this.focus || c.position, at = new THREE.Vector3(p.x, p.y || 0, p.z).addScaledVector(f, s.near * .45);
-    if (!s.at || s.at.distanceTo(at) > s.near * .16 || this.shadowDirty) { s.at = at; this.shadowDirty = false; this.drawShadow(0, at, s.near); }
-    this.poseCasters(); this.drawShadow(2, new THREE.Vector3(p.x, p.y || 0, p.z).addScaledVector(f, s.act * .5), s.act);
+    const s = this.sh; if (!s) return; if (this.pair) { s.next = null; return this.pairShadows(s); } const c = this.camera, f = c.getWorldDirection(VF); f.y = 0; f.normalize(); const p = this.focus || c.position, at = VA.set(p.x, p.y || 0, p.z).addScaledVector(f, s.near * .45), far = s.at ? s.at.distanceTo(at) : 1e9;
+    if (far > s.near * .55 || this.shadowDirty) { s.next = null; (s.at ||= new THREE.Vector3()).copy(at); this.shadowDirty = false; this.drawShadow(0, s.at, s.near); } else if (s.next) this.moreShadow(s); else if (far > s.near * .16) this.nextShadow(s, at);
+    // people and cars: every frame, but on a phone that is hard pressed every other one while you are slow enough for it not to show
+    const v = this.was2 ||= new THREE.Vector3(1e9, 0, 0), slow = v.distanceToSquared(VB.set(p.x, p.y || 0, p.z)) < .0016; v.copy(VB); if (this.quality.phone && this.lite && slow && this.odd && s.moved) return; s.moved = true; this.poseCasters(); this.drawShadow(2, VB.addScaledVector(f, s.act * .5), s.act);
   }
-  poseCasters() { for (const [a, b] of this.actorPairs) { const n = a.userData.casting; b.visible = a.visible && (a.parent?.visible ?? true) && !a.userData.noShadow && n !== 0; if (b.visible) { a.updateWorldMatrix(true, false); b.matrix.copy(a.matrixWorld); b.matrixWorldNeedsUpdate = true; } } }
+  // As you walk on, the next picture of the still shadows is drawn behind the one in use, some of its casters each frame, and takes its place when it is whole. No frame has to draw them all
+  nextShadow(s, at) {
+    const o = s.back ||= { rt: s.mk(s.rt[0].width), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600), M: new THREE.Matrix4() }; this.aimShadow(o.cam, 0, at, s.near, o.rt.width, o.M); FR.setFromProjectionMatrix(MX.multiplyMatrices(o.cam.projectionMatrix, o.cam.matrixWorldInverse)); const L = []; let sum = 0;
+    this.castStatic.updateMatrixWorld(); for (const q of this.castStatic.children) { if (!q.visible || q.frustumCulled && !FR.intersectsObject(q)) continue; const m = q.userData.src; if (q.still) { for (const [c, k] of q.inView(MX2.multiplyMatrices(o.cam.projectionMatrix, o.cam.matrixWorldInverse))) { sum += k + 200; L.push([q, k + 200, c]); } continue; } if (q.fill) q.fill([aimed(o.cam)]); else if (q.isInstancedMesh && m) q.count = m.count; if (q.isInstancedMesh && !q.count) continue; const n = (q.geometry.index?.count || 0) * (q.isInstancedMesh ? q.count : 1) + 1500; sum += n; L.push([q, n]); }
+    s.next = { at: at.clone(), L, i: 0, part: Math.max(60000, sum / 8) }; const r = this.renderer; r.setRenderTarget(o.rt); r.setClearColor(0xffffff, 1); r.clear();
+  }
+  moreShadow(s) {
+    const q = s.next, o = s.back, r = this.renderer, C = this.strip.children; C.length = 0; let n = 0; while (q.i < q.L.length && n < q.part) { const [m, k, c] = q.L[q.i++]; if (c === undefined) C.push(m); else { if (!m.only) { m.only = []; C.push(m); } m.only.push(c); } n += k; } if (C.length) { this.polyOffset(); r.setRenderTarget(o.rt); r.render(this.strip, o.cam); for (const m of C) if (m.only) m.only = null; C.length = 0; } if (q.i < q.L.length) return;
+    const t = s.rt[0], c = s.cam[0]; s.rt[0] = o.rt; s.cam[0] = o.cam; o.rt = t; o.cam = c; this.U.uSh0.value = s.rt[0].depthTexture; this.U.uShM0.value.copy(o.M); s.at.copy(q.at); s.next = null;
+  }
+  poseCasters() { for (const [a, b] of this.actorPairs) { const n = a.userData.casting; b.visible = a.visible && (a.parent?.visible ?? true) && !a.userData.noShadow && n !== 0; if (b.visible) { b.matrix.copy(a.matrixWorld); b.matrixWorld.copy(a.matrixWorld); } } }
   // two players: while they are close, both halves read the same shadow pictures, laid over the middle; further apart, each half has its own.
   // The picture of the whole world is always shared
   pairShadows(s) {
@@ -106,15 +145,20 @@ export class Renderer {
     const own = !P.close && i, T = own ? s.two : s, dirty = i ? P.dirty : (P.dirty = this.shadowDirty); for (const k of [0, 2]) { U['uSh' + k].value = T.rt[k].depthTexture; U['uShM' + k].value = T.M[k]; } if (i && P.close) return;
     if (!T.at || dirty || T.at.distanceTo(V[i].near) > s.near * .16) { T.at = V[i].near; this.drawShadow(0, V[i].near, s.near, own ? 1 : 0); } if (i || P.close) this.shadowDirty = false; this.poseCasters(); this.drawShadow(2, V[i].act, s.act, own ? 1 : 0);
   }
+  // many copies of one shape (Scatter): only those that this camera, or its reflection, can see are asked for. No camera: all of them
+  pack(c, o) { if (!this.packs.length) return; const V = c ? [aimed(c)] : null; if (V && o) { const m = this.over ||= {}; m.PL = V[0].PL; m.over = 2 * (o.y || 0); V.push(m); } for (const p of this.packs) p.show(V); }
+  packAll() { this.pack(null); for (const q of this.castStatic.children) q.fill?.(null); }
   // ---- a picture of the surroundings for shiny things
-  captureEnv(at, o = {}) {
-    const n = o.size || 128, rt = this.own(new THREE.WebGLCubeRenderTarget(n, { type: HF, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })), cc = new THREE.CubeCamera(.1, this.camera.far, rt); cc.position.set(...at); const fx = this.fx.visible, U = this.U, rf = U.uRefl.value; this.fx.visible = false; U.uEnvOn.value = 0; U.uRefl.value = null; const hide = []; if (o.skyOnly) this.root?.traverse(q => { if (q.isMesh && q.visible) { q.visible = false; hide.push(q); } });
-    const r = this.renderer; r.setClearColor(o.clear ?? 0, 1); r.autoClear = true; cc.update(r, this.scene); r.autoClear = false; U.uEnv.value = rt.texture; U.uEnvOn.value = 1; U.uRefl.value = rf; this.fx.visible = fx; for (const q of hide) q.visible = true; if (o.box) { U.uBoxA.value.set(...o.box[1], 1); U.uBoxB.value.set(...o.box[0], 1); U.uBoxC.value.set(...at); } this.env = rt; return rt.texture;
+  captureEnv(at, o = {}) { let t; const g = this.envSteps(at, o); while (!(t = g.next()).done); return t.value; }
+  *envSteps(at, o = {}) {
+    const n = o.size || 128, rt = this.own(new THREE.WebGLCubeRenderTarget(n, { type: HF, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter })), cc = new THREE.CubeCamera(.1, this.camera.far, rt), U = this.U, r = this.renderer; cc.position.set(...at); if (cc.coordinateSystem !== r.coordinateSystem) { cc.coordinateSystem = r.coordinateSystem; cc.updateCoordinateSystem(); } cc.updateMatrixWorld(true);
+    for (let i = 0; i < 6; i++) { const fx = this.fx.visible, rf = U.uRefl.value, on = U.uEnvOn.value, hide = []; this.fx.visible = false; U.uEnvOn.value = 0; U.uRefl.value = null; if (o.skyOnly) this.root?.traverse(q => { if (q.isMesh && q.visible) { q.visible = false; hide.push(q); } }); rt.texture.generateMipmaps = i === 5; this.pack(cc.children[i]); r.setRenderTarget(rt, i); r.setClearColor(o.clear ?? 0, 1); r.clear(); r.render(this.scene, cc.children[i]); r.setRenderTarget(null); this.fx.visible = fx; U.uEnvOn.value = on; U.uRefl.value = rf; for (const q of hide) q.visible = true; if (i < 5) yield; }
+    U.uEnv.value = rt.texture; U.uEnvOn.value = 1; if (o.box) { U.uBoxA.value.set(...o.box[1], 1); U.uBoxB.value.set(...o.box[0], 1); U.uBoxC.value.set(...at); } this.env = rt; return rt.texture;
   }
   // the same again while people play, one of its six sides a frame. The old picture stays in use until the new one is whole
   *envSides(at, o = {}) {
     const n = o.size || 128, rt = this.own(new THREE.WebGLCubeRenderTarget(n, { type: HF, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter })), cc = new THREE.CubeCamera(.1, this.camera.far, rt), U = this.U, r = this.renderer; cc.position.set(...at); if (cc.coordinateSystem !== r.coordinateSystem) { cc.coordinateSystem = r.coordinateSystem; cc.updateCoordinateSystem(); } cc.updateMatrixWorld(true);
-    for (let i = 0; i < 6; i++) { const fx = this.fx.visible, rf = U.uRefl.value, on = U.uEnvOn.value; this.fx.visible = false; U.uEnvOn.value = 0; U.uRefl.value = null; rt.texture.generateMipmaps = i === 5; r.setRenderTarget(rt, i); r.setClearColor(o.clear ?? 0, 1); r.clear(); r.render(this.scene, cc.children[i]); r.setRenderTarget(null); this.fx.visible = fx; U.uEnvOn.value = on; U.uRefl.value = rf; if (i < 5) yield i; }
+    for (let i = 0; i < 6; i++) { const fx = this.fx.visible, rf = U.uRefl.value, on = U.uEnvOn.value; this.fx.visible = false; U.uEnvOn.value = 0; U.uRefl.value = null; rt.texture.generateMipmaps = i === 5; this.pack(cc.children[i]); r.setRenderTarget(rt, i); r.setClearColor(o.clear ?? 0, 1); r.clear(); r.render(this.scene, cc.children[i]); r.setRenderTarget(null); this.fx.visible = fx; U.uEnvOn.value = on; U.uRefl.value = rf; if (i < 5) yield i; }
     const old = this.env; U.uEnv.value = rt.texture; this.env = rt; if (old && old !== rt && this.owned.delete(old)) old.dispose();
   }
   // ---- post
@@ -126,7 +170,7 @@ export class Renderer {
     this.mAOB = mk(`precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec2 c=texture(uT,vUv).rg; float s=0.,w=0.; for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 q=texture(uT,vUv+(vec2(x,y)-.5)*uPx).rg; float k=exp(-abs(q.g-c.g)*(8./(.4+c.g*.08)))+1e-4; s+=q.r*k; w+=k; } o=vec4(s/w,c.g,0.,1.); }`, { uT: n(null), uPx: v2() });
     this.mDown = mk(`precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uFirst,uKnee; vec3 s(vec2 d){ vec3 c=texture(uT,vUv+d*uPx).rgb; if(uFirst>.5){ c=min(c,vec3(14.)); float m=max(c.r,max(c.g,c.b)); c/=1.+m*.12; c*=smoothstep(uKnee*.4,uKnee*1.6+1e-4,m); } return c; } void main(){ vec3 c=s(vec2(0.))*4.; c+=s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)); c+=(s(vec2(-2.,0.))+s(vec2(2.,0.))+s(vec2(0.,-2.))+s(vec2(0.,2.)))*.5; o=vec4(c/10.,1.); }`, { uT: n(null), uPx: v2(), uFirst: n(0), uKnee: n(0) });
     this.mUp = mk(`precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uT,uB; uniform vec2 uPx; uniform float uMix; void main(){ vec3 c=texture(uT,vUv).rgb*4.; c+=(texture(uT,vUv+uPx*vec2(1.,0.)).rgb+texture(uT,vUv-uPx*vec2(1.,0.)).rgb+texture(uT,vUv+uPx*vec2(0.,1.)).rgb+texture(uT,vUv-uPx*vec2(0.,1.)).rgb)*2.; c+=texture(uT,vUv+uPx).rgb+texture(uT,vUv-uPx).rgb+texture(uT,vUv+uPx*vec2(1.,-1.)).rgb+texture(uT,vUv+uPx*vec2(-1.,1.)).rgb; o=vec4(mix(texture(uB,vUv).rgb,c/16.,uMix),1.); }`, { uT: n(null), uB: n(null), uPx: v2(), uMix: n(.62) });
-    this.mOut = mk(COMMON + `in vec2 vUv; out vec4 o; uniform sampler2D uT,uH,uB,uA; uniform vec2 uHPx; uniform float uAsp,uFade,uAO; uniform vec4 uGr,uGr2,uTintLo,uTintHi,uUnder;
+    this.mOut = mk(COMMON + `in vec2 vUv; out vec4 o; uniform sampler2D uT,uH,uB,uA; uniform vec2 uHPx; uniform float uAsp,uFade,uAO; uniform vec4 uGr,uGr2,uTintLo,uTintHi,uUnder; uniform vec2 uRes; float lu(vec3 c){ float l=dot(c,vec3(.3,.6,.1)); return sqrt(l/(1.+l)); }
       #ifdef CRISP
       uniform sampler2D uZ; uniform vec2 uZk; float zl(vec2 u){ return uZk.x/max(1e-7,uZk.y-texture(uZ,u).r); }
       #endif
@@ -134,7 +178,15 @@ export class Renderer {
       uniform sampler2D uZ,uF1,uF2; uniform vec2 uZk; uniform vec4 uFoc; float zl(vec2 u){ return uZk.x/max(1e-7,uZk.y-texture(uZ,u).r); } // uFoc: near blur gone by, far blur starts, full after so much more, how much
       #endif
       vec3 tm(vec3 x){ float m=max(x.r,max(x.g,x.b)); x=mix(x,vec3(m),smoothstep(1.2,9.,m)*.42); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-      void main(){ vec2 uv=vUv; if(uUnder.x>0.){ uv+=vec2(sin(uv.y*19.+uTime*1.3),cos(uv.x*15.+uTime*1.1))*uUnder.x; uv=clamp(uv,.002,.998); } vec2 c=uv-.5; vec2 ca=c*dot(c,c)*uGr2.w; vec4 m=texture(uT,uv); vec3 s=vec3(texture(uT,uv+ca).r,m.g,texture(uT,uv-ca).b); 
+      void main(){ vec2 uv=vUv; if(uUnder.x>0.){ uv+=vec2(sin(uv.y*19.+uTime*1.3),cos(uv.x*15.+uTime*1.1))*uUnder.x; uv=clamp(uv,.002,.998); } vec2 c=uv-.5; 
+        #ifdef SMOOTH
+        // edges: find which way one runs from the four corners round a dot, and blend along it (after FXAA)
+        vec4 m=texture(uT,uv); vec3 s=m.rgb; { vec2 p=1./uRes; float M=lu(s),a=lu(texture(uT,uv+vec2(-p.x,p.y)).rgb),b=lu(texture(uT,uv+p).rgb),e=lu(texture(uT,uv-p).rgb),d=lu(texture(uT,uv+vec2(p.x,-p.y)).rgb),lo=min(M,min(min(a,b),min(e,d))),hi=max(M,max(max(a,b),max(e,d)));
+          if(hi-lo>max(.025,hi*.09)){ vec2 g=vec2(-(a+b-e-d),a+e-b-d); g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+e+d)*.03125,.0078)),-6.,6.)*p; vec3 A=.5*(texture(uT,uv-g*.1667).rgb+texture(uT,uv+g*.1667).rgb),B=A*.5+.25*(texture(uT,uv-g*.5).rgb+texture(uT,uv+g*.5).rgb); float l=lu(B); s=l<lo||l>hi?A:B; } }
+        #else
+        vec2 ca=c*dot(c,c)*uGr2.w; vec4 m=texture(uT,uv); vec3 s=vec3(texture(uT,uv+ca).r,m.g,texture(uT,uv-ca).b);
+        #endif
+        
         #ifdef FOCUS
         { float z=zl(uv),k=clamp(max((z-uFoc.y)/uFoc.z,(uFoc.x-z)/uFoc.x*.8),0.,1.)*uFoc.w; if(k>.01){ s=mix(s,texture(uF1,uv).rgb,smoothstep(0.,.5,k)); s=mix(s,texture(uF2,uv).rgb,smoothstep(.35,1.,k)); } }
         #endif
@@ -146,7 +198,7 @@ export class Renderer {
         #else
         vec4 hz=(texture(uH,uv+uHPx*vec2(.5,1.5))+texture(uH,uv+uHPx*vec2(-1.5,.5))+texture(uH,uv+uHPx*vec2(-.5,-1.5))+texture(uH,uv+uHPx*vec2(1.5,-.5))+texture(uH,uv))*.2;
         #endif
-        s=s*hz.a+hz.rgb; vec3 b=texture(uB,uv).rgb; s=mix(s,b,uGr2.x)+b*uGr2.y; s*=uGr.x; s*=1.-dot(c*vec2(mix(1.,uAsp,.35),1.),c)*uGr2.z; vec3 g=tm(s); g=mix(g,g*g*(3.-2.*g),uGr.y); float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l),g,uGr.z); g+=uTintLo.rgb*(1.-l)*(1.-l)+uTintHi.rgb*l*l; g=pow(max(g,0.),vec3(1./2.2)); g+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr.w; o=vec4(g*uFade,1.); }`, { uTime: U.uTime, uWind: U.uWind, uT: n(null), uH: n(null), uB: n(null), uA: n(this.white), uHPx: v2(), uAsp: n(1), uFade: n(1), uAO: n(0), uGr: n(V4()), uGr2: n(V4()), uTintLo: n(V4()), uTintHi: n(V4()), uUnder: n(V4()), uZ: n(null), uZk: v2(), uF1: n(null), uF2: n(null), uFoc: n(V4()) });
+        s=s*hz.a+hz.rgb; vec3 b=texture(uB,uv).rgb; s=mix(s,b,uGr2.x)+b*uGr2.y; s*=uGr.x; s*=1.-dot(c*vec2(mix(1.,uAsp,.35),1.),c)*uGr2.z; vec3 g=tm(s); g=mix(g,g*g*(3.-2.*g),uGr.y); float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l),g,uGr.z); g+=uTintLo.rgb*(1.-l)*(1.-l)+uTintHi.rgb*l*l; g=pow(max(g,0.),vec3(1./2.2)); g+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr.w; o=vec4(g*uFade,1.); }`, { uTime: U.uTime, uWind: U.uWind, uRes: U.uRes, uT: n(null), uH: n(null), uB: n(null), uA: n(this.white), uHPx: v2(), uAsp: n(1), uFade: n(1), uAO: n(0), uGr: n(V4()), uGr2: n(V4()), uTintLo: n(V4()), uTintHi: n(V4()), uUnder: n(V4()), uZ: n(null), uZk: v2(), uF1: n(null), uF2: n(null), uFoc: n(V4()) });
   }
   // grade: exposure, contrast, saturation, grain, bloomMix, bloomAdd, knee, vignette, fringe, lo (shadow tint), hi (highlight tint), under (water wobble)
   setGrade(g) { const u = this.mOut.uniforms; u.uGr.value.set(g.exposure ?? 1.12, g.contrast ?? .38, g.saturation ?? 1.1, g.grain ?? .02); u.uGr2.value.set(g.bloomMix ?? .16, g.bloomAdd ?? .055, g.vignette ?? 1.05, g.fringe ?? .006); u.uTintLo.value.set(...(g.lo || [-.003, .004, .012]), 0); u.uTintHi.value.set(...(g.hi || [0, 0, 0]), 0); u.uUnder.value.set(g.under || 0, 0, 0, 0); this.mDown.uniforms.uKnee.value = g.knee ?? 0; }
@@ -168,10 +220,12 @@ export class Renderer {
     this.hazeDefs(this.look?.haze || {}); this.W = 0; if (this.css) this.alloc();
   }
   // ---- sizes
-  resize(w, h, dpr) { this.css = [w, h, dpr]; this.renderer.setPixelRatio(1); this.renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false); this.alloc(); }
-  setQuality(k) { this.whole = null; this.quality = { ...QUALITY[k] }; this.qualityId = k; this.W = 0; if (this.css) this.alloc(); }
+  resize(w, h, dpr) { this.css = [w, h, dpr]; const W = Math.round(w * dpr), H = Math.round(h * dpr), e = this.renderer.domElement; if (this.sized !== W + 'x' + H || e.width !== W || e.height !== H) { this.sized = W + 'x' + H; this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); } /* giving a canvas its own size again wipes it */ this.alloc(); }
+  setQuality(k, phone) { this.whole = null; this.quality = phone ? forPhone(QUALITY[k]) : { ...QUALITY[k] }; this.qualityId = k; this.edges(); this.W = 0; if (this.css) this.alloc(); }
+  // without multisampling the last pass smooths the edges
+  edges() { const on = this.samples < 2; if (!this.mOut || !!this.mOut.defines.SMOOTH === on) return; if (on) this.mOut.defines.SMOOTH = 1; else delete this.mOut.defines.SMOOTH; this.mOut.needsUpdate = true; }
   alloc() {
-    const [w0, h0, dpr] = this.css, [w, h] = this.pair ? this.pair.size(w0, h0, dpr) : [w0, h0], W = Math.max(16, Math.round(w * dpr * this.scale)), H = Math.max(16, Math.round(h * dpr * this.scale)); if (this.W === W && this.H === H) return; this.W = W; this.H = H; for (const t of this.rts || []) { t.depthTexture?.dispose(); t.dispose(); }
+    const [w0, h0, dpr] = this.css, [w, h] = this.pair ? this.pair.size(w0, h0, dpr) : [w0, h0], W = Math.max(16, Math.round(w * dpr * this.scale)), H = Math.max(16, Math.round(h * dpr * this.scale)); if (this.W === W && this.H === H) return; this.W = W; this.H = H; for (const t of this.rts || []) { t.depthTexture?.dispose(); t.dispose(); } for (const k of ['uT', 'uH', 'uB', 'uA', 'uZ', 'uF1', 'uF2']) if (this.mOut.uniforms[k]) this.mOut.uniforms[k].value = null; /* or the old ones would be made again */
     const o = { type: HF, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, D = v => Math.max(8, v);
     this.rtMain = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: true, samples: this.samples }); const dt = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); dt.minFilter = dt.magFilter = THREE.NearestFilter; this.rtMain.depthTexture = dt;
     this.rtHaze = new THREE.WebGLRenderTarget(D(W >> 2), D(H >> 2), o); this.rtAO = [0, 1].map(() => new THREE.WebGLRenderTarget(D(W >> 1), D(H >> 1), { ...o, minFilter: THREE.LinearFilter })); this.bl = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < 6 && a > 6 && b > 6; i++) { this.bl.push([new THREE.WebGLRenderTarget(a, b, o), new THREE.WebGLRenderTarget(a, b, o)]); a >>= 1; b >>= 1; }
@@ -180,7 +234,7 @@ export class Renderer {
   // a flat mirror at height y: wet streets and lakes. hide: things left out of the image; when(): is it in view
   mirror(o) { this.mirrorO = o; this.mirrorOn = !!o; this.W = 0; if (this.css) this.alloc(); }
   drawMirror() {
-    const o = this.mirrorO, r = this.renderer, c = this.camera, m = this.mirrorCam, y = o.y || 0; m.layers.mask = c.layers.mask; m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = o.far || c.far; m.updateProjectionMatrix(); const d = new THREE.Vector3(); c.getWorldDirection(d); m.position.set(c.position.x, 2 * y - c.position.y, c.position.z); m.up.set(0, 1, 0); m.lookAt(m.position.x + d.x, m.position.y - d.y, m.position.z + d.z); m.updateMatrixWorld();
+    const o = this.mirrorO, r = this.renderer, c = this.camera, m = this.mirrorCam, y = o.y || 0; m.layers.mask = c.layers.mask; m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = o.far || c.far; m.updateProjectionMatrix(); const d = c.getWorldDirection(VM); m.position.set(c.position.x, 2 * y - c.position.y, c.position.z); m.up.set(0, 1, 0); m.lookAt(m.position.x + d.x, m.position.y - d.y, m.position.z + d.z); m.updateMatrixWorld();
     if (o.clip !== false) { // slide the near plane onto the water so nothing below it shows
       const n = new THREE.Vector4(0, 1, 0, -(y - (o.sink ?? .02))), v = m.matrixWorldInverse.clone().invert().transpose(); n.applyMatrix4(v); const P = m.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(n.x) + P[8]) / P[0], (Math.sign(n.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); n.multiplyScalar(2 / n.dot(q)); P[2] = n.x; P[6] = n.y; P[10] = n.z + 1 - 0; P[14] = n.w; }
     const fx = this.fx.visible, hid = []; this.fx.visible = false; for (const q of this.noMirror ||= []) if (q.visible) { q.visible = false; hid.push(q); } for (const q of o.hide || []) if (q.visible) { q.visible = false; hid.push(q); }
@@ -194,9 +248,9 @@ export class Renderer {
   }
   // everything that belongs to one pair of eyes, from their shadows to the finished picture
   view(dt) {
-    const r = this.renderer, c = this.camera, U = this.U; c.updateMatrixWorld(); this.world?.before?.(dt, this); this.updateShadows();
+    const r = this.renderer, c = this.camera, U = this.U; c.updateMatrixWorld(); this.world?.before?.(dt, this); this.pack(c, this.mirrorO); this.scene.updateMatrixWorld(); this.scene.matrixWorldAutoUpdate = this.castActors.matrixWorldAutoUpdate = false; this.updateShadows();
     const o = this.mirrorO; if (o && !(this.lite && this.odd && !this.pair) && (!o.when || o.when(c))) this.drawMirror();
-    r.setRenderTarget(this.rtMain); r.setClearColor(this.look.clear ?? 0, 1); r.clear(); r.render(this.scene, c); this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
+    r.setRenderTarget(this.rtMain); r.setClearColor(this.look.clear ?? 0, 1); r.clear(); r.render(this.scene, c); this.calls = r.info.render.calls; this.tris = r.info.render.triangles; this.scene.matrixWorldAutoUpdate = true;
     const ip = c.projectionMatrixInverse, ao = this.quality.ao && (this.look.ao ?? .8); if (ao) { const a = this.mAO.uniforms; a.uDepth.value = this.rtMain.depthTexture; a.uIP.value.copy(ip); a.uPx.value.set(1 / this.rtAO[0].width, 1 / this.rtAO[0].height); a.uF.value = c.projectionMatrix.elements[0] * .5; this.pass(this.mAO, this.rtAO[0]); const b = this.mAOB.uniforms; b.uT.value = this.rtAO[0].texture; b.uPx.value.copy(a.uPx.value); this.pass(this.mAOB, this.rtAO[1]); }
     const h = this.mHaze.uniforms; h.uDepth.value = this.rtMain.depthTexture; h.uIPV.value.multiplyMatrices(c.matrixWorld, ip); h.uCam.value.copy(c.position); this.pass(this.mHaze, this.rtHaze);
     const B = this.bl; let src = this.rtMain.texture, sw = this.W, sh = this.H; B.forEach(([a], i) => { const u = this.mDown.uniforms; u.uT.value = src; u.uPx.value.set(1 / sw, 1 / sh); u.uFirst.value = i ? 0 : 1; this.pass(this.mDown, a); src = a.texture; sw = a.width; sh = a.height; });

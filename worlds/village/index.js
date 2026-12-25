@@ -1,4 +1,5 @@
 // Snow village: a mountain village deep in snow under the northern lights, with a pond to skate on and a hill to sled down.
+import { moreStep, moreSpots } from './more.js';
 import { THREE, wrap } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { tints } from '../../engine/gfx/foliage.js';
@@ -6,12 +7,12 @@ import { motes } from '../../engine/gfx/weather.js';
 import { Sled } from '../../engine/play/move.js';
 import { Quest } from '../../engine/play/life.js';
 import { Trial, gatesAt, phantom } from '../../engine/play/trial.js';
-import { drift } from '../../engine/audio/sound.js';
+import { mood } from '../../engine/audio/score.js';
 import { build } from './build.js';
 import { folk, moveFolk, throwBall } from './folk.js';
 import { star, sledShape } from './houses.js';
 import { Trail } from './trail.js';
-import { CAROL } from './song.js';
+import { QUIET, ROUND } from './song.js';
 import { moveHill, tracks } from './hill.js';
 import { snowballs, moveSnow, moveHand, wind, forgetSnow, fightRow, bellRow, endFight } from './snow.js';
 import { snowmen, moveMan, dropMan, manRow, forgetMan } from './man.js';
@@ -41,21 +42,20 @@ export const world = {
   },
   weather(W, v, dt, S) { const c = S.cur; W.up0.fromArray(c.up); W.side0.fromArray(c.side); W.back0.fromArray(c.back); W.aur0 = c.aurora; W.glow0 = v.glow; W.flakes ||= motes(W.R, { count: 2600, size: .040, box: 17, fall: 1.05, wind: .35, sway: .55, color: [.95, .98, 1], alpha: .95, sunK: 2.2, lamps: 1.1, near: .5, min: .0019 }); W.flakes.full ||= W.flakes.geometry.instanceCount; W.flakes.geometry.instanceCount = Math.round(W.flakes.full * v.fall); W.flakes.visible = v.fall > .01; const L = W.light; if (Math.abs(v.lamps - L.dim) > .03 || S.k >= 1 && v.lamps !== L.dim) { L.dim = v.lamps; L(W.fin); } },
   *build(W) {
-    yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); snowballs(W); snowmen(W); return {};
+    yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); moreSpots(W, () => W.mover === W.feet); snowballs(W); snowmen(W); return {};
   },
   ready(W) { const U = W.R.U; W.sled = sled(W, W.sledBody, 20.6, -1.0, 2.6); W.tow = new Tow(W); slips(W); W.up0 = U.uSkyUp.value.clone(); W.side0 = U.uSkySide.value.clone(); W.back0 = U.uSkyBack.value.clone(); W.cam.pitch = .02; W.trials = [hill(W)]; },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The great fir is dark.</b> A gust took its five lanterns. One fell by the bridge just ahead; others flew as far as the hilltop.', 10); },
   forget() { store(LIT, null); store(BEST, null); forgetSnow(); forgetMan(); },
   spot: W => W.lit ? null : { x: TREE[0], z: TREE[1] + 5.6, up: 2.2 },
   menu: W => { const L = []; if (W.mover !== W.tow) L.push({ name: 'Go to the top of the sled run', go: () => { W.app.pause?.(false); atTop(W); }, help: 'Puts you on your sled at the start of the run.' }); return L; },
-  update(W, dt) { frame(W, dt); },
+  update(W, dt) { frame(W, dt); moreStep(W, dt); if (W.lit && W.singing) sung(W); },
   use(W) { if (W.mover === W.sled || W.mover === W.tow) getOff(W); else if (W.mover === W.feet) wind(W); }, things: W => [fightRow(W), manRow(W), bellRow(W)],
   step(W, a) { if (a.kind === 'snow' && a.y < height(a.x, a.z) + .1) { const d = path(a.x, a.z, 1); W.trail.foot(a.x, a.z, a.ry, a.foot ? 1 : -1, d < 0 ? .5 : 1); if (d > .2 && a.k > .6) W.spray.burst(a.x, a.y + .05, a.z, 3, .25); } },
   on(W, what, a) { if (W.mover !== W.sled) return; const s = W.sled; if (what === 'land') { if (a > 2) W.spray.burst(s.x, s.y + .1, s.z, min(40, 8 + a * 5 | 0), .5 + a * .07); if (W.airAt) { const t = W.t - W.airAt; W.airAt = 0; if (t > .55) W.ui.say(`<b>${t.toFixed(1)} s in the air.</b>`, 2.6); } } else if (what === 'air' || what === 'jump') W.airAt = W.t; },
-  sounds(W) { const S = W.sound; S.loop('wind', 'wind', { k: .45 }); S.loop('fire', 'fire', { x: FIRE[0], z: FIRE[1], k: .9, near: 2.4 }); S.loop('talk', 'crowd', { x: 0, z: 3, k: .28, near: 9 }); S.loop('runners', 'slide', { k: .9 }); S.rate('runners', 0); if (W.lit) S.song(CAROL(W.choirAt), { k: 1 }); else S.song(QUIET, { k: .6 }); },
+  sounds(W) { const S = W.sound; S.scene({ room: 'snow', key: 5, packs: ['snow'], music: 1.5 }); S.loop('wind', 'wind', { k: .45 }); S.loop('fire', 'fire', { x: FIRE[0], z: FIRE[1], k: .9, near: 2.4 }); S.loop('talk', 'crowd', { x: 0, z: 3, k: .28, near: 9 }); S.loop('runners', 'slide', { k: .9 }); S.rate('runners', 0); W.tuneIs = W.lit ? '' : 'quiet'; if (!W.lit) S.song(QUIET(mood(W, 12))); },
   close(W) { W.sound.drop('runners'); }
 };
-const QUIET = drift({ bpm: 58, root: 65, scale: [0, 2, 4, 7, 9], chords: [[0, 2, 4], [3, 5, 7], [1, 3, 5], [2, 4, 6]], hold: 2, low: 'pad', mid: 'glass', top: 'bell', k: .8, busy: .45 });
 
 // ---- the five lost lanterns: in the world until you find them, then on the tree
 function lamps(W) {
@@ -111,8 +111,10 @@ function spots(W) {
   // the dog
   S.add({ get x() { return W.husky.x; }, get z() { return W.husky.z; }, r: 1.3, label: 'Say hello to the dog', when: free, use: () => { W.husky.pet = 5; W.sound.play('bark', { x: W.husky.x, z: W.husky.z }); W.ui.say('<b>A very soft ear.</b> The tail does not stop for some time.', 4); } });
 }
+// once the fir is lit: the singers by the square, and out on the hill the quiet tune again, for the sled
+function sung(W) { const m = W.me, far = hypot(m.x - W.choirAt.x, m.z - W.choirAt.z), t = far < (W.tuneIs === 'round' ? 48 : 38) ? 'round' : 'quiet'; if (t !== W.tuneIs) { W.tuneIs = t; if (t === 'round') W.sound.song(ROUND(W.choirAt), { k: .55 }); else W.sound.song(QUIET(mood(W, 12))); } }
 function finale(W) {
-  W.lit = true; store(LIT, '1'); W.party = 11; W.flare = 1.6; W.quest.o.after = 'The great fir is lit'; W.goal(); W.sound.play('done'); W.sound.play('light'); W.input.rumble(.5, .8, 350); W.lamps.t.fill(0); W.fir.at.forEach((p, i) => W.after(.25 + i * .22, () => { W.sparks.burst(p[0], p[1], p[2], 18, .8, COL[i].map(v => v * .5)); W.sound.play('chime', { f: [523, 587, 659, 784, 880][i], k: .7 }); })); W.ui.say('<b>The great fir is lit.</b> Look up. Even the sky has noticed.', 8); W.sound.song(null); W.after(2.4, () => { W.singing = true; W.sound.song(CAROL(W.choirAt), { k: 1 }); }); W.after(5, () => { for (let i = 0; i < 2; i++) W.after(i * 1.7, () => W.sound.play('chime', { f: 174, x: TOWER[0], z: TOWER[1], k: 1.4 })); });
+  W.lit = true; store(LIT, '1'); W.party = 11; W.flare = 1.6; W.quest.o.after = 'The great fir is lit'; W.goal(); W.sound.play('done'); W.sound.play('light'); W.input.rumble(.5, .8, 350); W.lamps.t.fill(0); W.fir.at.forEach((p, i) => W.after(.25 + i * .22, () => { W.sparks.burst(p[0], p[1], p[2], 18, .8, COL[i].map(v => v * .5)); W.sound.play('chime', { f: [523, 587, 659, 784, 880][i], k: .7 }); })); W.ui.say('<b>The great fir is lit.</b> Look up. Even the sky has noticed.', 8); W.sound.song(null); W.after(2.4, () => { W.singing = true; W.tuneIs = ''; }); W.after(5, () => { for (let i = 0; i < 2; i++) W.after(i * 1.7, () => W.sound.play('chime', { f: 174, x: TOWER[0], z: TOWER[1], k: 1.4 })); });
 }
 
 // ---- every frame

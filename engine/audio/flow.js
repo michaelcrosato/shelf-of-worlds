@@ -1,7 +1,8 @@
 // Sounds of running over roofs: a hand on brick, a slide, a roll, a hook on a wire, a weather vane, a tower clock. Importing this adds them to sound.js.
-import { LOOPS, PLAYS } from './motor.js';
-const { random, max, min } = Math, rnd = (a, b) => a + (b - a) * random();
-Object.assign(PLAYS, {
+import { teach } from './motor.js';
+import { chance as random } from './forge.js';
+const rnd = (a, b) => a + (b - a) * random();
+teach('roofs', {
   // a palm on top of a wall and cloth going past
   vault: (S, C) => { const c = C(.42, 4); S.hiss(c, 0, .035, .8, { f: 900, q: .9, a: .001 }); S.tone(c, 150, 0, .07, .5, { to: 80 }); S.hiss(c, .02, .22, .32, { f: 700, to: 2100, q: .7, a: .06 }); },
   scrape: (S, C) => { const c = C(.30, 4); S.hiss(c, 0, .55, .9, { f: 2600, to: 900, q: .7, a: .02 }); S.hiss(c, 0, .45, .5, { f: 420, to: 240, q: .6, src: 'pink', a: .03 }); },
@@ -14,21 +15,6 @@ Object.assign(PLAYS, {
   // the tower: one great stroke
   stroke: (S, C) => { const c = C(.55, 160); for (const [m, k, l] of [[1, .7, 5.5], [2.01, .42, 4.0], [2.4, .30, 3.2], [3.01, .22, 2.4], [4.52, .13, 1.4], [6.8, .06, .7]]) S.tone(c, 98 * m, 0, l, k, { a: .004 }); S.hiss(c, 0, .05, .5, { f: 900, q: .8, a: .001 }); },
   tip: (S, C, o) => { const c = C(.20, 5), n = o.n || 3; for (let i = 0; i < n; i++) { S.tone(c, 1760 * 2 ** ([0, 4, 7, 12, 16][i] / 12), i * .07, .5, .5 - i * .05, { a: .002 }); S.tone(c, 5200 + i * 300, i * .07, .06, .18, { a: .001 }); } }, chainup: (S, C, o) => {
-    const c = C(.13), f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][min(10, o.n || 0)] / 12); S.tone(c, f, 0, .22, .7, { type: 'triangle' }); S.tone(c, f * 2, .02, .16, .25); }, meow: (S, C) => { const c = C(.22, 4), f = rnd(560, 700);
+    const c = C(.13), f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, o.n || 0)] / 12); S.tone(c, f, 0, .22, .7, { type: 'triangle' }); S.tone(c, f * 2, .02, .16, .25); }, meow: (S, C) => { const c = C(.22, 4), f = rnd(560, 700);
     S.tone(c, f, 0, .5, .7, { to: f * .72, slide: .45, type: 'sawtooth', lp: 1700, lpTo: 900, a: .08, vib: [6, .02] }); }, purr: (S, C) => { const c = C(.20, 2.5); for (let i = 0; i < 22; i++) S.hiss(c, i * .055, .035, .8, { f: 150, q: 1.2, src: 'brown' }); }
 });
-Object.assign(LOOPS, {
-  // a hook running down a steel wire. tune: 0..1 how fast
-  wire(c, out, nodes, src, osc) { const a = src('white', 1900, 'bandpass', 5, .55, [31, .5]), b = osc('sawtooth', 210, .06, 1500), d = src('pink', 700, 'bandpass', .8, .35);
-    nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(1100 + v * 2300, t, .06); a.n.playbackRate.setTargetAtTime(.7 + v * .8, t, .06); b.n.frequency.setTargetAtTime(130 + v * 260, t, .06); d.fl.frequency.setTargetAtTime(500 + v * 900, t, .08); }; },
-  // air past the ears
-  rush(c, out, nodes, src) { const a = src('pink', 900, 'bandpass', .6, .5, [.31, .3]), b = src('white', 3200, 'bandpass', .5, .04, [.7, .5]); nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(420 + v * 1100, t, .15); b.fl.frequency.setTargetAtTime(2200 + v * 2400, t, .15); }; },
-  // a train on an iron viaduct
-  viaduct(c, out, nodes, src, osc) { const a = src('brown', 210, 'lowpass', .5, 1.0, [3.4, .5]), b = src('pink', 900, 'bandpass', 1.3, .16, [6.8, .9]), d = osc('sawtooth', 64, .05, 320);
-    nodes.tune = v => { const t = c.currentTime; a.fl.frequency.setTargetAtTime(110 + v * 190, t, .2); b.fl.frequency.setTargetAtTime(500 + v * 700, t, .2); d.n.frequency.setTargetAtTime(38 + v * 46, t, .2); }; },
-  // machines on roofs
-  fan(c, out, nodes, src, osc) { src('pink', 340, 'bandpass', .9, .35, [8.2, .15]); osc('triangle', 98, .10, 400); },
-  // a projector: teeth pulling film
-  reel(c, out, nodes, src, osc) { src('white', 2700, 'bandpass', 3, .30, [18, 1]); osc('square', 48, .03, 420); }
-});
-void max; void min;

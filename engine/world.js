@@ -1,6 +1,8 @@
 // A world while it is open: its picture, its people, its solid things, and you.
 // A world file (worlds/<name>/index.js) gives a "def"; docs/NEW-WORLD.md goes through what can be in one.
+import './fast.js';
 import * as THREE from 'three';
+import { Still, sort, rest } from './gfx/still.js';
 import { Geo, useSurfaces, chunk } from './gfx/geo.js';
 import { surfaceTextures, leafSheet } from './gfx/textures.js';
 import { makeSky } from './gfx/sky.js';
@@ -12,6 +14,8 @@ import { Follow, wrap } from './play/camera.js';
 import { Walk } from './play/move.js';
 import { Spots } from './play/life.js';
 const { sin, cos, abs, hypot, min } = Math;
+// surface options as a word, so that the same ones share a material. Pictures go by their number: JSON would write out every dot of them
+const keyOf = v => v === null || typeof v !== 'object' ? String(v) : v.isTexture || v.isMaterial ? '#' + v.id : v.value?.isTexture ? 'v' : Array.isArray(v) ? '[' + v.map(keyOf).join() + ']' : '{' + Object.keys(v).filter(k => v[k] !== undefined).map(k => k + ':' + keyOf(v[k])).join() + '}';
 
 // Two players: everything in MINE (and what the world adds in def.mine) belongs to whoever is playing. W.as(player, f) hands those over for as long as f runs, so that
 // W.me, W.input, W.cam, W.mover, W.ui and the rest always mean the one it is about, and code written for one player works for either. W.two is player two, or null;
@@ -21,17 +25,22 @@ export class World {
   constructor(app, def) { this.who = this.first = { n: 0, kept: {}, spot: null }; this.two = null; this.mine = [...MINE, ...(def.mine || [])]; this.app = app; this.def = def; this.id = def.id; this.R = app.R; this.input = app.input; this.ui = app.ui; this.sound = app.sound; this.t = 0; this.tasks = []; this.live = true; this.ping = 0; this.mats = new Map(); }
   // build everything, a slice at a time. Yields [how far, words]
   *open() {
-    const { R, def } = this, look = def.look(R); this.look = look; R.begin(look); R.mirror(null); const root = this.root = R.root = new THREE.Group(); R.scene.add(root); yield [.03, 'Mixing the colours'];
-    useSurfaces(def.surfaces); this.tex = surfaceTextures(R, R.quality.tex); yield [.10]; if (def.leaves) this.sheet = leafSheet(R, def.leaves, R.quality.tex > 256 ? 1024 : 512); yield [.14]; if (look.sky) for (const _ of makeSky(R, look.sky)) { void _; yield [.16, 'Painting the sky']; }
-    this.map = def.map || null; this.space = new Space({ height: this.map?.height, bounds: def.bounds, kind: def.ground }); this.spots = new Spots(this); this.crowd = new Crowd(R, this.tex, (def.people || 8) + (def.two ? 1 : 0), def.crowd || {}); const g = def.build(this); let r, f = .18; while (!(r = g.next()).done) { f += (.86 - f) * .10; yield [f, r.value]; } this.state = r.value || {};
+    const { R, def } = this, look = def.look(R); this.look = look; R.begin(look); R.later = []; R.soon = []; R.mirror(null); const root = this.root = R.root = new THREE.Group(); root.matrixAutoUpdate = false; R.scene.add(root); yield [.03, 'Mixing the colours'];
+    useSurfaces(def.surfaces); this.tex = surfaceTextures(R, R.quality.tex); yield [.10]; if (def.leaves) this.sheet = leafSheet(R, def.leaves, R.quality.tex > 256 ? 1024 : 512); yield [.14]; if (look.sky) { const g = makeSky(R, look.sky); if (!g.next().done) R.soon.push(g); yield [.16, 'Painting the sky']; }
+    this.map = def.map || null; this.space = new Space({ height: this.map?.height, bounds: def.bounds, kind: def.ground }); this.spots = new Spots(this); this.crowd = new Crowd(R, this.tex, (def.people || 8) + (def.two ? 1 : 0), def.crowd || {}); const g = def.build(this); let r, f = .18; while (!(r = g.next()).done) { f += (.86 - f) * .10; yield [f, r.value]; yield* this.owed(f); } this.state = r.value || {}; yield* this.owed(f);
     this.hero ||= {}; const at = def.start; if (!this.me) this.me = this.crowd.person({ hero: 1, ...HERO, ...def.hero, at: { x: at[0], z: at[1], ry: at[2] || 0, y: at[3] ?? this.space.floor(at[0], at[1]) } }); this.me.self = true; this.feet ||= new Walk(this.me, this, def.walk); this.cam = new Follow(R.camera, this.space, {}); this.board(def.first?.(this) || this.feet, true); this.cam.snap(this.me, at[4]);
-    yield [.88, 'Letting the light in']; const W = { root, map: this.map }; if (this.map) R.setMap(W); R.makeShadows(W); this.crowd.update(.016, R.camera); R.collectMirror(); const env = def.env || [at[0], 3, at[1]]; R.captureEnv(env, look.env); yield [.92]; if (this.map && look.sky) { for (const _ of bakeSkyVis(R, W)) { void _; yield [.95]; } R.captureEnv(env, look.env); } def.ready?.(this); if (def.skies) this.skies = new Skies(this, def.skies); yield [.98, 'Opening the gate'];
+    yield [.86, 'Letting the light in']; yield* this.settle(.88); const W = { root, map: this.map }; if (this.map) R.setMap(W); R.makeShadows(W); this.crowd.update(.016, R.camera); R.collectMirror(); const env = def.env || [at[0], 3, at[1]]; yield [.92]; if (this.map && look.sky) for (const w of bakeSkyVis(R, W)) yield [.94, , w]; for (const _ of R.envSteps(env, look.env)) { void _; yield [.95]; } def.ready?.(this); yield* this.owed(.96); yield* this.settle(.97); R.later = R.soon = null; rest(); if (def.skies) this.skies = new Skies(this, def.skies); yield [.98, 'Opening the gate'];
     this.sound.clear(); def.sounds?.(this); this.goal();
   }
+  // what was put off while the world was being built: pictures worked out here (paintMap), done now, and pictures drawn on the card (surfaces, clouds), a piece each time round while the
+  // shaders go on compiling behind it all. A third value in what is yielded means there is nothing to do but wait a moment
+  *owed(f) { const R = this.R; R.warm(); this.turnOver(); while (R.later.length) for (const _ of R.later.shift()) { void _; yield [f]; } }
+  turnOver() { const R = this.R; let wait = true; R.soon = R.soon.filter(g => { const r = g.next(); if (r.value !== 'wait') wait = false; return !r.done; }); return wait; }
+  *settle(f) { const R = this.R; R.warmAll(); while (R.soon.length) yield [f, , this.turnOver()]; for (const w of R.ready()) yield [f, , w]; R.proof(); }
   // ---- building helpers
-  mat(o = {}) { const k = JSON.stringify(o, (n, v) => v?.isTexture || v?.isMaterial ? v.uuid || v.id : v?.value?.isTexture ? 'v' : v); let m = this.mats.get(k); if (!m) this.mats.set(k, m = this.R.surface(this.tex, o)); return m; }
+  mat(o = {}) { const k = keyOf(o); let m = this.mats.get(k); if (!m) this.mats.set(k, m = this.R.surface(this.tex, o)); return m; }
   // put a Geo in the world. o: surface options, plus cast, dens, ground, actor, cells: [w, d] to split a big one so that parts out of sight cost nothing
-  add(g, o = {}) { const { cast = true, dens, ground, actor, cells, mirror, parent, auto, ...s } = o, m = s.material || this.mat(s), geo = g instanceof Geo ? g.geometry() : g, L = cells ? chunk(geo, cells) : [geo], out = L.map(q => this.R.add(new THREE.Mesh(q, m), { cast, dens, ground, actor, mirror, parent, auto })); return cells ? out : out[0]; }
+  add(g, o = {}) { const { cast = true, dens, ground, actor, cells, mirror, parent, auto, ...s } = o, m = s.material || this.mat(s), geo = g instanceof Geo ? g.geometry() : g, still = !auto && !m.transparent && geo.index && (actor ? geo.index.count > 4500 && !s.wag && !s.skin && !s.crowd : cells || geo.index.count > 1200); if (still) sort(this.R, geo, { cells, fine: s.cut ? null : this.R.quality.fine }); const out = this.R.add(still ? new Still(geo, m) : new THREE.Mesh(geo, m), { cast, dens, ground, actor, mirror, parent, auto }); return cells ? [out] : out; }
   group(parent) { const g = new THREE.Group(); (parent || this.root).add(g); return g; }
   // ---- getting about
   board(mover, quiet) { const old = this.mover; old?.leave?.(); this.mover = mover; mover.enter?.(); if (this.trial?.on && !this.trial.moving && !this.trial.o.foot && mover === this.feet) this.trial.stop(); this.cam.set({ ...mover.camera, ...(this.def.camera?.[mover.scheme] || {}) }); if (this.input.name !== mover.scheme) this.input.scheme(mover.scheme); if (!quiet) this.sound.play('whoosh', { k: .5 }); this.onBoard?.(mover, old); }

@@ -1,10 +1,20 @@
-// A small waltz for a music box that is not quite in tune, written for this room. It plays the tune, then the tune an octave up, then lets the
-// left hand go on alone for a while and rests, so that the rain can be heard. For the show the whole band joins in.
-const A = [[[0, 74, 1], [1, 71, 1], [2, 67, 1]], [[0, 69, 2], [2, 71, 1]], [[0, 72, 1], [1, 76, 1], [2, 74, 1]], [[0, 71, 3]], [[0, 74, 1], [1, 76, 1], [2, 78, 1]], [[0, 79, 2], [2, 74, 1]], [[0, 72, 1], [1, 71, 1], [2, 69, 1]], [[0, 67, 3]]];
-const B = [[[0, 76, 1.5], [1.5, 78, .5], [2, 79, 1]], [[0, 78, 1], [1, 76, 1], [2, 74, 1]], [[0, 72, 1], [1, 74, 1], [2, 76, 1]], [[0, 74, 3]], [[0, 71, 1], [1, 74, 1], [2, 79, 1]], [[0, 78, 1.5], [1.5, 76, .5], [2, 72, 1]], [[0, 69, 1], [1, 74, 1], [2, 78, 1]], [[0, 79, 3]]];
-const G = [43, 59, 62], D = [50, 60, 66], C = [48, 60, 64], E = [52, 59, 67], AM = [45, 60, 64], HA = [G, D, C, G, G, E, D, G], HB = [C, G, AM, D, G, C, D, G], TUNE = [...A, ...A, ...B, ...A], CHORD = [...HA, ...HA, ...HB, ...HA], { random, sin } = Math;
-const wob = (n, bar, up = 0) => n.map(([b, m, l]) => [Math.max(0, b + .035 * sin(bar * 1.7 + b) + random() * .02), Array.isArray(m) ? m.map(v => v + up) : m + up, l]);
-export const WALTZ = { bpm: 116, beats: 3, make(bar) { const k = bar % 84, i = k % 32, pass = Math.floor(k / 32), h = CHORD[i], P = []; if (k >= 80) return P; P.push({ voice: 'musicbox', k: .17, notes: wob([[0, h[0] + 12, 2], [1, [h[1] + 12, h[2] + 12], 1], [2, [h[1] + 12, h[2] + 12], 1]], bar) });
-  if (pass < 2) P.push({ voice: 'musicbox', k: .34, notes: wob(TUNE[i], bar, pass ? 12 : 0) }); else if (i % 4 === 3) P.push({ voice: 'musicbox', k: .2, notes: [[1, h[2] + 24, 1], [2, h[1] + 24, 1]] }); return P; } };
-export const SHOW = { bpm: 152, beats: 3, make(bar) { const i = bar % 32, h = CHORD[i], P = [{ voice: 'tuba', k: .20, notes: [[0, h[0], .9]] }, { voice: 'pluck', k: .16, notes: [[1, [h[1], h[2]], .8], [2, [h[1], h[2]], .8]] }, { voice: 'musicbox', k: .34, notes: wob(TUNE[i], bar, 12) }]; if (bar >= 8) P.push({ voice: 'flute', k: .22, notes: TUNE[i] });
-  if (bar >= 16) P.push({ voice: 'bell', k: .16, notes: [[0, h[2] + 24, 2]] }); if (bar % 8 === 7) P.push({ voice: 'hat', k: .3, notes: [[1, 60, .2], [1.5, 60, .2], [2, 60, .2]] }); return P; } };
+// "The key on the shelf": a small waltz for a music box that is not quite true, written for this room, with a thumb piano, and a clarinet for the middle strain. When you go about
+// quickly a shaker and plucked strings come along. For the show everybody plays, tuba and all.
+import { score, part, lean, under, broken, chords, line, hits, held, shift } from '../../engine/audio/score.js';
+import { chance } from '../../engine/audio/forge.js';
+const PARTS = {
+  A: { chords: 'G | D/F# | C/E | G | G/B | Em | Am7 D7 | G', tune: `d5q b4q g4q | a4h b4q | c5q e5q d5q | b4h. | d5q e5q f#5q | g5h d5q | c5q b4q a4q | g4h.` },
+  B: { chords: 'C | G/B | Am7 | D | G | Bm7 | Am7 D7 | G', tune: `e5q. f#5e g5q | f#5q e5q d5q | c5q d5q e5q | d5h. | b4q d5q g5q | f#5q. e5e c5q | a4q d5q f#5q | g5h.` },
+  C: { chords: 'Em | Bm | C | G | Em | Bm | Am7 | D7 | Em | Bm | C | G/B | Am7 | Bm7 | C | D7', tune: `e5h g5q | f#5h d5q | e5q. d5e c5q | b4h. | g5h b5q | a5h f#5q | e5q. f#5e g5q | f#5h. | b5h g5q | a5h f#5q | g5q. e5e c5q | d5h. | c5q e5q g5q | f#5q. d5e b4q | e5h g5q | a5h f#5q` },
+  // the left hand alone, so that the rain can be heard
+  L: { chords: 'G | D/F# | Em | C | G/B | Am7 | D7sus | D7' }
+};
+// the box is worn: some teeth are late
+const worn = L => L.map(([b, n, l, v = 1]) => [Math.max(0, b + chance() * .035), n, l, v * (.9 + .2 * chance())]);
+export const WALTZ = level => score({ bpm: 112, beats: 3, form: 'A A B A C L A B A L', mid: 64, bass: 45, n: 3, level, parts: PARTS, band({ sec, i, of, pass, c, next, mel, h }) {
+  const P = []; if (sec !== 'C') P.push(part('musicbox', .10, worn([...line(c, next, [[0, 0, 2]]).map(([b, n, l]) => [b, n + 12, l]), ...(c.length > 1 || i === of - 1 && sec !== 'L' ? chords(c, [[2, 1, .8]]) : chords(c, [[1, 1, .8], [2, 1, .8]]))]))); else P.push(part('kalimba', .16, broken(c, '0 1 2', 1, 1.6)));
+  if (sec === 'A' || sec === 'B') P.push(part('musicbox', .28, worn(shift(mel, pass % 2 ? 12 : 0)))); if (sec === 'A' && pass > 1) P.push(part('kalimba', .13, under(mel, c))); if (sec === 'C') P.push(part('clarinet', .24, lean(mel)), part('musicbox', .08, i % 2 ? worn(broken(c, 'x x 3 x 4 x', .5, 2, 12)) : [])); if (sec === 'L' && i % 4 === 3) P.push(part('musicbox', .17, worn([[1, c[0].up[2] + 12, 1], [2, c[0].up[1] + 12, 1]])));
+  if (h > .3 || sec === 'C') P.push(part('bass', .14 + .06 * h, line(c, next, [[0, 0, 1.4], ...(h > .6 ? [[2, 5, .8, .7]] : [])]))); if (h > .5) P.push(hits('shaker', .05 + .03 * h, [[0, 1], [1, .7], 1.5, [2, .8]]), part('pluck', .10, chords(c, [[1, .4], [2, .4]]), .3)); if (h > .8) P.push(hits('rim', .06, [1, 2]), part('flute', .10, sec === 'C' ? shift(under(mel, c), 12) : [])); return P; } });
+export const SHOW = score({ bpm: 150, beats: 3, form: 'A A B A C B A C A', mid: 64, bass: 43, n: 3, parts: PARTS, band({ sec, i, pass, c, next, mel, bar }) {
+  const P = [part('tuba', .24, line(c, next, [[0, i % 2 && c.length < 2 ? 5 : 0, .8]])), part('accordion', .11, chords(c, [[1, .35], [2, .35]])), hits('kick', .14, [0]), hits(sec === 'C' ? 'brush' : 'snare', .09, i % 8 === 7 ? [1, 1.5, 2, 2.5] : [1, 2])]; if (sec === 'C') P.push(part('clarinet', .26, lean(mel)), part('strings', .07, held(c))); else P.push(part('musicbox', .26, shift(mel, 12)), bar >= 8 && part('flute', .20, lean(mel)), bar >= 16 && part('brass', sec === 'B' ? .20 : .13, sec === 'B' ? mel : under(mel, c)));
+  if (bar >= 16 && i % 4 === 0) P.push(part('bell', .11, [[0, c[0].up[2] + 24, 2]])); void pass; return P; } });
