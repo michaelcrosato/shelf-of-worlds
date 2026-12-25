@@ -32,6 +32,10 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .clock.big{top:26%}.clock.big .t{font-size:clamp(5rem,14vmin,10rem)}.clock.big .n{font-size:1.5rem}.clock[data-medal=gold] .t{color:#ffd65c}.clock[data-medal=silver] .t{color:#dfe8f2}.clock[data-medal=bronze] .t{color:#f0a878}[data-device=touch] .clock{pointer-events:auto;padding:.3rem 1rem}[data-device=touch] .clock.big{pointer-events:none}
 .row .state{font-size:1.05rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-device=touch] .hints,[data-device=touch] .prompt{display:none}[data-device=touch] .say{bottom:auto;top:calc(var(--t) + 4.2rem);font-size:1rem}
+/* on a narrower screen what is said goes to the top, clear of the list of keys */
+@media (max-width:1240px){.say{bottom:auto;top:calc(var(--edge)*.7 + var(--t) + 2.7rem)}}
+/* held upright: the count on a line of its own, and the words get the whole width beside the menu button */
+@media (orientation:portrait) and (max-width:620px){.goal{flex-wrap:wrap;gap:.3em;max-width:calc(100vw - var(--edge) - 5.2rem);line-height:1.25}.goal .pips{flex-basis:100%}[data-device=touch] .say{top:calc(var(--t) + 5.6rem)}}
 
 /* two players: each one's words stay in their own half. The line between the halves is drawn with the picture */
 .two-side #hud{right:50%}.two-side #hud2{left:50%}.two-stack #hud{bottom:50%}.two-stack #hud2{top:50%}
@@ -53,6 +57,8 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 
 /* touch */
 #touch{position:fixed;inset:0;pointer-events:none}
+/* the buttons are for fingers: with keys or a controller in hand they are not there */
+[data-device=pad] #touch,[data-device=keys] #touch{visibility:hidden}[data-device=pad] .tb,[data-device=keys] .tb{pointer-events:none}
 .stick{position:absolute;left:-64px;top:-64px;width:128px;height:128px;border-radius:50%;opacity:0;transition:opacity .12s;background:radial-gradient(circle,rgba(255,255,255,.10) 0 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 2px rgba(255,255,255,.42),0 0 0 1px rgba(0,0,0,.18)}.stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 1px 6px rgba(0,0,0,.35)}.stick.rim{box-shadow:inset 0 0 0 4px var(--mark)}
 .pad{position:absolute;right:calc(var(--r) + 12px);bottom:calc(var(--b) + 14px);width:260px;height:248px;--s:1;transform:scale(var(--s));transform-origin:100% 100%}
 .lefty .pad{right:auto;left:calc(var(--l) + 12px);transform-origin:0 100%}
@@ -83,8 +89,9 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .pane+.pane{box-shadow:inset 3px 0 0 var(--deep)}
 .pane img{position:absolute;left:50%;top:0;height:100%;width:max(100vw,177.8vh);max-width:none;transform:translateX(-50%);object-fit:cover;transition:filter .42s;filter:brightness(.62) saturate(.85)}
 .pane.on{flex-grow:5.4;min-width:min(26rem,56vw)}.pane.on img{filter:none}
-.pane .cap{position:absolute;left:0;right:0;bottom:0;padding:5rem 1.3rem calc(1.6rem + var(--b));background:linear-gradient(to top,color-mix(in srgb,var(--pd) 88%,transparent),transparent);display:grid;gap:.35rem}
-.pane h2{font-weight:760;font-size:clamp(1.3rem,2.1vw,2.1rem);line-height:1.02;font-stretch:62%;transition:font-stretch .42s,font-size .42s;text-wrap:balance}
+.pane .cap{position:absolute;left:0;right:0;bottom:0;padding:5rem .65rem calc(1.6rem + var(--b));background:linear-gradient(to top,color-mix(in srgb,var(--pd) 88%,transparent),transparent);display:grid;gap:.35rem}
+.pane.on .cap{padding-left:1.3rem;padding-right:1.3rem}
+.pane h2{font-weight:760;font-size:clamp(1.02rem,1.55vw,1.9rem);line-height:1.02;font-stretch:62%;transition:font-stretch .42s,font-size .42s;text-wrap:balance}
 .pane.on h2{font-stretch:118%;font-size:clamp(2rem,4.3vw,5rem);max-width:12ch}
 .pane p{max-width:44ch;font-size:1.08rem;opacity:0;height:0;overflow:hidden;transition:opacity .3s}.pane.on p{opacity:1;height:auto}
 .pane .go{display:none;align-items:center;gap:.55em;font-weight:650;font-size:1.1rem;margin-top:.5rem;color:var(--pg)}.pane.on .go{display:flex}
@@ -94,8 +101,8 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .had{display:none;gap:.4em;align-items:center;font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}.pane.on .had{display:flex}.had i{width:.8em;height:.8em;border-radius:50%;background:#ffd65c;box-shadow:0 0 0 .12em rgba(0,0,0,.35)}.had i.silver{background:#dfe8f2}.had i.bronze{background:#f0a878}
 /* a phone slides eleven big pictures: darkening them by a filter and stretching the letters costs it frames, so there they are only see-through */
 [data-device=touch] .pane img{filter:none;opacity:.64;transition:opacity .3s}[data-device=touch] .pane.on img{opacity:1}[data-device=touch] .pane h2{transition:none}
-@media (orientation:portrait){#pick{flex-direction:column;overflow:hidden auto;touch-action:pan-y}.pane{min-width:0;min-height:3.9rem}.pane.on{min-width:0;min-height:17rem}[data-device=touch] .pane.on{min-height:20.5rem}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw);top:50%;transform:translate(-50%,-50%)}.pane .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
-@media (orientation:landscape) and (max-height:480px){.pane .cap{padding:2rem .8rem .8rem}.pane h2{font-size:1.1rem}.pane.on .cap{padding-left:1.2rem}.pane.on h2{font-size:2.1rem}.pane.on p{font-size:.95rem;line-height:1.3}}
+@media (orientation:portrait){#pick{flex-direction:column;overflow:hidden auto;touch-action:pan-y}.pane{min-width:0;min-height:3.9rem}.pane.on{min-width:0;min-height:17rem}[data-device=touch] .pane.on{min-height:20.5rem}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw,100%);top:50%;transform:translate(-50%,-50%)}.pane .cap,.pane.on .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
+@media (orientation:landscape) and (max-height:480px){.pane .cap{padding:2rem .6rem .8rem}.pane h2{font-size:1.02rem}.pane.on .cap{padding-left:1.2rem}.pane.on h2{font-size:2.1rem}.pane.on p{font-size:.95rem;line-height:1.3}}
 
 /* the menu: a tall sheet on the left, with the world still in view beside it */
 #menu{position:fixed;inset:0;z-index:5;background:linear-gradient(to right,color-mix(in srgb,var(--deep) 96%,transparent) 0,color-mix(in srgb,var(--deep) 88%,transparent) min(38rem,58vw),transparent min(62rem,100vw))}
