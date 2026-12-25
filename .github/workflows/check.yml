@@ -5,23 +5,25 @@ jobs:
   worlds:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { world: [market, park, reef, harbour, village] } }
+    strategy: { fail-fast: false, matrix: { world: [market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: node tests/run.mjs ${{ matrix.world }}
+        env: { BLANK: 1 }
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { part: ['', 'market park reef', 'harbour village sky', 'canyon toys moon', 'jungle roofs'] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - run: node tests/browser.mjs
+      - run: node tests/browser.mjs ${{ matrix.part || 'first' }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: browser-pictures, path: shots/browser, retention-days: 14 }
+        with: { name: "browser-pictures-${{ strategy.job-index }}", path: shots/browser, retention-days: 14 }
