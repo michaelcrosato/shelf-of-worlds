@@ -10,13 +10,13 @@ export class Darkroom {
   constructor(app) { this.app = app; this.snap = new Snap(app); this.mode = ''; this.view = new Shot(app); }
   get on() { return this.snap.on; }
   enter() {
-    const A = this.app, I = A.input; this.was = [I.name, I.def]; this.snap.enter(); this.name = A.world.def.title || A.world.def.name || ''; I.setMenu(false); I.scheme('snap'); I.touch.show(true); this.mode = 'aim'; this.edge(); document.documentElement.classList.add('aiming');
+    const A = this.app, I = A.input; this.was = [I.name, I.def]; this.snap.enter(); if (A.world.crowd) A.world.crowd.solid = true; /* nobody thins out for a photographer */ this.name = A.world.def.title || A.world.def.name || ''; I.setMenu(false); I.scheme('snap'); I.touch.show(true); this.mode = 'aim'; this.edge(); document.documentElement.classList.add('aiming');
     // the first few times a list of the buttons, until you begin
     const n = A.set.snaps || 0; if (!touch(I) && n < 3) { A.set.snaps = n + 1; A.saved(); this.keys(7); }
   }
   // put everything back as it was, from wherever it had got to
   off() {
-    if (!this.on) return; const I = this.app.input; this.mode = ''; this.keys(0); for (const id of ['dark', 'framed', 'ring']) if ($(id)) $(id).hidden = true; this.view.shut(); document.documentElement.classList.remove('aiming'); this.snap.leave(); I.touch.show(false); I.scheme(...this.was); this.app.warm = 40;
+    if (!this.on) return; const I = this.app.input; this.mode = ''; this.keys(0); for (const id of ['dark', 'framed', 'ring']) if ($(id)) $(id).hidden = true; this.view.shut(); document.documentElement.classList.remove('aiming'); this.snap.leave(); if (this.app.world?.crowd) this.app.world.crowd.solid = false; I.touch.show(false); I.scheme(...this.was); this.app.warm = 40;
   }
   // ---- a frame
   frame(dt, raw) {

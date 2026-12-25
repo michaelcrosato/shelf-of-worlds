@@ -165,7 +165,7 @@ export class Crowd {
   }
   // nobody stands in the way of the player: whoever is between the camera and them, or right up against the camera, thins out to a screen of dots
   thin(p, me, c, cam2, d, dt) {
-    let want = 0; if (d < 9 && !cam2 && me && me.visible && !me.ghost && !this.o.solid) {
+    let want = 0; if (d < 9 && !cam2 && me && me.visible && !me.ghost && !this.o.solid && !this.solid) {
       const ax = me.x - c.x, az = me.z - c.z, L = ax * ax + az * az, bx = p.x - c.x, bz = p.z - c.z, k = L > .04 ? (bx * ax + bz * az) / L : 0, off = abs(bx * az - bz * ax) / (sqrt(L) || 1), high = c.y - p.y - 1.8 * p.size;
       if (k > -.1 && k * sqrt(L) < sqrt(L) - .45 && off < .62 && high < .9) want = .88; else if (d < 2.4 && hypot(bx, bz) < .75 && high < .3) want = .94;
     }
