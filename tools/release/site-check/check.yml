@@ -1,0 +1,20 @@
+# Only on its own branch, before the Lab entry goes out: the page in a real Chromium. Never merged.
+name: Shelf check
+on: { push: { branches: [shelf-of-worlds-check] } }
+permissions: { contents: read }
+concurrency: { group: shelf-check, cancel-in-progress: true }
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { part: ['market', 'park harbour', 'sky toys', 'roofs village'] } }
+    steps:
+      - env: { T: "${{ github.token }}" }
+        run: |
+          git clone -q --depth 1 --filter=blob:none --no-checkout --branch "$GITHUB_REF_NAME" "https://x-access-token:$T@github.com/$GITHUB_REPOSITORY" .
+          git sparse-checkout set games/shelf-of-worlds lib/vendor/three/0.184.0 .github
+          git checkout -q
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install playwright && npx playwright install --with-deps chromium && ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - run: node .github/shelf/browser.mjs ${{ matrix.part }}
