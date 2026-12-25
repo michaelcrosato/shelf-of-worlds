@@ -48,6 +48,8 @@ Each one has to add something the engine cannot do yet, or a clearly different w
 | 4 | **Moon base.** Hard light, black sky, the Earth overhead | Long slow leaps, a rover, power to bring back | Low gravity, airless light, a torch, rooms with doors |
 | 5 | **Jungle temple.** Mist, waterfalls, a stone puzzle that wakes up | Climb, swing on vines, turn mirrors to steer sunbeams | Climbing, ropes, beams of light as a puzzle |
 | 6 | **Rooftops at blue hour.** A city from above | Run, vault, slide and zip from roof to roof | Moves that chain together |
+| 7 | **Lantern fair.** A travelling fair on a warm autumn night, thousands of bulbs | Ride the coaster and the wheel, dodgems, games of skill | Rides on rails and arms, chasing bulbs, crowds that queue |
+| 8 | **Fox wood.** One old wood with four seasons side by side | Be a fox: gallop, stalk, pounce, follow scents, bring the cubs home | Four legged bodies, scent you can see, seasons that meet |
 
 ## Rounds
 
@@ -56,5 +58,6 @@ Each one has to add something the engine cannot do yet, or a clearly different w
 | 1 | Sky islands, Canyon rally, timed runs with medals and ghosts in five worlds, a To do page, steadier tests, every shader held to a phone's limits | done, 24 December |
 | 2 | Toy room with real physics; the park's street made busy, with rooms behind its windows, fetch and ducks, and 30 to 60 percent less to draw; people second version in every world | done, 24 December |
 | 3 | Moon base; cook and serve and a canal landing in the market; a lit hill, snowballs and snowmen in the village; fishing, a bigger bay and an evening in the harbour; a photo log, a sunken ship and a timed ride in the reef | done, 24 December |
-| 4 | Jungle temple, Rooftops, time and weather, two players | under way |
-| 5 | Opening time, weight on phones, sound balance, a careful pass over every world with fresh eyes | |
+| 4 | Jungle temple, Rooftops, time and weather in six worlds, two players in nine | done, 25 December |
+| 5 | Faster to open and lighter on phones; one sound balance and better music; a careful pass over the nine older worlds with fresh eyes | under way |
+| 6 | Lantern fair and Fox wood, two new worlds; two players and skies for the jungle and the roofs; a photo mode and a passport | |
