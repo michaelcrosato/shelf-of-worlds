@@ -177,6 +177,9 @@ in vec3 vLit,vLitF;
 #endif
 #ifdef TERRAIN
 uniform sampler2D uSplat; uniform vec4 uTile; uniform vec4 uLays;
+#ifdef SPLATON
+uniform vec4 uSplatOn; // a painted map of its own, for ground beyond the world's map
+#endif
 #endif
 #ifdef SNOW
 uniform float uSnow;
@@ -210,7 +213,12 @@ void main(){
     alb=lf.rgb*lf.rgb*vCol.rgb*uTint; rough=clamp(.62+vFx.y,.05,1.); metal=0.;
   #else
   #ifdef TERRAIN
-    vec4 sp=texture(uSplat,mapUV(vP.xz)); sp/=max(1e-3,dot(sp,vec4(1.))); vec4 A=vec4(0.),T=vec4(0.); float mx=0.; vec4 hh; vec4 Aa[4],Ta[4];
+    #ifdef SPLATON
+    vec4 sp=texture(uSplat,(vP.xz-uSplatOn.xy)*uSplatOn.zw);
+    #else
+    vec4 sp=texture(uSplat,mapUV(vP.xz));
+    #endif
+    sp/=max(1e-3,dot(sp,vec4(1.))); vec4 A=vec4(0.),T=vec4(0.); float mx=0.; vec4 hh; vec4 Aa[4],Ta[4];
     for(int i=0;i<4;i++){ if(sp[i]<.004){ hh[i]=-1.; continue; } vec2 q=vP.xz*uTile[i]; Aa[i]=texture(uAlb,vec3(q,uLays[i])); Ta[i]=texture(uNrm,vec3(q,uLays[i])); hh[i]=sp[i]+Aa[i].a*.45; mx=max(mx,hh[i]); }
     #ifdef LAWN
     { vec4 lk=texture(uMask,mapUV(vP.xz)); float dt=length(cameraPosition-vP); vec3 g=lawn(vP.xz,lk)*(.80+3.2*Aa[0].g*Aa[0].g); g*=mix(.78,1.,smoothstep(4.,16.,dt)); g=daisies(vP.xz,g,lk,dt,N); Aa[0].rgb=sqrt(max(g,0.)); }

@@ -2,7 +2,7 @@
 import { Geo, LAYER, random } from '../../engine/gfx/geo.js';
 import { paintMap } from '../../engine/gfx/foliage.js';
 import { Sea } from '../../engine/gfx/water.js';
-import { MAP, Q, QUAY, MOLE, STREET, TOP, SQUARE, LIGHT, PIERS, PATH, BOUNDS, shore, ground, height, tread, path, onQuay, onMole, inStreet, beach, sm } from './plan.js';
+import { MAP, Q, QUAY, MOLE, STREET, TOP, SQUARE, LIGHT, PIERS, PATH, BOUNDS, WIDE, shore, ground, height, tread, path, onQuay, onMole, inStreet, beach, sm } from './plan.js';
 const { PI, sin, cos, max, min, abs, hypot, floor } = Math;
 const tone = (c, k) => c.map(v => v * k);
 export const GRANITE = { l: 'ashlar', c: [.92, .86, .77], u: .42 }, OAK = { l: 'timber', c: [.66, .53, .41], u: .7, r: .05 }, IRON = { l: 'plastic', c: [.05, .052, .055], r: .1 };
@@ -39,5 +39,5 @@ export function* land(W) {
   const dry = P => { for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = hypot(bx - ax, bz - az), n = Math.ceil(l / .95), ry = Math.atan2(-(bz - az), bx - ax); for (let k = 0; k < n; k++) { const f = (k + .5) / n, x = ax + (bx - ax) * f, z = az + (bz - az) * f, y = height(x, z); for (let r = 0; r < 3; r++) { g.set({ l: 'limewash', c: tone([.74, .67, .58], rnd(.70, 1.12)), u: .8, r: .1 }); g.push(x + rnd(-.03, .03), y + .10 + r * .34, z, ry + rnd(-.03, .03), 0, rnd(-.03, .03)).box(l / n + (r % 2 ? .1 : -.02), .36, .50 - r * .05, .07).pop(); } } S.wall(ax, az, bx, bz, .6, { y0: -3, y1: 40, cam: false }); } };
   dry([[-64.5, -34.5], [-56, -42], [-38, -44], [-20, -45], [-2, -42.5], [10.5, -40]]); dry([[10.5, -40], [11.5, -26]]); S.wall(-66, -36, -70, -20, 1, { y0: -3, y1: 40, cam: false }); dry([[SQUARE[0] - 1, SQUARE[1] - .2], [SQUARE[2] + .2, SQUARE[1] - .2]]); dry([[SQUARE[2] + .2, SQUARE[1] - .2], [SQUARE[2] + .2, SQUARE[3] + .2]]); dry([[SQUARE[2] + .2, SQUARE[3] + .2], [SQUARE[0] - 1, SQUARE[3] + .2]]);
   // ---- the sea
-  W.sea = new Sea(R, { y: 0, height: .34, len: 19, dir: .55, deep: [.010, .044, .070], shallow: [.075, .215, .215], clear: 1.5, chop: 1.05, far: 620, foam: .8, lamps: W.lamps ? 1 : 0, points: 10, hulls: 1, depth: height }); void BOUNDS; void LIGHT; void PATH; void inStreet; void floor;
+  W.sea = new Sea(R, { y: 0, height: .34, len: 19, dir: .55, deep: [.010, .044, .070], shallow: [.075, .215, .215], clear: 1.5, chop: 1.05, far: 620, foam: .8, lamps: W.lamps ? 1 : 0, points: 10, hulls: 1, depth: height, wide: WIDE, swell: { x: -30, z: 0, r0: 90, r1: 190, k: 1.9 } }); void BOUNDS; void LIGHT; void PATH; void inStreet; void floor;
 }

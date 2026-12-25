@@ -20,17 +20,33 @@ export function lake(R, o) {
   const me = new THREE.Mesh(o.geometry, m); me.position.y = o.y || 0; let ri = 0; me.userData.ring = (x, z, k = 1) => { m.uniforms.uRings.value[ri = (ri + 1) % 6].set(x, z, R.time, k); }; R.add(me, { mirror: false }); return me;
 }
 
+// a second map of the bed further out, and waves that grow with the distance from the harbour
+const OUTER = /* glsl */`
+#ifdef WIDE
+uniform vec4 uWide;
+#endif
+#ifdef SWELL
+uniform vec4 uSwell; uniform float uSwellK; float swell(vec2 q){ return mix(1.,uSwellK,smoothstep(uSwell.z,uSwell.w,length(q-uSwell.xy))); }
+#else
+#define swell(q) 1.
+#endif
+`;
 // ---- open sea. The same waves are worked out in the shader and in Wave.at(), so boats sit in the water you see.
 export class Sea {
-  // o: { y, height, len, dir, deep, shallow, clear, chop, far, depth(x, z) -> height of the bed, for shelter near land, points: how many lamps can shine on it (see shine), hulls: how many open boats keep the water out (see hull) }
+  // o: { y, height, len, dir, deep, shallow, clear, chop, far, depth(x, z) -> height of the bed, for shelter near land, points: how many lamps can shine on it (see shine), hulls: how many open boats keep the water out (see hull),
+  //   wide: { org, size } a second, larger map of the bed (map.wide, kept beside the first by the renderer), swell: { x, z, r0, r1, k } bigger waves further out }
   constructor(R, o = {}) {
-    this.R = R; this.o = o; const H = o.height ?? .35, L = o.len || 17, a0 = o.dir ?? .6; this.w = [[1, 0, 1], [.62, .55, .55], [.40, -.75, .34], [.23, 1.25, .20], [.14, -.35, .12]].map(([l, a, h], i) => ({ k: 2 * Math.PI / (L * l), a: a0 + a, h: H * h, s: Math.sqrt(9.81 * 2 * Math.PI / (L * l)) * .82, p: i * 1.7 }));
-    const u = this.u = {}; for (const k of SUNK) u[k] = R.U[k]; Object.assign(u, R.skyU, { uWave: { value: this.w.map(w => new THREE.Vector4(Math.cos(w.a) * w.k, Math.sin(w.a) * w.k, w.h, w.s)) }, uPh: { value: this.w.map(w => w.p) }, uDeep: { value: new THREE.Vector3(...(o.deep || [.008, .045, .075])) }, uShal: { value: new THREE.Vector3(...(o.shallow || [.05, .30, .28])) }, uAt: { value: new THREE.Vector2() }, uFoam: { value: o.foam ?? 1 }, uSea: { value: new THREE.Vector4(o.y || 0, o.clear || 2.4, o.far || 700, o.chop ?? 1) }, uWake: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uWakeD: { value: Array.from({ length: 12 }, () => new THREE.Vector2()) } }); if (o.points) { u.uPt = { value: Array.from({ length: o.points }, () => new THREE.Vector4(0, -99, 0, 0)) }; u.uPc = { value: Array.from({ length: o.points }, () => new THREE.Vector3()) }; } if (o.hulls) { u.uHull = { value: Array.from({ length: o.hulls }, () => new THREE.Vector4(0, -9999, 1, 1)) }; u.uHullD = { value: Array.from({ length: o.hulls }, () => new THREE.Vector2(0, 1)) }; }
+    this.R = R; this.o = o; const H = o.height ?? .35, L = o.len || 17, a0 = o.dir ?? .6; this.sw = o.swell; this.w = [[1, 0, 1], [.62, .55, .55], [.40, -.75, .34], [.23, 1.25, .20], [.14, -.35, .12]].map(([l, a, h], i) => ({ k: 2 * Math.PI / (L * l), a: a0 + a, h: H * h, s: Math.sqrt(9.81 * 2 * Math.PI / (L * l)) * .82, p: i * 1.7 }));
+    const u = this.u = {}; for (const k of SUNK) u[k] = R.U[k]; Object.assign(u, R.skyU, { uWave: { value: this.w.map(w => new THREE.Vector4(Math.cos(w.a) * w.k, Math.sin(w.a) * w.k, w.h, w.s)) }, uPh: { value: this.w.map(w => w.p) }, uDeep: { value: new THREE.Vector3(...(o.deep || [.008, .045, .075])) }, uShal: { value: new THREE.Vector3(...(o.shallow || [.05, .30, .28])) }, uAt: { value: new THREE.Vector2() }, uFoam: { value: o.foam ?? 1 }, uSea: { value: new THREE.Vector4(o.y || 0, o.clear || 2.4, o.far || 700, o.chop ?? 1) }, uWake: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, -99, 0)) }, uWakeD: { value: Array.from({ length: 12 }, () => new THREE.Vector2()) } }); if (o.points) { u.uPt = { value: Array.from({ length: o.points }, () => new THREE.Vector4(0, -99, 0, 0)) }; u.uPc = { value: Array.from({ length: o.points }, () => new THREE.Vector3()) }; } if (o.wide) u.uWide = { value: new THREE.Vector4(o.wide.org[0], o.wide.org[1], 1 / o.wide.size[0], 1 / o.wide.size[1]) }; if (o.swell) { const s = o.swell; u.uSwell = { value: new THREE.Vector4(s.x, s.z, s.r0, s.r1) }; u.uSwellK = { value: s.k }; } if (o.hulls) { u.uHull = { value: Array.from({ length: o.hulls }, () => new THREE.Vector4(0, -9999, 1, 1)) }; u.uHullD = { value: Array.from({ length: o.hulls }, () => new THREE.Vector2(0, 1)) }; }
     // rings that get wider with distance, moving with the camera
     const rings = 74, seg = 128, P = new Float32Array((rings + 1) * (seg + 1) * 3), I = []; for (let j = 0; j <= rings; j++) { const t = j / rings, r = 1.2 * t * rings * .32 + ((o.far || 700) - 30) * t ** 5; for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * Math.PI, q = (j * (seg + 1) + i) * 3; P[q] = Math.cos(a) * r; P[q + 2] = Math.sin(a) * r; } } for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const q = j * (seg + 1) + i; I.push(q, q + 1, q + seg + 2, q, q + seg + 2, q + seg + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: { ...(o.lamps ? { LAMPS: 1 } : {}), ...(o.mirror ? { MIRROR: 1 } : {}), ...(o.points ? { POINTS: o.points } : {}), ...(o.hulls ? { HULLS: o.hulls } : {}) }, vertexShader: COMMON + `uniform vec4 uWave[5],uSea; uniform float uPh[5]; uniform vec2 uAt; uniform sampler2D uGround; uniform vec4 uMap; out vec3 vP; out vec2 vQ; out float vCrest,vDep;
-      void main(){ vec2 q=position.xz+uAt; vec2 uv=(q-uMap.xy)*uMap.zw; float in1=step(0.,uv.x)*step(0.,uv.y)*step(uv.x,1.)*step(uv.y,1.); float g=mix(-30.,textureLod(uGround,uv,0.).r,in1); vDep=uSea.x-g; float sh=smoothstep(.1,5.,vDep)*.88+.12; float d=length(position.xz); sh*=smoothstep(uSea.z*.55,uSea.z*.1,d); vec3 p=vec3(q.x,uSea.x,q.y); vCrest=0.; for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,q)-w.w*uTime+uPh[i]; float s=sin(a),c=cos(a); p.y+=w.z*s*sh; p.xz-=normalize(w.xy)*w.z*c*sh*.75; vCrest+=w.z*s*sh; } vP=p; vQ=q; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      fragmentShader: COMMON + SUN + GRID + `uniform vec4 uWave[5],uSea,uWake[12]; uniform vec2 uWakeD[12]; uniform float uPh[5],uGain,uEnvOn,uFoam; uniform vec3 uDeep,uShal,uHor,uZen,uGlow; uniform samplerCube uEnv; uniform sampler2D uRefl; uniform vec2 uRes; in vec3 vP; in vec2 vQ; in float vCrest,vDep; out vec4 o;
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: { ...(o.lamps ? { LAMPS: 1 } : {}), ...(o.mirror ? { MIRROR: 1 } : {}), ...(o.points ? { POINTS: o.points } : {}), ...(o.hulls ? { HULLS: o.hulls } : {}), ...(o.wide ? { WIDE: 1 } : {}), ...(o.swell ? { SWELL: 1 } : {}) }, vertexShader: COMMON + OUTER + `uniform vec4 uWave[5],uSea; uniform float uPh[5]; uniform vec2 uAt; uniform sampler2D uGround; uniform vec4 uMap; out vec3 vP; out vec2 vQ; out float vCrest,vDep;
+      void main(){ vec2 q=position.xz+uAt; vec2 uv=(q-uMap.xy)*uMap.zw; float in1=step(0.,uv.x)*step(0.,uv.y)*step(uv.x,1.)*step(uv.y,1.); float g=mix(-30.,textureLod(uGround,uv,0.).r,in1);
+      #ifdef WIDE
+      { vec2 u2=(q-uWide.xy)*uWide.zw; float in2=step(0.,u2.x)*step(0.,u2.y)*step(u2.x,1.)*step(u2.y,1.); if(in1<.5) g=mix(-30.,textureLod(uGround,u2,0.).g,in2); }
+      #endif
+      vDep=uSea.x-g; float sh=(smoothstep(.1,5.,vDep)*.88+.12)*swell(q); float d=length(position.xz); sh*=smoothstep(uSea.z*.55,uSea.z*.1,d); vec3 p=vec3(q.x,uSea.x,q.y); vCrest=0.; for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,q)-w.w*uTime+uPh[i]; float s=sin(a),c=cos(a); p.y+=w.z*s*sh; p.xz-=normalize(w.xy)*w.z*c*sh*.75; vCrest+=w.z*s*sh; } vP=p; vQ=q; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: COMMON + SUN + GRID + OUTER + `uniform vec4 uWave[5],uSea,uWake[12]; uniform vec2 uWakeD[12]; uniform float uPh[5],uGain,uEnvOn,uFoam; uniform vec3 uDeep,uShal,uHor,uZen,uGlow; uniform samplerCube uEnv; uniform sampler2D uRefl; uniform vec2 uRes; in vec3 vP; in vec2 vQ; in float vCrest,vDep; out vec4 o;
       #ifdef POINTS
       uniform vec4 uPt[POINTS]; uniform vec3 uPc[POINTS];
       #endif
@@ -42,11 +58,15 @@ export class Sea {
       #ifdef HULLS
       for(int i=0;i<HULLS;i++){ vec4 b=uHull[i]; vec2 k=vQ-b.xy,dr=uHullD[i]; k=vec2(dot(k,vec2(dr.y,-dr.x))/b.w,dot(k,dr)/b.z); if(dot(k,k)<1.) discard; }
       #endif
-      vec3 V=normalize(cameraPosition-vP); float dist=length(cameraPosition-vP); float sh=smoothstep(.1,5.,vDep)*.88+.12; vec2 s=vec2(0.); for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,vQ)-w.w*uTime+uPh[i]; s+=w.xy*w.z*cos(a)*sh; } s/=1.+dist*dist*.00016; float fl=1./(1.+dist*.018); vec2 ch=chop(vQ*.9)*.13*uSea.w*fl; vec3 N=normalize(vec3(-s.x-ch.x,1.,-s.y-ch.y)); float nv=clamp(dot(V,N),0.,1.); float F=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 ref=textureLod(uEnv,normalize(R),clamp(1.+dist*.01,1.,4.)).rgb*uEnvOn;
+      vec3 V=normalize(cameraPosition-vP); float dist=length(cameraPosition-vP); float sh=(smoothstep(.1,5.,vDep)*.88+.12)*swell(vQ); vec2 s=vec2(0.); for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,vQ)-w.w*uTime+uPh[i]; s+=w.xy*w.z*cos(a)*sh; } s/=1.+dist*dist*.00016; float fl=1./(1.+dist*.018); vec2 ch=chop(vQ*.9)*.13*uSea.w*fl; vec3 N=normalize(vec3(-s.x-ch.x,1.,-s.y-ch.y)); float nv=clamp(dot(V,N),0.,1.); float F=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 ref=textureLod(uEnv,normalize(R),clamp(1.+dist*.01,1.,4.)).rgb*uEnvOn;
       #ifdef MIRROR
         { vec2 suv=gl_FragCoord.xy/uRes; suv.y=1.-suv.y; vec2 of=N.xz*vec2(.32,.55); vec3 m=textureLod(uRefl,clamp(suv+vec2(of.x,-of.y),.002,.998),1.6).rgb; ref=mix(m,ref,.18); }
       #endif
-        float sd=sunShadow(vP,vec3(0.,1.,0.)); vec3 sky=skyLight(vec3(0.,1.,0.),vec4(0.,.5,0.,1.)); float sss=pow(clamp(dot(V,-normalize(uSunDir*vec3(1.,.2,1.)+N*.35)),0.,1.),3.)*clamp(vCrest*1.6+.25,0.,1.); vec3 body=uDeep*(uSunCol*sd*.6+sky*1.2)+uShal*uSunCol*sd*sss*.55; float g=groundY(vP.xz); float dep=max(0.,vP.y-g); float ab=exp(-dep/uSea.y); vec3 bed=textureLod(uBounce,mapUV(vP.xz+ch*.7),1.).rgb; body=mix(body,uShal*(uSunCol*sd*.7+sky)*.8,exp(-dep*.28)*.75); body=mix(body,bed*vec3(.46,.62,.56),ab*ab*step(vDep,20.));
+        float sd=sunShadow(vP,vec3(0.,1.,0.)); vec3 sky=skyLight(vec3(0.,1.,0.),vec4(0.,.5,0.,1.)); float sss=pow(clamp(dot(V,-normalize(uSunDir*vec3(1.,.2,1.)+N*.35)),0.,1.),3.)*clamp(vCrest*1.6+.25,0.,1.); vec3 body=uDeep*(uSunCol*sd*.6+sky*1.2)+uShal*uSunCol*sd*sss*.55; float g=groundY(vP.xz); vec3 bed=textureLod(uBounce,mapUV(vP.xz+ch*.7),1.).rgb;
+      #ifdef WIDE
+      { vec2 u1=mapUV(vP.xz); if(u1.x<0.||u1.y<0.||u1.x>1.||u1.y>1.){ vec2 u2=(vP.xz-uWide.xy)*uWide.zw; g=step(0.,u2.x)*step(0.,u2.y)*step(u2.x,1.)*step(u2.y,1.)>.5?textureLod(uGround,u2,0.).g:-30.; bed=vec3(.62,.50,.34)*(uSunCol*sd*max(uSunDir.y,.1)*1.2+sky*.6)*(.75+.5*vn(vP.xz*.7)); } }
+      #endif
+      float dep=max(0.,vP.y-g); float ab=exp(-dep/uSea.y); body=mix(body,uShal*(uSunCol*sd*.7+sky)*.8,exp(-dep*.28)*.75); body=mix(body,bed*vec3(.46,.62,.56),ab*ab*step(vDep,20.));
         #ifdef LAMPS
         body+=uShal*volC(vP+vec3(0.,.5,0.))*.5; ref+=volC(vP+vec3(R.x,.8,R.z)*2.)*.22;
         #endif
@@ -62,7 +82,7 @@ export class Sea {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; R.add(this.mesh, { mirror: false, auto: true }); this.wi = 0;
   }
   // height and slope of the water here, now -> [y, sx, sz]
-  at(x, z, t = this.R.time) { let y = this.o.y || 0, sx = 0, sz = 0; const dep = y - (this.o.depth ? this.o.depth(x, z) : -30), k = Math.max(0, Math.min(1, (dep - .1) / 4.9)), sh = k * k * (3 - 2 * k) * .88 + .12; for (const w of this.w) { const cx = Math.cos(w.a) * w.k, cz = Math.sin(w.a) * w.k, a = cx * x + cz * z - w.s * t + w.p; y += w.h * Math.sin(a) * sh; const c = w.h * Math.cos(a) * sh; sx += cx * c; sz += cz * c; } return [y, sx, sz]; }
+  at(x, z, t = this.R.time) { let y = this.o.y || 0, sx = 0, sz = 0; const dep = y - (this.o.depth ? this.o.depth(x, z) : -30), k = Math.max(0, Math.min(1, (dep - .1) / 4.9)); let sh = k * k * (3 - 2 * k) * .88 + .12; const W = this.sw; if (W) { const e = Math.max(0, Math.min(1, (Math.hypot(x - W.x, z - W.z) - W.r0) / (W.r1 - W.r0))); sh *= 1 + (W.k - 1) * e * e * (3 - 2 * e); } for (const w of this.w) { const cx = Math.cos(w.a) * w.k, cz = Math.sin(w.a) * w.k, a = cx * x + cz * z - w.s * t + w.p; y += w.h * Math.sin(a) * sh; const c = w.h * Math.cos(a) * sh; sx += cx * c; sz += cz * c; } return [y, sx, sz]; }
   wake(x, z, dx, dz, k) { const i = this.wi = (this.wi + 1) % 12; this.u.uWake.value[i].set(x, z, this.R.time, k); this.u.uWakeD.value[i].set(dx, dz); }
   // lamps on the water: list of { x, y, z, c: [r, g, b], k }. The nearest ones to the camera are used
   shine(list, c) { const P = this.u.uPt?.value; if (!P) return; const L = list.filter(l => l.k > .001); for (const l of L) l.d = Math.hypot(l.x - c.x, l.z - c.z) / (.3 + l.k); L.sort((a, b) => a.d - b.d); for (let i = 0; i < P.length; i++) { const l = L[i]; if (!l) { P[i].w = 0; continue; } P[i].set(l.x, l.y, l.z, l.k); this.u.uPc.value[i].set(...l.c); } }

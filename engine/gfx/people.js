@@ -8,7 +8,7 @@
 //
 // body: coat, tee, shirt (long sleeves), hoodie, dress, parka, wetsuit, vest. legs: pants, shorts, skirt, leggings. shoe: boot, sneaker, fin, bare
 // hair: see HAIRS in hair.js (short, long, curly and pony are varied a little from outfit to outfit; asis: true keeps the word). hat: cap, sun, beanie, band, hood, helmet, racer, goggles, mask. bag: satchel, backpack, tote. scarf: 'short' or 'long'
-// also: apron, stripe, gloves, beard, print ('check', 'line', 'yoke', 'dots', 'flowers', 'band', 'chest', 'pocket', 'sun' or '' for plain)
+// also: apron, stripe, gloves, beard, print ('check', 'line', 'yoke', 'dots', 'flowers', 'band', 'chest', 'pocket', 'sun', 'suit' (thick legs, no hood) or '' for plain)
 // who they are, if you want to say: age 'child' | 'old', build -1 .. 1, glasses, freckles, smile 0 .. 1, eyes [colour]. Left out, each person gets their own.
 // while they are about: p.talking = true moves the mouth (act 'talk' does too), p.singing, p.gape 0 .. 1 opens it, p.happy cheers
 import * as THREE from 'three';
@@ -67,7 +67,7 @@ function outfit(o, q) {
   const plain = !!o.hero && !o.glasses && !o.freckles && o.age !== 'old'; add('head' + (bald && !hides ? 'bare' : '') + (plain ? 'plain' : ''), g => { head(g, q, bald && !hides, plain); neck(g, q); }); add('hands' + !!o.gloves, g => hands(g, q, o.gloves));
     if (!hides && style !== 'bald') add('hair' + style + (cut || '') + flat, g => hair(g, q, style, { cut, max: flat })); if (o.beard) add('beard', g => beard(g, q)); if (H) add('hat' + H, g => hat(g, q, o));
   let T; const tk = 'top' + [body, o.hat === 'hood', o.apron, o.stripe, !!o.hero, o.print, o.legs === 'skirt', q ? key : ''].join(); add(tk, g => { T = CUTS.get(tk + q) || top(g, q, o, key); CUTS.set(tk + q, T); }); if (body === 'tee' || body === 'vest' || body === 'dress') add('arms', g => bareArms(g, q));
-  add('legs' + [body === 'wetsuit' || body === 'dress' || body === 'vest' ? body : '', o.legs, (o.body === 'wetsuit' ? 'fin' : o.shoe || (o.hero ? 'boot' : 'sneaker')) === 'boot', o.stripe && o.legs === 'skirt'].join(), g => legs(g, q, { ...o, shoe: o.shoe || (o.hero ? 'boot' : 'sneaker') }));
+  add('legs' + [body === 'wetsuit' || body === 'dress' || body === 'vest' ? body : '', o.legs, (o.body === 'wetsuit' ? 'fin' : o.shoe || (o.hero ? 'boot' : 'sneaker')) === 'boot', o.stripe && o.legs === 'skirt', o.print === 'suit'].join(), g => legs(g, q, { ...o, shoe: o.shoe || (o.hero ? 'boot' : 'sneaker') }));
     add('shoes' + [body === 'wetsuit', o.shoe, !!o.hero, o.legs === 'shorts' || o.legs === 'skirt' || body === 'dress'].join(), g => shoes(g, q, o));
   if (o.scarf) add('scarf' + (o.scarf === 'short'), g => scarf(g, q, o)); if (o.bag) add('bag' + o.bag + body + !!o.hero, g => bag(g, q, o, CUTS.get(tk + q))); return L;
 }

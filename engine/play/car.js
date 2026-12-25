@@ -2,6 +2,7 @@
 // then let go a little at a time. Everything runs in small steps of about 1/120 s, so it drives the same at 30 and at 60 frames a second.
 //
 //   const c = new Car(me, W, { x, z, ry, body, under: (x, z) => ({ grip, drag, rough, name }), wet: (x, z) => depth, home: car => ({ x, y, z, ry }) });
+//   o.g: how strongly things fall there, if it is not the Earth.
 //   W.board(c);                      a player drives it with the 'car' controls
 //   c.drive(dt, { steer, go, brake, hand });   anything else can drive it the same way: rivals, a film
 //
@@ -18,12 +19,12 @@ export const SPEC = {
 export class Car {
   scheme = 'car'; holds = true; camera = { dist: 5.4, up: 1.05, side: 0, rest: .16, low: -.12, high: 1.1, fov: 58, wide: 13 }; act = 'drive';
   constructor(me, W, o = {}) {
-    this.me = me; this.W = W; this.o = o; this.k = { ...SPEC, ...o.spec }; this.body = o.body; this.c = { steer: 0, go: 0, brake: 0, hand: 0 };
+    this.me = me; this.W = W; this.o = o; this.k = { ...SPEC, ...o.spec }; this.g = o.g ?? G; this.body = o.body; this.c = { steer: 0, go: 0, brake: 0, hand: 0 };
       this.w = [0, 1, 2, 3].map(i => ({ i, x: (i & 1 ? 1 : -1) * this.k.track, z: this.k.axle[i >> 1], c: 0, on: false, slip: 0, spin: 0, turn: 0, y: 0, wx: 0, wy: 0, wz: 0, u: { ...ROAD }, wet: 0, load: 0 }));
     this.steer = 0; this.shove = [0, 0]; this.t = 0; this.put(o.x || 0, o.z || 0, o.ry || 0, o.y);
   }
   // set it down somewhere, standing still
-  put(x, z, ry, y) { this.x = x; this.z = z; this.ry = ry; const g = this.ground(x, z, y ?? 1e4); this.y = g + this.k.r + this.k.rest - G / 4 / this.k.spring - .02; this.vx = this.vy = this.vz = 0; this.pitch = this.roll = 0; this.wp = this.wr = this.wy = 0;
+  put(x, z, ry, y) { this.x = x; this.z = z; this.ry = ry; const g = this.ground(x, z, y ?? 1e4); this.y = g + this.k.r + this.k.rest - this.g / 4 / this.k.spring - .02; this.vx = this.vy = this.vz = 0; this.pitch = this.roll = 0; this.wp = this.wr = this.wy = 0;
     const e = 1.1, f = this.ground(x + sin(ry) * e, z + cos(ry) * e, this.y + .3), b = this.ground(x - sin(ry) * e, z - cos(ry) * e, this.y + .3); this.pitch = -atan2(f - b, 2 * e); this.gear = 1; this.rev = .2; this.lift = 0; this.air = 0; this.v = 0; this.slide = 0; this.over = 0; this.deep = 0; this.hit = 0;
     for (const w of this.w) { w.slip = 0; w.spin = 0; } this.look = ry; this.rest(); }
   ground(x, z, y) { return this.W.space.floor(x, z, y, .5); }
@@ -63,8 +64,8 @@ export class Car {
         w.slip = min(1.6, max(s / k.peak - .75, 0) * min(1, v / 5) * .55 + (locked ? .7 * min(1, v / 8) : 0) + w.spin * .10 + (stop > 5 && over > .9 ? .3 : 0));
       const FX = along * dx + side * dz, FZ = along * dz - side * dx; ax += FX; az += FZ; ty += FX * w.z - FZ * w.x; }
     void total; const n = on / 4; // slopes pull you down, held by the tyres when you stand still
-    const gX = on ? gx / on : 0, gZ = on ? gz / on : 0, q = 1 / (1 + gX * gX + gZ * gZ); let sx = -gX * q * G * n, sz = -gZ * q * G * n; if (v < .7 && drive === 0 && n > .5) { sx *= .12; sz *= .12; this.vx *= exp(-h * 5); this.vz *= exp(-h * 5); this.wy *= exp(-h * 8); }
-    const drag = on ? 0 : k.air * v; this.vx += (ax * cy + az * sy + sx - drag * this.vx) * h; this.vz += (-ax * sy + az * cy + sz - drag * this.vz) * h; this.vy += (fy - G) * h;
+    const gX = on ? gx / on : 0, gZ = on ? gz / on : 0, q = 1 / (1 + gX * gX + gZ * gZ); let sx = -gX * q * this.g * n, sz = -gZ * q * this.g * n; if (v < .7 && drive === 0 && n > .5) { sx *= .12; sz *= .12; this.vx *= exp(-h * 5); this.vz *= exp(-h * 5); this.wy *= exp(-h * 8); }
+    const drag = on ? 0 : k.air * v; this.vx += (ax * cy + az * sy + sx - drag * this.vx) * h; this.vz += (-ax * sy + az * cy + sz - drag * this.vz) * h; this.vy += (fy - this.g) * h;
     // turning. Past a big angle the car is eased back, so a slide is held and not lost
     const far = abs(beta) - (c.hand > .3 ? 1.05 : c.save ?? .85), wide = c.steer * beta > 0 ? abs(beta) : 0; if (n > .4 && v > 4 && vf > 0) {
       if (c.hand > .3) ty -= c.steer * c.hand * 7.5 * min(1, v / 11) * clamp((1.05 - wide) / .35, 0, 1); // the handbrake swings the back round, and stops short of a spin

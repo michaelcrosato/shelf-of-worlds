@@ -33,6 +33,17 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .row .state{font-size:1.05rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-device=touch] .hints,[data-device=touch] .prompt{display:none}[data-device=touch] .say{bottom:auto;top:calc(var(--t) + 4.2rem);font-size:1rem}
 
+/* a line on a rod, or how far a throw will go */
+.gauge{left:50%;bottom:calc(var(--edge) + 1.1rem + var(--b));transform:translateX(-50%);display:grid;gap:.5em;justify-items:center;font-size:1.2rem;font-weight:650;white-space:nowrap}.gauge .gt{display:flex;gap:1em;align-items:center;min-height:1.75em}.gauge .gt>span{display:flex;gap:.45em;align-items:center}.gauge .far{color:var(--soft);font-variant-numeric:tabular-nums}
+.gauge .gb{position:relative;width:min(20rem,56vw);height:.75rem;border-radius:.4rem;overflow:hidden;background:rgba(8,14,24,.55);box-shadow:0 0 0 2px rgba(255,255,255,.55)}.gauge .gb i{display:block;height:100%;width:0;background:var(--ink);border-radius:.4rem}.gauge .gb.line{background:linear-gradient(to right,rgba(8,14,24,.55) 82%,rgba(214,60,44,.75) 82%)}.gauge .gb.line i{background:#8fe3b4}.gauge.hot .gb.line i{background:#ff7a5c}.gauge.hot .gt b{color:#ffd65c}
+[data-device=touch] .gauge{bottom:auto;top:calc(var(--t) + 4.2rem + 4.4rem)}@media (max-height:480px){[data-device=touch] .gauge{top:auto;bottom:calc(var(--b) + 12px);left:42%}}
+/* through the lens of a camera */
+.lens{inset:max(9vmin,3.4rem) max(11vmin,1.2rem);pointer-events:none}.lens>i{position:absolute;width:2.6rem;height:2.6rem;border:.2rem solid rgba(255,255,255,.88);filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.lens.good>i{border-color:var(--glow)}.lens>i:nth-child(1){left:0;top:0;border-width:.2rem 0 0 .2rem}.lens>i:nth-child(2){right:0;top:0;border-width:.2rem .2rem 0 0}.lens>i:nth-child(3){left:0;bottom:0;border-width:0 0 .2rem .2rem}.lens>i:nth-child(4){right:0;bottom:0;border-width:0 .2rem .2rem 0}
+.lens .lt{position:absolute;left:50%;top:.35rem;transform:translateX(-50%);display:flex;gap:.6em;align-items:center;font-size:1.15rem;font-weight:650;white-space:nowrap}.st{color:var(--glow);letter-spacing:.06em}.lens .lf{position:fixed;inset:0;background:#fff;opacity:0}.lens .lf.go{animation:snap .42s ease-out}@keyframes snap{0%{opacity:.92}100%{opacity:0}}
+/* a log with a picture on every line */
+.row.leaf{grid-template-columns:auto 1fr auto;min-height:5.6rem}.row .pic{width:8.2rem;height:5.2rem;border-radius:.45rem;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--mark) 22%,var(--deep));color:var(--ink)}.row .pic svg{width:100%;height:100%}.row .pic img{width:100%;height:100%;object-fit:cover}.row.leaf small{display:block;font-size:.92rem;font-weight:480;line-height:1.3;opacity:.82}.row.leaf.dim b{opacity:.7}.row.leaf .state{color:color-mix(in srgb,currentColor 90%,transparent)}
+@media (max-width:480px){.row.leaf{gap:.7rem}.row .pic{width:6.2rem;height:4.4rem}.row.leaf .state{font-size:.92rem}}
+
 /* touch */
 #touch{position:fixed;inset:0;pointer-events:none}
 .stick{position:absolute;left:-64px;top:-64px;width:128px;height:128px;border-radius:50%;opacity:0;transition:opacity .12s;background:radial-gradient(circle,rgba(255,255,255,.10) 0 60%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 2px rgba(255,255,255,.42),0 0 0 1px rgba(0,0,0,.18)}.stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 1px 6px rgba(0,0,0,.35)}.stick.rim{box-shadow:inset 0 0 0 4px var(--mark)}
@@ -40,6 +51,7 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .lefty .pad{right:auto;left:calc(var(--l) + 12px);transform-origin:0 100%}
 .tb{position:absolute;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;pointer-events:auto;touch-action:none;color:#fff;background:rgba(12,18,28,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.62)}.tb svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tb.on{background:rgba(255,255,255,.88);color:#10161f}
 .tb.s0{right:2px;bottom:8px;width:78px;height:78px}.tb.s1{right:92px;bottom:0;width:auto;min-width:72px;padding:0 18px 0 14px;height:60px;border-radius:30px;grid-auto-flow:column;gap:8px;font-weight:650;font-size:16px;white-space:nowrap}.tb.s2{right:8px;bottom:98px}.tb.s3{right:88px;bottom:82px;width:60px;height:60px}
+.tb.s4{right:12px;bottom:178px;width:60px;height:60px}
 .tb.ctx{background:var(--glow);color:#161008;box-shadow:0 2px 14px rgba(0,0,0,.35)}
 #menuBtn{position:fixed;right:calc(var(--r) + 10px);top:calc(var(--t) + 10px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(12,18,28,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);z-index:3}#menuBtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
 [data-device=pad] #menuBtn,[data-device=keys] #menuBtn{opacity:0;pointer-events:none}

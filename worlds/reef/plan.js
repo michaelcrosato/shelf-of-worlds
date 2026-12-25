@@ -2,10 +2,12 @@
 //   z 60 .. 5    the lagoon, four to seven metres deep, with an islet in the west and a sandbar in the east
 //   z ~ 0 .. -25 the reef: a crest three metres down and a wall that bends round the ruins like the seats of a theatre
 //   z -25 .. -64 a ledge at twenty-four metres with the drowned ruins, a wreck to the west and a kelp wood to the east
-//   beyond       open blue
+//   z -67 .. -82 a step down to a second ledge at thirty-four metres, where a cargo ship lies on her side and warm springs bubble
+//   z < -133     the edge: down into the dark, where things carry their own lights
 const { sin, cos, max, min, abs, hypot, PI, exp, floor, sqrt } = Math;
 export const sm = t => { t = max(0, min(1, t)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-export const MAP = { org: [-78, -88], size: [156, 156] }, BOUNDS = [-60, -74, 60, 62];
+export const MAP = { org: [-78, -196], size: [156, 264], hres: 384 }, BOUNDS = [-60, -152, 60, 62];
+export const SHIP = { x: 6, y: -33.6, z: -104, ry: 1.98, heel: .17, pitch: -.045 }, VENTS = [-33, -100];
 export const PLAZA = { x: 0, z: -43, y: -23.2, r: 12.5 }, BOAT = { x: 7.5, z: 34, ry: .7 }, ISLET = [-40, 40], BAR = [36, 46], WRECK = { x: -33, z: -46, ry: 1.05 }, KELP = [34, -43, 13], CLAM = [-13.5, 15.5], ANCHOR = [10.4, 30.2];
 // where the six stones lie [x, y, z]; the fifth is in the hold of the wreck, worked out when the wreck is built
 export const STONES = [[8.2, -5.35, 32.4], [-13.5, -4.75, 15.5], [18, -14.6, -11.4], [-23.2, -16.1, -10.4], [WRECK.x, -23.4, WRECK.z], [34, -23.7, -43]];
@@ -28,7 +30,7 @@ export const HEADS = [[-13, -5.6, 21, 2.3, 1.2], [15, -5.4, 19, 3.0, 1.0], [3, -
 export function height(x, z) {
   const d = z - wall(x), far = hypot(x * .8, z - 30); let lag = -5.0 - 1.7 * sm((22 - abs(z - 26)) / 26) + .9 * (fb(x * .07, z * .07) - .5) * 2 + .10 * sin(x * .5 + 2 * sin(z * .23)); void far;
   const i = hypot((x - ISLET[0]) * .92, z - ISLET[1]) + 2.4 * (n2(x * .13, z * .13) - .5); lag = max(lag, 0) + lerp(lag, 2.3, sm((19 - i) / 17)) - max(lag, 0); const b = hypot((x - BAR[0]) * .62, (z - BAR[1]) * 1.15) + 1.6 * (n2(x * .15 + 4, z * .15) - .5); lag = lerp(lag, .42, sm((13 - b) / 11.5)); const rim = sm((hypot(x * .92, min(0, z - 40) * .0 + max(0, z - 40) * 1.5) - 52) / 18); lag = lerp(lag, -2.1, rim * .55);
-  let deep = -24.4 - .9 * (fb(x * .05 + 3, z * .05) - .5) * 2; const p = hypot(x - PLAZA.x, z - PLAZA.z); deep = lerp(deep, PLAZA.y - .55, sm((PLAZA.r + 6 - p) / 6)); const edge = -67 + 4 * sin(x * .09) + .004 * x * x - z; deep -= 34 * sm(edge / 16) + max(0, edge) * .3; const t = sm((10.6 - d) / 4.6); let y = lerp(lag, deep, t); if (d < 12 && d > -14) { const [c, f] = caveXZ(x, z); if (c < 3.4) y = min(y, lerp(f - 2.2, y, sm((c - 1.2) / 2.2))); } return y;
+  let deep = -24.4 - .9 * (fb(x * .05 + 3, z * .05) - .5) * 2; const p = hypot(x - PLAZA.x, z - PLAZA.z); deep = lerp(deep, PLAZA.y - .55, sm((PLAZA.r + 6 - p) / 6)); const edge = -67 + 4 * sin(x * .09) + .004 * x * x - z; deep = lerp(deep, -34 - 1.0 * (fb(x * .06 + 11, z * .06) - .5) * 2, sm(edge / 15)); { const e2 = -133 + 5 * sin(x * .07 + 1) + .003 * x * x - z; deep -= 40 * sm(e2 / 17) + max(0, e2) * .55; const v = hypot(x - VENTS[0], z - VENTS[1]); if (v < 14) deep += 1.6 * sm((14 - v) / 10) + .5 * sin(x * .9) * sin(z * .8) * sm((12 - v) / 4); } const t = sm((10.6 - d) / 4.6); let y = lerp(lag, deep, t); if (d < 12 && d > -14) { const [c, f] = caveXZ(x, z); if (c < 3.4) y = min(y, lerp(f - 2.2, y, sm((c - 1.2) / 2.2))); } return y;
 }
 const PASS = 8.5;
 // the rock: under 0 inside, over 0 in open water
@@ -41,13 +43,13 @@ export function rock(x, y, z) {
   if (r < 4) r += .95 * (n3(x * .62, y * .62, z * .62) - .5) + .42 * (n3(x * 1.5, y * 1.5, z * 1.5 + 3) - .5); return r;
 }
 // anything else you can bump into: upright posts [x, z, y0, y1, r] and turned boxes [x, y, z, half w, half h, half d, turn]
-export const POSTS = [], BLOCKS = [];
+export const POSTS = [], BLOCKS = [], EXTRA = {};
 export function field(x, y, z) {
-  const g = height(x, z); let d = min((y - g) * .85, rock(x, y, z)); if (g > -2.2) d = min(d, (-1.05 - g) * 2.2); for (const p of POSTS) { const e = hypot(x - p[0], z - p[1]) - p[4]; if (e > d) continue; const v = max(p[2] - y, y - p[3]); d = min(d, v > 0 ? hypot(max(e, 0), v) : e); }
+  const g = height(x, z); let d = min((y - g) * .85, rock(x, y, z)); if (z < -80 && EXTRA.f) d = min(d, EXTRA.f(x, y, z)); if (g > -2.2) d = min(d, (-1.05 - g) * 2.2); for (const p of POSTS) { const e = hypot(x - p[0], z - p[1]) - p[4]; if (e > d) continue; const v = max(p[2] - y, y - p[3]); d = min(d, v > 0 ? hypot(max(e, 0), v) : e); }
   for (const b of BLOCKS) { const dx = x - b[0], dy = y - b[1], dz = z - b[2]; if (dx * dx + dy * dy + dz * dz > (b[3] + b[4] + b[5] + 2) ** 2) continue; const c = cos(b[6] || 0), s = sin(b[6] || 0), a = abs(dx * c - dz * s) - b[3], e = abs(dy) - b[4], f = abs(dx * s + dz * c) - b[5]; d = min(d, hypot(max(a, 0), max(e, 0), max(f, 0)) + min(0, max(a, e, f))); } return d;
 }
 // gentle water that turns you round at the edge of things
-export function current(x, y, z) { const B = BOUNDS, k = (v, a) => sm(v / a) * 3.2 + max(0, v - a) * 1.3; return [k(B[0] + 8 - x, 8) - k(x - B[2] + 8, 8), 0, k(B[1] + 8 - z, 8) - k(z - B[3] + 8, 8)]; }
+export function current(x, y, z) { const B = BOUNDS, k = (v, a) => sm(v / a) * 3.2 + max(0, v - a) * 1.3; return [k(B[0] + 8 - x, 8) - k(x - B[2] + 8, 8), y < -46 ? min(4, (-46 - y) * .55) : 0, k(B[1] + 8 - z, 8) - k(z - B[3] + 8, 8)]; }
 // what the bed is made of: sand, rubble, rock, gravel
 export function bed(x, z) { const d = z - wall(x), r = sm((15 - abs(d - 2)) / 7) * .9, p = hypot(x - PLAZA.x, z - PLAZA.z); let rub = r * (.35 + .9 * n2(x * .3, z * .3)); for (const h of HEADS) rub = max(rub, sm((h[3] + 3.2 - hypot(x - h[0], z - h[2])) / 3) * .8); rub = max(rub, sm((PLAZA.r + 9 - p) / 6) * .35 * n2(x * .5, z * .5) * 1.6); const g = sm((n2(x * .09 + 8, z * .09) - .62) / .15) * .6; return [max(.02, 1 - rub - g), rub, 0, g]; }
 // sea grass grows in the lagoon near the islet and in patches elsewhere
