@@ -1,6 +1,6 @@
 # Playable worlds
 
-Eleven small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
+Thirteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
 
 | World | What you do there | How it was made |
 | --- | --- | --- |
