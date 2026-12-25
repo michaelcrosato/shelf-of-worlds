@@ -62,12 +62,13 @@ Each one has to add something the engine cannot do yet, or a clearly different w
 | 5 | Faster to open and lighter on phones; one sound balance and better music; a careful pass over the nine older worlds with fresh eyes | done, 25 December; first release on 52in1 (eleven worlds) |
 | 6 | Lantern fair and Fox wood, two new worlds; two players and skies for the jungle and the roofs; a photo mode and a passport; people no longer hide you from the camera | done, 25 December |
 | 7 | The two weakest things in nine older worlds: a lit diner and tracks in the canyon, a rock outcrop in the park, a mosaic in the market, a paved star in the harbour, coral gardens on the reef's bare sand, backs of houses and a tracked sled run in the village, patches of grass on the islands, a jigsaw and spilled buttons in the toy room, no more repeating pits on the moon | done, 25 December; second release on 52in1 (thirteen worlds) |
+| 8 | Small fixes: a lighter night in the fox's wood, a softer sea in the harbour, real ice on the sled run, a grassy bank on the islands, tracks and boot prints on the moon | done, 25 December; third release on 52in1 |
 
 ## What is left, best first
 
 1. **Try it on real things**: a phone, a controller, a graphics card, and ears. Everything so far was drawn in software and counted by tests; difficulty was tuned by scripts.
 2. **Fair:** the coaster's near ground is dark between lamps; the wheel is seen from the seat only; the run on foot is short.
-3. **Fox:** the seasons do not turn at the end; the night at Low draws 455,000 triangles, over the aim of 350,000.
-4. **Harbour:** hard edged patches in the sea's reflections. **Park:** smooth loose boulders. **Village:** the blue ice stretch is plain. **Islands:** a stretched bank on the orchard path. **Moon:** few tracks in the yard.
+3. **Fox:** the seasons do not turn at the end.
+4. **Harbour:** large dark patches on the sea near the isle. **Park:** smooth loose boulders.
 5. **Words in other languages**: English only so far, where 52in1's games play in ten.
 6. New worlds after these: a night train through mountains, a lighthouse in a storm, a balloon race.
