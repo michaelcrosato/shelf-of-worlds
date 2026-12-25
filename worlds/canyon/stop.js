@@ -2,6 +2,7 @@
 import { THREE } from '../../engine/world.js';
 import { Geo, curve, sag, random } from '../../engine/gfx/geo.js';
 import { letters, wall, window_ } from '../../engine/kit/build.js';
+import { pane } from '../../engine/gfx/rooms.js';
 import { cafeTable, cafeChair, parasol, bin } from '../../engine/kit/street.js';
 import { land, at, side, AT, sm, mix, noise } from './plan.js';
 const { sin, cos, PI, max, min, abs, atan2, hypot } = Math;
@@ -16,13 +17,15 @@ const drum = (g, x, z, c, y = land(x, z)) => { g.set({ l: 'panel', c, u: .8, r: 
 export const crate = (g, x, z, ry, w = .8, h = .5, d = .6, y = land(x, z)) => { g.push(x, y, z, ry); g.set({ l: 'timber', c: [.78, .58, .38], u: 1 });
   for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { g.push(0, h * (i + .5) / 3, s * d / 2).box(w, h / 3 - .015, .025, .004).pop(); g.push(s * w / 2, h * (i + .5) / 3, 0).box(.025, h / 3 - .015, d, .004).pop(); } g.push(0, h - .01, 0).box(w, .025, d, .004).pop(); g.pop(); };
 
-export function stop(W, g, gl, fl, neon) {
+// rm: panes with a room behind them (gfx/rooms.js)
+export function stop(W, g, rm, fl, neon) {
   const S = W.space, Y = 2.37, R = random(5);
   // ---- the diner: a long low room with a round end, glass all along the front, a roof that floats out over it
   { const [x, z] = PLACES.diner; g.push(x, Y, z); const w = 15, d = 7.2, h = 3.3, X = w / 2; g.set({ l: 'concrete', c: [.86, .74, .62], u: .3 }); g.push(0, .06, .3).box(w + 1.6, .30, d + 1.8, .03).pop(); g.push(0, .2, 0); g.set(CREAM);
     const xs = [[-6.7, -4.5], [-4.2, -2.0], [-1.7, .5], [2.6, 4.7], [5.0, 7.0]], ys = [[.95, 2.55]]; g.push(0, 0, d / 2); wall(g, -X, .75, 0, h, xs.slice(0, 3), ys); wall(g, 2.25, X, 0, h, xs.slice(3), ys); g.patch([.75, 2.6, 0], [1.5, 0, 0], [0, h - 2.6, 0]);
-    for (const [a, b] of xs) window_(g, gl, a, b, .95, 2.55, { d: .18, kind: 'shop', frame: { l: 'plastic', c: [.80, .12, .05], r: -.1 }, sill: false, blind: false, lit: 1, glow: .55 });
-    g.set({ l: 'plastic', c: [.80, .12, .05], r: -.15 }); for (const e of [.80, 2.2]) g.push(e, 1.3, -.05).box(.10, 2.6, .10, .01).pop(); g.push(1.5, 2.55, -.05).box(1.5, .10, .10, .01).pop(); gl.m = g.m; gl.nm = g.nm; gl.set({ l: 'plastic', c: [1.6, 1.1, .6], g: .5 }); gl.patch([.85, .1, -.08], [1.3, 0, 0], [0, 2.4, 0]);
+    { const no = new Geo(1), RW = 13.8, room = (a, b, y0, y1, z) => pane(rm, [[a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z]], { w: RW, h: 3.1, kind: 'cafe', seed: .43, lit: .95, uv: [[a, y0], [b, y0], [b, y1], [a, y1]].map(([u, v]) => [u + RW / 2, v + .02]) }); rm.m = g.m; rm.nm = g.nm; // one long lit room behind all the glass, the same one from every window
+      for (const [a, b] of xs) { window_(g, no, a, b, .95, 2.55, { d: .18, kind: 'shop', frame: { l: 'plastic', c: [.80, .12, .05], r: -.1 }, sill: false, blind: false }); room(a, b, .95, 2.55, -.168); } room(.85, 2.15, .1, 2.5, -.08); }
+    g.set({ l: 'plastic', c: [.80, .12, .05], r: -.15 }); for (const e of [.80, 2.2]) g.push(e, 1.3, -.05).box(.10, 2.6, .10, .01).pop(); g.push(1.5, 2.55, -.05).box(1.5, .10, .10, .01).pop();
       g.set(STEEL); g.push(1.95, 1.1, .02).box(.03, .5, .04, .008).pop();
     g.set(TEAL); g.push(0, .47, .025).box(w + .04, .86, .05, .01).pop(); g.set({ ...STEEL }); for (const y of [.90, .80, .70]) g.push(0, y, .056).box(w + .06, .035, .02, .004).pop(); g.pop(); // sides, back
     g.set(CREAM); g.patch([X, 0, d / 2], [0, 0, -d], [0, h, 0], 4); g.patch([-X, 0, -d / 2], [0, 0, d], [0, h, 0], 4); g.patch([X, 0, -d / 2], [-w, 0, 0], [0, h, 0], 4); g.set(TEAL); for (const s of [-1, 1]) g.push(s * (X + .02), .47, 0).box(.05, .86, d + .04, .01).pop();
@@ -106,3 +109,12 @@ export function bale(g, x, y, z, ry) {
   g.surf((u, v) => { const a = u * 2 * PI, q = (v - .5) * PI, sq = (c, p) => Math.sign(c) * Math.abs(c) ** p, r = 1 + .035 * sin(a * 5 + e) + .03 * sin(q * 7 + a * 3 + e); return [sq(cos(a), .32) * sq(cos(q), .30) * .69 * r, sq(sin(q), .34) * .285 * r, -sq(sin(a), .32) * sq(cos(q), .30) * .30 * r]; }, 14, 5, { both: false, size: [3.6, 1.1], col: (u, v) => [...g.s.c, .55 + .45 * v] });
   g.set({ l: 'fabric', c: [.80, .25, .10], u: 2 }); for (const q of [-.34, .34]) g.tube([[q, -.27, .30], [q, .27, .305], [q, .292, 0], [q, .27, -.305], [q, -.27, -.30]], .012, 3); g.set({ l: 'plastic', c: [1.25 * k, .92 * k, .46 * k], r: .3 }); for (let i = 0; i < 6; i++) { const a = i * 2.4 + e, px = .60 * sin(a * 1.7), up = i % 3 ? .27 : -.24, s = i % 2 ? 1 : -1; g.tube([[px, up, s * (up > 0 ? .16 : .28)], [px + .10 * cos(a), up + (up > 0 ? .07 : .01), s * (.30 + .10 * sin(a) ** 2)]], .006, 3); } g.pop(); }
 void noise; void sm;
+// the diner's room with its lamps turned up, so that it reads as lit against a bright desert and glows at dusk
+export function lampsOn(W) { const m = W.mat({ rooms: 1 }), a = 'col=mix(in_*(1.-fr)*.94+'; if (!m.fragmentShader.includes(a)) throw new Error('the surface shader changed: stop.js needs a look'); m.fragmentShader = m.fragmentShader.replace(a, 'in_*=vec3(5.6,2.9,1.15); in_/=1.+in_*.55; ' + a); return m; }
+// and what falls out of its windows after dark: a warm patch on the sand before each of them
+export function spill(W) {
+  const [x, z] = PLACES.diner, rows = [0, .8, 1.32, 1.36, 2.2, 3.4, 5, 7.2, 10], P = [], I = [], N = 20; rows.forEach((d, j) => { for (let i = 0; i <= N; i++) { const a = x - 11 + 22 * i / N, b = z + 3.62 + d; P.push(a, j < 3 ? 2.60 : max(land(a, b), 0) + .05, b); if (j && i) { const k = j * (N + 1) + i; I.push(k, k - N - 1, k - 1, k - 1, k - N - 1, k - N - 2); } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uGain: W.R.U.uGain, uK: { value: 0 } }, vertexShader: `out vec2 q; void main(){ q=position.xz-vec2(${x.toFixed(2)},${(z + 3.62).toFixed(2)}); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    fragmentShader: 'precision highp float; in vec2 q; uniform float uK,uGain; out vec4 o; void main(){ float a=0.,w=.85+q.y*.30; float X[6]=float[6](-5.6,-3.1,-.6,1.5,3.65,6.0); for(int i=0;i<6;i++){ float e=(q.x-X[i])/w; a+=exp(-e*e*e*e)*(i==3?.8:1.); } a*=exp(-q.y*.27)*smoothstep(10.,5.,q.y)*smoothstep(11.,8.5,abs(q.x))/(.8+.2*w); o=vec4(vec3(.60,.27,.095)*a*uK*1.9*uGain,0.); }' })); m.renderOrder = 4; m.visible = false; m.userData.noRain = m.userData.noMirror = true; W.root.add(m); return m;
+}

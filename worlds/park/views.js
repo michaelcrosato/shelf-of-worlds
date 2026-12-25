@@ -21,6 +21,7 @@ export default {
   picnic: { eye: [31.2, 1.5, 4.8], at: [33, .5, 1.6], fov: 45 },
   row: W => { const b = W.boats.find(b => b.row); return { eye: [b.x + 3.6, .6, b.z + 3.2], at: [b.x, -.1, b.z], fov: 45, t: .1 }; },
   dog: W => { const s = W.stray; return { eye: [s.x + 1.8, 1.4, s.z + 1.8], at: [s.x, .7, s.z], fov: 45, t: .05 }; },
+  rock: { eye: [77, 1.9, 32], at: [87, 1.7, 20], fov: 52 },
   walkers: W => { const w = W.walkers.list.find(q => q.p.hold === 'leash').p; return { eye: [w.x + Math.sin(w.ry) * 3.4 + .8, w.y + 1.5, w.z + Math.cos(w.ry) * 3.4], at: [w.x, w.y + .8, w.z], fov: 45, t: .05 }; },
   above: { eye: [40, 60, 110], at: [40, 0, 0], fov: 60 },
   // where you really stand

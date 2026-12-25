@@ -7,7 +7,7 @@ import { ground, cliffs, beyond, water, shafts, mirage } from './land.js';
 import { harden, ROCK, RAILS } from './solid.js';
 import { Beams } from '../../engine/gfx/lampglow.js';
 import { shower } from '../../engine/gfx/weather.js';
-import { stop, neonMat, PLACES } from './stop.js';
+import { stop, neonMat, PLACES, lampsOn, spill } from './stop.js';
 import { trestle, railway, props, Train } from './props.js';
 import { plants, rollWeeds } from './plants.js';
 import { folk, moveFolk } from './folk.js';
@@ -34,10 +34,10 @@ export const world = {
     dusk: { name: 'Dusk', help: 'The sun is down, the rock is still warm, and the headlights are on.', set: { lamps: 1 }, look: { sky: { zen: [.042, .115, .370], hor: [.58, .35, .42], gnd: [.060, .092, .200], glow: [1.15, .44, .14], disk: [0, 0, 0], sun: [-.86, .128, .46], k: [3.3, 5, 4.4, 9], stars: .55, ambient: 1.02, clouds: { cover: .34, lit: [1.9, .62, .36], dark: [.13, .12, .24] } }, sunCol: [.46, .23, .16], fill: [.022, .048, .128], haze: { density: [.0010, .0014, .05, 0], color: [.080, .092, .170], sun: [.44, .19, .11, .62] }, grade: { exposure: .98, contrast: .42, saturation: .92, bloomMix: .09, bloomAdd: .055, lo: [-.010, .001, .030], hi: [.012, .004, -.004] } } },
     storm: { name: 'Dust storm', help: 'The wind picks up the dry lake and carries it off down the road.', set: { sand: 1, lamps: .8 }, look: { sky: { zen: [.46, .31, .18], hor: [.74, .48, .27], gnd: [.42, .27, .17], glow: [.70, .46, .21], disk: [2.6, 1.9, 1.1], k: [2.0, 5, 4, 9], ambient: 1.0, clouds: { cover: .62, tall: 1.2, thick: 1.1, scale: .5, streak: .5, lit: [1.15, .76, .43], dark: [.44, .29, .18], seed: 7.7 } }, sunCol: [1.55, 1.0, .54], fill: [.13, .09, .06], haze: { density: [.0062, .0105, .045, 0], color: [.42, .275, .155], sun: [.62, .40, .19, .60], reach: 260, sky: .72 }, grade: { exposure: .62, contrast: .42, saturation: .98, lo: [.004, .000, .004], hi: [.010, .004, -.010] } } }
   },
-  weather(W, v) { W.beams ||= new Beams(W.R, 5, { ground: [.62, .36, .20] }); W.sand ||= shower(W.R, { lean: '-.93,-.045,.36', speed: 19, long: 3.2, thick: 1.7, color: [1.9, 1.15, .62], splashes: 0, count: 1500 }); W.dark = v.lamps; W.sand.set(v.sand); W.sound.rate('storm', v.sand); },
+  weather(W, v) { W.beams ||= new Beams(W.R, 5, { ground: [.62, .36, .20] }); W.sand ||= shower(W.R, { lean: '-.93,-.045,.36', speed: 19, long: 3.2, thick: 1.7, color: [1.9, 1.15, .62], splashes: 0, count: 1500 }); W.dark = v.lamps; if (W.spill) { W.spill.visible = v.lamps > .02; W.spill.material.uniforms.uK.value = v.lamps; } W.sand.set(v.sand); W.sound.rate('storm', v.sand); },
   *build(W) {
     harden(W.space); yield 'Laying down the rock'; yield* ground(W); yield 'Raising the walls'; yield* cliffs(W); yield* beyond(W); water(W); yield 'Opening the diner'; yield* furnish(W); yield 'Planting the cactus'; yield* plants(W); signs(W); shafts(W); mirage(W);
-    yield 'Warming the engines'; W.fx = new Fx(W); W.rally = new RallySet(W, [0, 1, 2, 3]); yield; W.driver = W.crowd.person({ body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'bald', hat: 'racer', gloves: true, top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.92, .30, .06], at: { x: 0, z: 0 } });
+    yield 'Warming the engines'; W.fx = new Fx(W); W.fx.before(); W.rally = new RallySet(W, [0, 1, 2, 3]); yield; W.driver = W.crowd.person({ body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'bald', hat: 'racer', gloves: true, top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.92, .30, .06], at: { x: 0, z: 0 } });
       W.driver.visible = false; folk(W); yield* more(W); W.ghostCar = ghostCar(W, 0); return {};
   },
   ready(W) {
@@ -79,8 +79,8 @@ export const world = {
 const chip = (W, k) => W.input.chip?.(k) || '';
 const STALL = [-23.8, 167.0, .72];
 function* furnish(W) {
-  const g = new Geo(21), gl = new Geo(22), fl = new Geo(23), n = new Geo(24), w = new Geo(25), c = { cells: [90, 90] }; stop(W, g, gl, fl, n); yield; trestle(W, g); yield; railway(W, g, w); yield; props(W, g); yield;
-  W.add(g, { ...c, bump: 1 }); yield; W.add(gl, { ...c, glass: 1, cast: false }); W.add(fl, { ...c, sway: [.0, .055, 0, 1], side: THREE.DoubleSide }); W.add(w, { cells: [180, 0], cast: false }); const m = new THREE.Mesh(n.geometry(), neonMat(W.R)); m.userData.noRain = true; W.root.add(m); W.neon = m; W.train = new Train(W);
+  const g = new Geo(21), rm = new Geo(22), fl = new Geo(23), n = new Geo(24), w = new Geo(25), c = { cells: [90, 90] }; stop(W, g, rm, fl, n); yield; trestle(W, g); yield; railway(W, g, w); yield; props(W, g); yield;
+  W.add(g, { ...c, bump: 1 }); yield; W.add(rm, { material: lampsOn(W), cast: false }); W.spill = spill(W); W.add(fl, { ...c, sway: [.0, .055, 0, 1], side: THREE.DoubleSide }); W.add(w, { cells: [180, 0], cast: false }); const m = new THREE.Mesh(n.geometry(), neonMat(W.R)); m.userData.noRain = true; W.root.add(m); W.neon = m; W.train = new Train(W);
     W.propTris = g.tris; tarmac(W); yield;
 }
 // the old piece of tarmac through the stop: broken at the edges, patched, with what is left of a line

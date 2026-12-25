@@ -29,9 +29,9 @@ export class Lunar {
     f = swap(f, TEX, `
     #ifdef LAND
       float dd=length(cameraPosition-vP); vec2 mu=mapUV(vP.xz); vec4 rl=texture(uRelief,mu); vec2 rn=rl.rg*2.-1.; float inm=step(max(abs(mu.x-.5),abs(mu.y-.5)),.4995); N=normalize(mix(N,vec3(rn.x,sqrt(max(.02,1.-dot(rn,rn))),rn.y),inm)); landLit=mix(vCol.a,rl.a,inm);
-      const mat2 rt=mat2(.803,.596,-.596,.803); vec2 p=vP.xz,p2=rt*p; vec4 A1=texture(uAlb,vec3(p*.0437,vLayer)),T1=texture(uNrm,vec3(p*.0437,vLayer)),A2=texture(uAlb,vec3(p2*.187,vLayer)),T2=texture(uNrm,vec3(p2*.187,vLayer)); float nr=smoothstep(26.,5.,dd); vec4 A3=vec4(.5),T3=vec4(.5);
+      const mat2 rt=mat2(.803,.596,-.596,.803); vec2 p=vP.xz,p2=rt*p; vec2 wv=vec2(sin(p.y*.043+.8*sin(p.x*.031)),sin(p.x*.057+1.1*sin(p.y*.037))); /* the small pits lie thick in some places and thin in others, and their picture is bent, so that no row of it shows */ float pit=smoothstep(-.45,.75,sin(p.x*.071+1.7*wv.x)*sin(p.y*.083+1.9*wv.y)+.35*wv.x*wv.y); p2=p2*.187+wv.yx*.42; vec4 A1=texture(uAlb,vec3(p*.0437,vLayer)),T1=texture(uNrm,vec3(p*.0437,vLayer)),A2=texture(uAlb,vec3(p2,vLayer)),T2=texture(uNrm,vec3(p2,vLayer)); A2.rgb=mix(vec3(.86),A2.rgb,.35+.65*pit); float nr=smoothstep(26.,5.,dd); vec4 A3=vec4(.5),T3=vec4(.5);
       if(nr>0.){ A3=texture(uAlb,vec3(p*.93,vLayer)); T3=texture(uNrm,vec3(p*.93,vLayer)); }
-      float far=smoothstep(90.,420.,dd); vec4 A=vec4(sqrt(A1.rgb*A2.rgb)*mix(vec3(1.),A3.rgb*1.16,nr*.7),A1.a),T=vec4(.5,.5,.9,0.); vec2 nmL=(T1.rg*2.-1.)*.62*(1.-far*.6)+((T2.rg*2.-1.)*rt)*.60+(T3.rg*2.-1.)*.62*nr; A.rgb*=sqrt(rl.b*2.*inm+vCol.r*(1.-inm)*1.);
+      float far=smoothstep(90.,420.,dd); vec4 A=vec4(sqrt(A1.rgb*A2.rgb)*mix(vec3(1.),A3.rgb*1.16,nr*.7),A1.a),T=vec4(.5,.5,.9,0.); vec2 nmL=(T1.rg*2.-1.)*.62*(1.-far*.6)+((T2.rg*2.-1.)*rt)*(.16+.54*pit)+(T3.rg*2.-1.)*.62*nr; A.rgb*=sqrt(rl.b*2.*inm+vCol.r*(1.-inm)*1.);
     #else
       ${TEX}
     #endif`);

@@ -1,7 +1,8 @@
 // What the wheels throw up, and the marks they leave.
 import { Dust, Marks } from '../../engine/gfx/dust.js';
 import { Sparks } from '../../engine/gfx/weather.js';
-import { land, wet } from './plan.js';
+import { curve } from '../../engine/gfx/geo.js';
+import { land, wet, YARD } from './plan.js';
 const { sin, cos, max, min, abs, random, hypot } = Math, R1 = (a, b) => a + (b - a) * random();
 const EARTH = { gravel: [.80, .50, .33], sand: [.84, .46, .29], lake: [.92, .74, .55], tarmac: [.55, .42, .35], wood: [.62, .46, .34], rock: [.72, .42, .28] };
 export class Fx {
@@ -29,6 +30,11 @@ export class Fx {
   burst(x, y, z, n, o = {}) { for (let i = 0; i < n * this.k; i++) { const a = R1(0, 6.3), s = R1(.4, 1) * (o.speed || 3);
     this.dust.puff(x + cos(a) * .4, y + .15, z + sin(a) * .4, cos(a) * s + (o.vx || 0), R1(.4, 1.6) * (o.up || 1), sin(a) * s + (o.vz || 0), { size: R1(.25, .5), grow: R1(1.2, 2.6) * (o.grow || 1), life: R1(1.4, 3), fall: -.08, alpha: o.alpha || .55, c: o.c || EARTH.gravel }); } }
   splash(x, y, z, n, k = 1) { for (let i = 0; i < n * this.k; i++) { const a = R1(0, 6.3), s = R1(.6, 4) * k; this.dust.puff(x, y, z, cos(a) * s, R1(2, 6) * k, sin(a) * s, { size: R1(.12, .3), grow: R1(.4, 1.3), life: R1(.6, 1.1), fall: 9.8, alpha: .8, c: [.86, .86, .84], wet: 1 }); } }
+  // who was here before you: in to the pumps and out again, away from the stall, and somebody who could not help going round twice
+  before() {
+    const T = [[YARD, .46], [YARD.map(([x, z], i) => [x + 1.5 * sin(i * 1.7), z - 1.1 + .9 * cos(i * 2.3)]), .34], [[[-24.4, 166.3], [-21, 170.2], [-14, 175.6], [-3, 180.2], [8, 185], [15, 188.6]], .46], [Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 3.7 * Math.PI + 2.2, r = 3.5 + .5 * sin(i * .45); return [-18.6 + r * cos(a), 172.2 + r * sin(a)]; }), .62]];
+    for (const [P, k] of T) { const L = curve(P.map(([x, z]) => [x, 0, z]), P.length * 9), W = [{}, {}]; for (let i = 0; i < L.length; i++) { const a = L[max(0, i - 1)], b = L[min(L.length - 1, i + 1)], u = b[0] - a[0], v = b[2] - a[2], l = hypot(u, v) || 1, e = min(1, i / 6, (L.length - 1 - i) / 6); W.forEach((w, j) => { const s = j ? .74 : -.74, x = L[i][0] + v / l * s, z = L[i][2] - u / l * s; this.marks.line(w, x, land(x, z), z, .125, k * e); }); } }
+  }
   update(dt) { this.dust.update(dt); this.sparks.update(dt); }
 }
 void abs; void wet;

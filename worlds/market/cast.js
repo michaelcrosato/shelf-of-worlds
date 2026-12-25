@@ -30,6 +30,6 @@ export function cast(E, H, buf, tex) {
     npc(spec) {
       const cook = spec.act === 'cook' || spec.act === 'work', long = spec.hair[0] > .1 || spec.hat === '', names = ['legs', 'boots', 'soles', 'jacket', 'sleeves', 'hands', 'head', 'eyes', 'lids', 'brows', long ? 'hair_bob' : 'hair_short']; if (spec.hat) names.push('hat_' + spec.hat); if (cook) names.push('apron');
       const skin = SKIN[(spec.id.charCodeAt(1) + spec.id.charCodeAt(0)) % 5]; const r = rig(dress('npc', names, T({ top: spec.top, pants: spec.pants, skin, hair: spec.hair, boot: [.10, .075, .065], hat: spec.pants.map(v => v * 1.6 + .03), band: [.88, .86, .80], apron: spec.act === 'cook' ? [.12, .13, .16] : [.30, .20, .13] }))); let u; if (spec.umb) { u = new THREE.Mesh(dress('npc', ['umb_top', 'umb_frame'], T({ umb: [...spec.umb, .30] })), hard); u.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.1); u.position.set(.243, 2.0, .325); r.obj.add(u); }
-      return { obj: r.obj, update(s) { pose(r, s); if (u) { u.rotation.z = .05 * sin(s.t * 1.3 + s.id); u.rotation.x = -.10 + .03 * sin(s.t * 1.7 + s.id); } } };
+      return { obj: r.obj, update(s) { pose(r, s); if (u) { u.visible = !!s.umb; u.rotation.z = .05 * sin(s.t * 1.3 + s.id); u.rotation.x = -.10 + .03 * sin(s.t * 1.7 + s.id); } } };
     } };
 }

@@ -152,3 +152,6 @@ export { sdf, inside, blob };
 // where the ground drops away beside the road, a row of white guard stones: [side, from, to]. No car goes through them
 export const EDGE = [[-1, 1328, 1392], [-1, 1706, 1850], [1, 1204, 1284], [1, 1404, 1508], [1, 1712, 1932]], EDGE_AT = 1.4;
 export const guarded = (s, sd) => { for (const [k, a, b] of EDGE) if (k === sd && s > a && s < b) return true; return false; };
+// the way in past the pumps and out again, worn hard by everybody who ever stopped here
+export const YARD = [[-84, 181.4], [-62, 180.2], [-42, 176.4], [-26, 173.6], [-12, 173.4], [0, 174.6], [9, 180], [17, 188.4]];
+export const yard = (x, z) => { if (z < 164 || z > 194 || x < -92 || x > 26) return 0; let m = 99; for (let i = 1; i < YARD.length; i++) { const [a, b] = YARD[i - 1], [c, d] = YARD[i], u = c - a, v = d - b, t = max(0, min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); m = min(m, hypot(x - a - u * t, z - b - v * t)); } return 1 - sm((m - 1.7) / 1.7); };

@@ -22,15 +22,15 @@ const TX = 56, TZ = 68;
 const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => q.map(v => v * C * .85));
 export class Ground {
   constructor(W) { this.W = W; this.T = []; this.mat = W.mat({ land: 1, bump: 1.0 }); }
-  *build() { const W = this.W; for (let j = 0; j < NZ - 1; j += TZ) { for (let i = 0; i < NX - 1; i += TX) { const L = [1, 2, 4].map(s => this.tile(i, j, s)), t = { x: X0 + (i + TX / 2) * C, z: Z0 + (j + TZ / 2) * C, holes: L[0].holes, on: -1 }; t.m = L.map(g => W.add(g.geo, { material: this.mat, ground: true, cast: false }));
+  *build() { const W = this.W; for (let j = 0; j < NZ - 1; j += TZ) { for (let i = 0; i < NX - 1; i += TX) { const L = [1, 2, 4].map(s => this.tile(i, j, s)), t = { x: X0 + (i + TX / 2) * C, z: Z0 + (j + TZ / 2) * C, holes: L[0].holes, on: -1 }; t.m = L.map(g => W.add(g.geo, { material: this.mat, rims: 1, ground: true, cast: false }));
     t.m.forEach(m => { m.visible = false; }); t.m[1].visible = true; this.T.push(t); } yield; } }
   tile(i0, j0, s) {
     const nx = TX / s, nz = TZ / s, w = nx + 1, n = w * (nz + 1), skirt = 2 * (nx + nz) * 2 + 8, p = new Float32Array((n + skirt) * 3), nr = new Int8Array((n + skirt) * 4), c = new Uint8Array((n + skirt) * 4).fill(180), f = new Uint8Array((n + skirt) * 4), I = []; let holes = 0; const at = (i, j) => G[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
     const put = (k, i, j, dy) => { p[k * 3] = X0 + i * C; p[k * 3 + 1] = at(i, j) - dy; p[k * 3 + 2] = Z0 + j * C; const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * C), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * C), l = 127 / sqrt(1 + gx * gx + gz * gz); nr[k * 4] = -gx * l; nr[k * 4 + 1] = l; nr[k * 4 + 2] = -gz * l; f[k * 4] = LAYER.regolith; f[k * 4 + 2] = 128; c[k * 4 + 3] = 255; };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) put(j * w + i, i0 + i * s, j0 + j * s, 0);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * w + i, b = a + 1, d = a + w, e = d + 1, x = X0 + (i0 + (i + .5) * s) * C, z = Z0 + (j0 + (j + .5) * s) * C; if (s === 1 && (hole(x, z, land(x, z)) || TUBE.near(x, z) && EDGE.some(([a, b]) => hole(x + a, z + b, land(x + a, z + b))))) { holes++; continue; } if ((i + j) & 1) I.push(a, d, b, b, d, e); else I.push(a, d, e, a, e, b); }
-    let k = n; const edge = (N, fn) => { const st = k; for (let q = 0; q <= N; q++) { const [i, j] = fn(q); put(k++, i0 + i * s, j0 + j * s, .5 + s * .6); if (q) { const a = fn(q - 1), u = a[1] * w + a[0], v = j * w + i; I.push(u, st + q - 1, v, v, st + q - 1, st + q, u, v, st + q - 1, v, st + q, st + q - 1); } } };
-      edge(nx, q => [q, 0]); edge(nx, q => [q, nz]); edge(nz, q => [0, q]); edge(nz, q => [nx, q]);
+    let k = n; const edge = (N, back, fn) => { /* only the side that looks out of the tile: the other is never seen */ const st = k; for (let q = 0; q <= N; q++) { const [i, j] = fn(q); put(k++, i0 + i * s, j0 + j * s, .5 + s * .6); if (q) { const a = fn(q - 1), u = a[1] * w + a[0], v = j * w + i; if (back) I.push(u, v, st + q - 1, v, st + q, st + q - 1); else I.push(u, st + q - 1, v, v, st + q - 1, st + q); } } };
+      edge(nx, 1, q => [q, 0]); edge(nx, 0, q => [q, nz]); edge(nz, 0, q => [0, q]); edge(nz, 1, q => [nx, q]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aFx', new THREE.BufferAttribute(f, 4, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1)); g.computeBoundingSphere(); return { geo: g, holes };
   }
