@@ -58,6 +58,8 @@ export class Sound {
 const VOICE = {
   piano(S, o, f, t, l, k) { const L = max(.35, l * 1.3); S.tone(o, f, t, L, k * .5, { type: 'triangle', lp: f * 6, lpTo: f * 2 }); S.tone(o, f * 2.003, t, L * .5, k * .13); S.tone(o, f, t, .05, k * .15, { type: 'square', lp: 3000 }); },
   pluck(S, o, f, t, l, k) { S.tone(o, f, t, max(.5, l), k * .45, { type: 'sawtooth', lp: f * 7, lpTo: f * 1.2, q: 1.5 }); S.tone(o, f, t, max(.4, l), k * .25); },
+  // a music box: a plucked steel tooth, a little out of true (Toy room)
+  musicbox(S, o, f, t, l, k) { const w = 1 + (random() - .5) * .005; S.tone(o, f * w, t, 1.9, k * .40, { a: .002 }); S.tone(o, f * 2.01 * w, t, .9, k * .10, { a: .002 }); S.tone(o, f * 5.41, t, .22, k * .07, { a: .001 }); S.hiss(o, t, .012, k * .10, { f: 5200, q: 1.5, a: .001 }); },
   // a steel string picked near the bridge, with a slow shake (Canyon rally)
   twang(S, o, f, t, l, k) { const L = max(.45, l * 1.5); S.tone(o, f, t, L, k * .34, { type: 'sawtooth', lp: min(7000, f * 11), lpTo: f * 1.7, q: 2.4, a: .003, vib: [5.6, .005] }); S.tone(o, f * 1.004, t, L * .7, k * .20, { type: 'square', lp: f * 6, lpTo: f * 1.4, a: .003 }); S.hiss(o, t, .018, k * .16, { f: 3400, q: 1.2, a: .001 }); },
   bass(S, o, f, t, l, k) { S.tone(o, f, t, max(.25, l), k * .8, { type: 'triangle', a: .012 }); S.tone(o, f * 2, t, .12, k * .15); },

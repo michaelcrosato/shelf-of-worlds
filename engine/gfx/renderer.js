@@ -45,18 +45,20 @@ export class Renderer {
     U.uWet.value = look.wet || 0; U.uGain.value = look.gain ?? 1; U.uFin.value = 0; U.uWind.value.set(...(look.wind || [1, 0, .25, 0])); U.uSnow.value = look.snow || 0; U.uCloudSh.value.set(...(look.cloudShade || [0, 0, 0, 0])); U.uFill.value.set(...(look.fill || [0, 0, 0])); U.uSunCol.value.set(...(look.sunCol || [0, 0, 0])); if (look.sky) U.uSunDir.value.set(...look.sky.sun).normalize(); U.uBoxA.value.set(0, 0, 0, 0);
     U.uVis.value = this.openVis; U.uBounce.value = this.black; U.uGround.value = this.black; U.uMap.value.set(0, 0, 1, 1); for (const k of ['uSh0', 'uSh1', 'uSh2']) U[k].value = this.noShadow.depthTexture; for (const k of ['uVolR', 'uVolG', 'uVolB', 'uVolC']) U[k].value = this.blank3; U.uEnvOn.value = 0; U.uEnv.value = this.blankCube ||= new THREE.CubeTexture([]); U.uRainH.value = this.black;
     this.dome.visible = !!look.sky; this.camera.far = look.far || 900; this.camera.near = look.near || .12; const h = look.haze || {}; this.setGrade(look.grade || {}); const z = this.mHaze.uniforms; z.uHz.value.set(...(h.density || [0, 0, .5, .4])); z.uHzCol.value.set(...(h.color || [0, 0, 0])); z.uHzSun.value.set(...(h.sun || [0, 0, 0, .6])); z.uHzR.value.set(h.reach || 120, h.sky ?? .0, h.lamps ?? 0, h.noise ?? 0); z.uHzOut.value.set(...(h.beyond || [0, 0, 0])); z.uHzUp.value.set(...(h.beyondLow || [0, 0, 0])); this.hazeDefs(h); if (!!look.crisp !== !!this.mOut.defines.CRISP) { if (look.crisp) this.mOut.defines.CRISP = 1; else delete this.mOut.defines.CRISP; this.mOut.needsUpdate = true; }
+    // look.focus: [near, far, over, strength]: what is nearer than near, or further than far, goes soft like a photograph of small things. Needs grade.knee at 0
+    if (!!look.focus !== !!this.mOut.defines.FOCUS) { if (look.focus) this.mOut.defines.FOCUS = 1; else delete this.mOut.defines.FOCUS; this.mOut.needsUpdate = true; } if (look.focus) this.mOut.uniforms.uFoc.value.set(...look.focus);
   }
   free() {
     if (this.scene) { this.fx.clear(); this.dome.parent?.remove(this.dome); this.fx.parent?.remove(this.fx); const kill = o => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); o.dispose?.(); }; this.scene.traverse(o => { if (o !== this.scene) kill(o); }); this.castStatic?.traverse(o => { for (const m of [].concat(o.material || [])) m?.dispose(); }); this.scene.clear(); }
     for (const x of this.owned) { x.depthTexture?.dispose(); x.dispose(); } this.owned.clear(); this.mats = new Map(); this.mirrorRT = null; this.sh = null;
   }
-  // surface material. o: { crowd, sway:[bend,flutter,from,1/height], cut:leafSheet, leaf, glass, tint, snow, spark, terrain:{splat,tile,lays}, bump, rim, side, light:'sun'|'grid'|'both', lm, vlit }
+  // surface material. o: { rooms (windows with rooms behind them, rooms.js), facade (layer), fleet, folk, crowd, sway:[bend,flutter,from,1/height], cut:leafSheet, leaf, glass, tint, snow, spark, terrain:{splat,tile,lays}, bump, rim, side, light:'sun'|'grid'|'both', lm, vlit }
   surface(tex, o = {}) {
     const U = this.U, d = {}, u = PICK(U, ['uTime', 'uWind', 'uGain', 'uEnv', 'uEnvOn', 'uFin', 'uBoxA', 'uBoxB', 'uBoxC']), light = o.light || this.look.light || 'sun';
     if (light !== 'grid') { d.SUN = 1; Object.assign(u, PICK(U, SUN_U)); if (this.quality.soft4) d.SOFT4 = 1; } if (light !== 'sun') { d.GRID = 1; } Object.assign(u, PICK(U, GRID_U));
     u.uAlb = { value: tex?.alb }; u.uNrm = { value: tex?.nrm }; u.uBump = { value: o.bump ?? 1 }; u.uRim = { value: o.rim ?? 0 }; u.uTint = { value: new THREE.Color(1, 1, 1) };
     if (o.lm) { d.LM = 1; u.uLM = { value: o.lm }; u.uLMF = { value: o.lmf }; u.uLMRange = { value: o.range }; } if (o.vlit) d.VLIT = 1; if (o.skin) d.SKIN = 1;
-    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.spark) d.SPARK = 1; if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; }
+    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.rooms) d.ROOMS = 1; if (o.facade !== undefined) { d.FACADE = 1; u.uFac = { value: o.facade }; } if (o.fleet) d.FLEET = 1; if (o.folk) d.FOLK = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.spark) d.SPARK = 1; if (o.terrain) { d.TERRAIN = 1; u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; if (o.terrain.lawn) { d.LAWN = 1; u.uMask = { value: o.terrain.lawn }; } }
     const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: o.side ?? THREE.FrontSide, vertexShader: COMMON + (d.SUN ? SUN : '') + SURF_VERT, fragmentShader: COMMON + (d.SUN ? SUN : '') + (light !== 'sun' ? GRID : '') + SURF_FRAG });
     if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; this.look?.dress?.(m, o); return m;
   }
@@ -68,7 +70,7 @@ export class Renderer {
     return mesh;
   }
   castMaterial(s, dens, side) {
-    const k = [!!s.crowd, !!s.skin, s.sway || 0, s.wag || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.wag) { d.WAG = 1; u.uWag = { value: V4(s.wag) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
+    const k = [!!s.crowd, !!s.skin, !!s.folk, s.sway || 0, s.wag || 0, !!s.cut, dens, side].join(); let m = this.mats.get(k); if (m) return m; const U = this.U, d = { TOPS: 1 }, u = PICK(U, ['uTime', 'uWind']); u.uDens = { value: dens }; if (s.folk) d.FOLK = 1; if (s.crowd) { d.CROWD = 1; u.uPose = s.crowd; } if (s.skin) d.SKIN = 1; if (s.sway) { d.SWAY = 1; u.uSway = { value: V4(s.sway) }; } if (s.wag) { d.WAG = 1; u.uWag = { value: V4(s.wag) }; } if (s.cut) { d.CUT = 1; u.uLeaf = { value: s.cut }; }
     m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: THREE.DoubleSide, vertexShader: COMMON + SURF_VERT, fragmentShader: DEPTH_FRAG.replace('out vec4 o;', 'in vec3 vP; uniform float uDens; out vec4 o;').replace('o=vec4(1.)', 'o=vec4(vP.y,uDens,0.,1.)') }); this.mats.set(k, m); return m;
   }
   // ---- the ground's height as a picture, from world.map.height(x, z)
@@ -76,7 +78,7 @@ export class Renderer {
   setMap(W) { const m = W.map; if (!m) return; this.U.uMap.value.set(m.org[0], m.org[1], 1 / m.size[0], 1 / m.size[1]); m.ground ||= this.heightTexture(W); this.U.uGround.value = m.ground; }
   // ---- shadows: near (re-drawn as you walk), far (drawn once), and people and cars (drawn every frame)
   makeShadows(W) {
-    const L = this.look.shadow; if (!L) return; const q = this.quality.shadow, mk = n => { const rt = this.own(new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false })), t = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; rt.depthTexture = t; return rt; };
+    const L = this.look.shadow; if (!L) return; const q = this.quality.shadow.map((n, i) => Math.min(n, L.size?.[i] || n)), mk = n => { const rt = this.own(new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false })), t = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; rt.depthTexture = t; return rt; };
     const m = W.map, c = new THREE.Vector3(m.org[0] + m.size[0] / 2, 0, m.org[1] + m.size[1] / 2), rad = L.far || Math.hypot(...m.size) / 2;
     this.sh = { near: L.near || 30, act: L.actors || 24, far: rad, rt: q.map(mk), cam: [0, 1, 2].map(() => new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600)), at: null, c, up: L.up || 90 }; const U = this.U; ['uSh0', 'uSh1', 'uSh2'].forEach((k, i) => { U[k].value = this.sh.rt[i].depthTexture; }); U.uShK.value.set(q[0], q[1], q[2], 2 * this.sh.near / q[0] * 1.6); for (const rt of this.sh.rt) { this.renderer.setRenderTarget(rt); this.renderer.setClearColor(0xffffff, 1); this.renderer.clear(); } this.drawShadow(1, c, rad);
   }
@@ -111,8 +113,15 @@ export class Renderer {
       #ifdef CRISP
       uniform sampler2D uZ; uniform vec2 uZk; float zl(vec2 u){ return uZk.x/max(1e-7,uZk.y-texture(uZ,u).r); }
       #endif
+      #ifdef FOCUS
+      uniform sampler2D uZ,uF1,uF2; uniform vec2 uZk; uniform vec4 uFoc; float zl(vec2 u){ return uZk.x/max(1e-7,uZk.y-texture(uZ,u).r); } // uFoc: near blur gone by, far blur starts, full after so much more, how much
+      #endif
       vec3 tm(vec3 x){ float m=max(x.r,max(x.g,x.b)); x=mix(x,vec3(m),smoothstep(1.2,9.,m)*.42); return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
-      void main(){ vec2 uv=vUv; if(uUnder.x>0.){ uv+=vec2(sin(uv.y*19.+uTime*1.3),cos(uv.x*15.+uTime*1.1))*uUnder.x; uv=clamp(uv,.002,.998); } vec2 c=uv-.5; vec2 ca=c*dot(c,c)*uGr2.w; vec4 m=texture(uT,uv); vec3 s=vec3(texture(uT,uv+ca).r,m.g,texture(uT,uv-ca).b); if(uAO>0.) s*=mix(1.,texture(uA,uv).r,uAO*clamp(m.a,0.,1.));
+      void main(){ vec2 uv=vUv; if(uUnder.x>0.){ uv+=vec2(sin(uv.y*19.+uTime*1.3),cos(uv.x*15.+uTime*1.1))*uUnder.x; uv=clamp(uv,.002,.998); } vec2 c=uv-.5; vec2 ca=c*dot(c,c)*uGr2.w; vec4 m=texture(uT,uv); vec3 s=vec3(texture(uT,uv+ca).r,m.g,texture(uT,uv-ca).b); 
+        #ifdef FOCUS
+        { float z=zl(uv),k=clamp(max((z-uFoc.y)/uFoc.z,(uFoc.x-z)/uFoc.x*.8),0.,1.)*uFoc.w; if(k>.01){ s=mix(s,texture(uF1,uv).rgb,smoothstep(0.,.5,k)); s=mix(s,texture(uF2,uv).rgb,smoothstep(.35,1.,k)); } }
+        #endif
+        if(uAO>0.) s*=mix(1.,texture(uA,uv).r,uAO*clamp(m.a,0.,1.));
         
         #ifdef CRISP
         // the haze picture is small: where depth jumps, take only the haze that belongs to this side of the edge
@@ -120,7 +129,7 @@ export class Renderer {
         #else
         vec4 hz=(texture(uH,uv+uHPx*vec2(.5,1.5))+texture(uH,uv+uHPx*vec2(-1.5,.5))+texture(uH,uv+uHPx*vec2(-.5,-1.5))+texture(uH,uv+uHPx*vec2(1.5,-.5))+texture(uH,uv))*.2;
         #endif
-        s=s*hz.a+hz.rgb; vec3 b=texture(uB,uv).rgb; s=mix(s,b,uGr2.x)+b*uGr2.y; s*=uGr.x; s*=1.-dot(c*vec2(mix(1.,uAsp,.35),1.),c)*uGr2.z; vec3 g=tm(s); g=mix(g,g*g*(3.-2.*g),uGr.y); float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l),g,uGr.z); g+=uTintLo.rgb*(1.-l)*(1.-l)+uTintHi.rgb*l*l; g=pow(max(g,0.),vec3(1./2.2)); g+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr.w; o=vec4(g*uFade,1.); }`, { uTime: U.uTime, uWind: U.uWind, uT: n(null), uH: n(null), uB: n(null), uA: n(this.white), uHPx: v2(), uAsp: n(1), uFade: n(1), uAO: n(0), uGr: n(V4()), uGr2: n(V4()), uTintLo: n(V4()), uTintHi: n(V4()), uUnder: n(V4()), uZ: n(null), uZk: v2() });
+        s=s*hz.a+hz.rgb; vec3 b=texture(uB,uv).rgb; s=mix(s,b,uGr2.x)+b*uGr2.y; s*=uGr.x; s*=1.-dot(c*vec2(mix(1.,uAsp,.35),1.),c)*uGr2.z; vec3 g=tm(s); g=mix(g,g*g*(3.-2.*g),uGr.y); float l=dot(g,vec3(.3,.6,.1)); g=mix(vec3(l),g,uGr.z); g+=uTintLo.rgb*(1.-l)*(1.-l)+uTintHi.rgb*l*l; g=pow(max(g,0.),vec3(1./2.2)); g+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)*uGr.w; o=vec4(g*uFade,1.); }`, { uTime: U.uTime, uWind: U.uWind, uT: n(null), uH: n(null), uB: n(null), uA: n(this.white), uHPx: v2(), uAsp: n(1), uFade: n(1), uAO: n(0), uGr: n(V4()), uGr2: n(V4()), uTintLo: n(V4()), uTintHi: n(V4()), uUnder: n(V4()), uZ: n(null), uZk: v2(), uF1: n(null), uF2: n(null), uFoc: n(V4()) });
   }
   // grade: exposure, contrast, saturation, grain, bloomMix, bloomAdd, knee, vignette, fringe, lo (shadow tint), hi (highlight tint), under (water wobble)
   setGrade(g) { const u = this.mOut.uniforms; u.uGr.value.set(g.exposure ?? 1.12, g.contrast ?? .38, g.saturation ?? 1.1, g.grain ?? .02); u.uGr2.value.set(g.bloomMix ?? .16, g.bloomAdd ?? .055, g.vignette ?? 1.05, g.fringe ?? .006); u.uTintLo.value.set(...(g.lo || [-.003, .004, .012]), 0); u.uTintHi.value.set(...(g.hi || [0, 0, 0]), 0); u.uUnder.value.set(g.under || 0, 0, 0, 0); this.mDown.uniforms.uKnee.value = g.knee ?? 0; }
@@ -162,6 +171,6 @@ export class Renderer {
     const h = this.mHaze.uniforms; h.uDepth.value = this.rtMain.depthTexture; h.uIPV.value.multiplyMatrices(c.matrixWorld, ip); h.uCam.value.copy(c.position); this.pass(this.mHaze, this.rtHaze);
     const B = this.bl; let src = this.rtMain.texture, sw = this.W, sh = this.H; B.forEach(([a], i) => { const u = this.mDown.uniforms; u.uT.value = src; u.uPx.value.set(1 / sw, 1 / sh); u.uFirst.value = i ? 0 : 1; this.pass(this.mDown, a); src = a.texture; sw = a.width; sh = a.height; });
     let up = B[B.length - 1][0]; for (let i = B.length - 2; i >= 0; i--) { const u = this.mUp.uniforms; u.uT.value = up.texture; u.uB.value = B[i][0].texture; u.uPx.value.set(1 / up.width, 1 / up.height); this.pass(this.mUp, B[i][1]); up = B[i][1]; }
-    const f = this.mOut.uniforms; f.uT.value = this.rtMain.texture; f.uH.value = this.rtHaze.texture; f.uHPx.value.set(1 / this.rtHaze.width, 1 / this.rtHaze.height); f.uB.value = up.texture; f.uA.value = ao ? this.rtAO[1].texture : this.white; f.uAO.value = ao || 0; if (this.look.crisp) { f.uZ.value = this.rtMain.depthTexture; f.uZk.value.set(c.near * c.far / (c.far - c.near), c.far / (c.far - c.near)); } this.pass(this.mOut, null);
+    const f = this.mOut.uniforms; f.uT.value = this.rtMain.texture; f.uH.value = this.rtHaze.texture; f.uHPx.value.set(1 / this.rtHaze.width, 1 / this.rtHaze.height); f.uB.value = up.texture; f.uA.value = ao ? this.rtAO[1].texture : this.white; f.uAO.value = ao || 0; if (this.look.focus) { f.uF1.value = B[0][0].texture; f.uF2.value = (B[2] || B[1] || B[0])[0].texture; } if (this.look.crisp || this.look.focus) { f.uZ.value = this.rtMain.depthTexture; f.uZk.value.set(c.near * c.far / (c.far - c.near), c.far / (c.far - c.near)); } this.pass(this.mOut, null);
   }
 }

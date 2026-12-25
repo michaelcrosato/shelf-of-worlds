@@ -5,6 +5,7 @@ import { COMMON, SUN, GRID } from './glsl.js';
 const { sin, cos, PI, max, min, hypot } = Math;
 
 // kinds: elm, oak, willow, pine, birch, cherry. -> { wood: Geo, cards: [...] }
+// o.thin: the same tree with a lighter trunk for further off: 1 without its twigs, 2 with only half its limbs
 const KINDS = {
   elm: { h: 13, trunk: .34, fork: .30, limbs: 5, up: .82, crown: [4.6, 4.2, 4.6], cy: 8.6, sheet: 0, n: 330, size: 1.75, col: [1, 1, 1] },
   oak: { h: 11, trunk: .42, fork: .26, limbs: 6, up: .50, crown: [5.4, 3.7, 5.4], cy: 7.2, sheet: 0, n: 340, size: 1.75, col: [.86, .92, .80] },
@@ -17,8 +18,8 @@ const KINDS = {
 export function growTree(kind, seed, o = {}) {
   const K = { ...KINDS[kind], ...o }, R = random(seed * 7919 + 13), g = new Geo(seed), cards = [], C = [0, K.cy, 0], tips = [], bark = o.bark || 'bark';
   g.set({ l: bark, c: kind === 'birch' ? [1.5, 1.5, 1.45] : kind === 'cherry' ? [.75, .55, .5] : [.92, .90, .88], r: 0, u: .45 });
-  const branch = (p, d, len, r0, r1, n, sag, depth) => { // a bent tube; returns its end
-    const pts = [p.slice()], q = p.slice(), v = d.slice(); for (let i = 0; i < n; i++) { const k = .16 + .1 * depth; v[0] += R(-k, k); v[1] += R(-k, k) * .6 + sag / n; v[2] += R(-k, k); const l = hypot(...v); for (let e = 0; e < 3; e++) { v[e] /= l; q[e] += v[e] * len / n; } pts.push(q.slice()); } g.tube(pts, t => r0 + (r1 - r0) * t, depth === 0 ? 9 : depth === 1 ? 6 : 4, { ur: max(.3, r0 * 5), keep: 1, col: t => [...g.s.c, depth ? .6 + .4 * min(1, t * 2 + depth * .3) : 1] }); return [q, v]; };
+  let i0 = 0; const branch = (p, d, len, r0, r1, n, sag, depth) => { // a bent tube; returns its end
+    const pts = [p.slice()], q = p.slice(), v = d.slice(); for (let i = 0; i < n; i++) { const k = .16 + .1 * depth; v[0] += R(-k, k); v[1] += R(-k, k) * .6 + sag / n; v[2] += R(-k, k); const l = hypot(...v); for (let e = 0; e < 3; e++) { v[e] /= l; q[e] += v[e] * len / n; } pts.push(q.slice()); } if (!K.thin || depth < 2 && (K.thin < 2 || !depth || i0++ % 2)) g.tube(pts, t => r0 + (r1 - r0) * t, K.thin ? (depth ? 3 : 5) : depth === 0 ? 9 : depth === 1 ? 6 : 4, { ur: max(.3, r0 * 5), keep: 1, col: t => [...g.s.c, depth ? .6 + .4 * min(1, t * 2 + depth * .3) : 1] }); return [q, v]; };
   if (K.pine) {
     const H = K.h * R(.92, 1.08); g.tube([[0, -.2, 0], [0, H * .3, 0], [R(-.1, .1), H * .7, R(-.1, .1)], [0, H, 0]], t => K.trunk * (1 - t * .93), 8, { ur: 1.4, keep: 1 }); const rows = 20; for (let j = 0; j < rows; j++) { const t = j / (rows - 1), y = H * (.13 + .84 * t), L = (H * .30) * (1 - t) ** .85 + .35, n = Math.round(10 - 5 * t); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + j * 1.9 + R(-.2, .2), dr = -.30 + .55 * t; const c = [cos(a), sin(a)]; cards.push({ pine: 1, p: [c[0] * .1, y, c[1] * .1], a, len: L * R(.85, 1.12), w: L * .74 + .25, dr: dr + R(-.08, .08), ao: .55 + .45 * R() }); } } return { g, cards, K, H };
   }
@@ -33,8 +34,8 @@ export function growTree(kind, seed, o = {}) {
   return { g, cards, K, H: K.h };
 }
 // turn leaf cards into a mesh. keep: share of the cards kept, grow: how much bigger the rest get
-export function leafGeo(t, sheet, keep = 1, seed = 5) {
-  const g = new Geo(seed), R = random(seed + 3), cell = sheet.cell(t.K.sheet), grow = 1 / Math.sqrt(keep), rough = .1; g.s = { l: 0, c: [1, 1, 1], a: 1, g: 0, r: rough, m: 0, u: 1 }; const uv = (u, v) => [cell[0] + (cell[2] - cell[0]) * u, cell[1] + (cell[3] - cell[1]) * v];
+export function leafGeo(t, sheet, keep = 1, seed = 5, big = 1) { // big: how much of the lost cover the remaining cards make up for (under 1 leaves gaps for the sun)
+  const g = new Geo(seed), R = random(seed + 3), cell = sheet.cell(t.K.sheet), grow = big / Math.sqrt(keep), rough = .1; g.s = { l: 0, c: [1, 1, 1], a: 1, g: 0, r: rough, m: 0, u: 1 }; const uv = (u, v) => [cell[0] + (cell[2] - cell[0]) * u, cell[1] + (cell[3] - cell[1]) * v];
   const quad = (c, X, Y, N, col, ao) => { const st = g.p.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [0, 1, 2].map(e => c[e] + X[e] * (u - .5) + Y[e] * (v - .5)), n = [0, 1, 2].map(e => N[e] + (X[e] * (u - .5) + Y[e] * (v - .5)) * .22); g.v(...p, ...n, ...uv(u, v), col, ao); } g.i.push(st, st + 1, st + 2, st, st + 2, st + 3); };
   t.cards.forEach((c, i) => { if (keep < 1 && (i * .618 % 1) > keep) return; const v = R(.78, 1.16), col = [t.K.col[0] * v * R(.92, 1.1), t.K.col[1] * v, t.K.col[2] * v * R(.85, 1.1)];
     if (c.pine) { const ca = cos(c.a), sa = sin(c.a), L = c.len, d = [ca * cos(c.dr), sin(c.dr), sa * cos(c.dr)], s = [-sa, 0, ca], up = [-ca * sin(c.dr), cos(c.dr), -sa * sin(c.dr)], w = c.w * (keep < 1 ? 1.25 : 1); for (const tilt of keep < 1 ? [0] : [-.45, .45]) { const X = s.map((q, e) => (q * cos(tilt) + up[e] * sin(tilt)) * w), Y = d.map(q => q * L), m = c.p.map((q, e) => q + d[e] * L * .5); quad(m, X, Y, up.map((q, e) => q * .8 + d[e] * .55), col, c.ao); } return; }

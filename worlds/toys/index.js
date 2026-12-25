@@ -1,0 +1,137 @@
+// Toy room: a child's bedroom on a rainy afternoon, seen from the floor by a wooden explorer as tall as a pencil. Everything loose has weight.
+import { THREE, wrap } from '../../engine/world.js';
+import { Loose } from '../../engine/play/loose.js';
+import { Dust } from '../../engine/gfx/dust.js';
+import { Sparks, motes } from '../../engine/gfx/weather.js';
+import { Quest } from '../../engine/play/life.js';
+import { Geo } from '../../engine/gfx/geo.js';
+import '../../engine/audio/toys.js';
+import { MAP, BOUNDS, START, PIECES, RULER, RUG, THEATRE, STOPS, BED, HOUSE, WINDOW, DESK, height, onRug } from './plan.js';
+import { room } from './room.js';
+import { lamps } from './light.js';
+import { bed } from './bed.js';
+import { desk } from './desk.js';
+import { house } from './house.js';
+import { theatre, moveShow } from './stage.js';
+import { railway } from './rail.js';
+import { carve } from './hero.js';
+import { folk, moveFolk } from './folk.js';
+import { Chain } from './chain.js';
+import { toys, Hands, shove, tower } from './play.js';
+import { carIn, lap } from './car.js';
+import { WALTZ, SHOW } from './song.js';
+import { C, paint } from './parts.js';
+const { sin, cos, max, min, abs, hypot, PI, exp } = Math, KEY = 'pw:toys:', store = (k, v) => { try { return v === undefined ? localStorage.getItem(KEY + k) : v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); } catch { } };
+const PACE = [2.1, 5.0, 7.6];
+
+export const world = {
+  schemes: ['walk', 'carry', 'train', 'car'], people: 4, bounds: BOUNDS, ground: (x, z) => onRug(x, z) ? 'grass' : 'wood', start: [...START], env: [4, 5, 0],
+  surfaces: ['oak', 'beech', 'pile', 'knit', 'fabric', 'plastic', 'card', 'rubber'],
+  walk: { walk: PACE[0], run: PACE[1], sprint: PACE[2], jump: 7.6, g: 17, accel: 10, r: .30 }, camera: { walk: { dist: 5.0, up: 1.42, side: .30, fov: 54, rest: .11, low: -.62, high: 1.2 } },
+  map: { ...MAP, height, cell: 1 },
+  look: () => ({ light: 'both', sky: { zen: [.10, .13, .17], hor: [.10, .125, .155], gnd: [.05, .05, .05], sun: [-.15, .545, -.825], k: [2, 4, 5, 9], ambient: 1.25 }, sunCol: [.84, 1.02, 1.28], fill: [.026, .024, .030], wind: [.2, .1, .02, 0], shadow: { near: 26, far: 78, actors: 20, up: 140, size: [1024, 1024, 1024] }, far: 260, clear: 0x05060a,
+    haze: { density: [.0042, .002, .05, 0], color: [.012, .015, .022], sun: [.17, .215, .285, .45], reach: 90, sky: 0, lamps: .16 }, focus: [1.1, 30, 70, .8], grade: { exposure: 1.16, contrast: .32, saturation: 1.12, bloomMix: .08, bloomAdd: .05, knee: 0, vignette: .7, grain: .012, fringe: .003, lo: [.006, -.001, .010], hi: [.014, .004, -.010] }, ao: .8,
+    follow: W => { if (W.chain?.mine) W.R.focus = { x: W.chain.x ?? 0, y: 0, z: W.chain.z ?? 0 }; } }),
+  *build(W) {
+    const S = W.space, f0 = S.floor.bind(S), p0 = S.push.bind(S); W.ground = (x, z, y = 1e4, step = .5) => f0(x, z, y, step); W.push0 = p0; W.pace = PACE; W.show = null;
+    W.dust = new Dust(W.R, { count: 220 }); W.sparks = new Sparks(W.R, { count: 160, size: .06 }); W.puff = (x, y, z, size, life, c, alpha = .3, up = .6) => W.dust.puff(x, y, z, (Math.random() - .5) * .8, up, (Math.random() - .5) * .8, { size, life, grow: 1.8, c, alpha, fall: -.2 });
+    W.loose = new Loose({ ground: (x, z, y) => f0(x, z, y, .12), kind: (x, z) => onRug(x, z) ? 'rug' : 'wood', hit: (a, b, v, x, y, z) => knocks(W, a, b, v, x, y, z), lost: b => { if (b.piece && !b.fitted) homeward(W, b); else W.loose.place(b, RUG.x0 + 4 + Math.random() * 20, 2, 16); } });
+    // underfoot: the room, and whatever loose thing you happen to be standing on
+    S.floor = (x, z, y = 1e4, step = .5) => { let h = f0(x, z, y, step); const t = W.loose.top(x, z, y + step, W.hold); if (t > h) { h = t; S.under = 'wood'; } return h; };
+    yield 'Sawing the floorboards'; yield* room(W); yield 'Making the bed'; bed(W); yield 'Tidying the desk'; desk(W); yield 'Opening the dolls\' house'; house(W); yield 'Painting the scenery'; theatre(W); yield 'Joining up the railway'; railway(W); yield 'Waking the toys'; folk(W);
+      W.me = carve(W, { x: START[0], z: START[1], ry: START[2], y: height(START[0], START[1]) }); yield 'Setting up the dominoes'; const ch = W.chain = new Chain(W); ch.build(); yield 'Tipping out the blocks'; toys(W); yield 'Lighting the lamps'; yield* lamps(W); W.fin = 0; W.lampOn = 1; W.lampK = 1; marker(W);
+      motes(W.R, { count: 420, size: .016, fall: .05, sway: .5, box: 22, color: [1, .94, .84], alpha: .5, wind: 0 }); return {};
+  },
+  ready(W) {
+    const U = W.R.U, ch = W.chain; W.feet.o.r = .30; W.hands = new Hands(W); carIn(W); W.trials = [lap(W)]; W.sun0 = U.uSunCol.value.clone(); W.best = +(store('tower') || 0); W.runs = +(store('runs') || 0); try { for (const i of JSON.parse(store('halts') || '[]')) W.train.made.add(i); } catch { }
+    const q = W.quest = new Quest(W, { title: 'The great chain', items: PIECES.map((p, i) => ({ up: 1.4, get x() { return ch.pieces[i].x; }, get y() { return ch.pieces[i].y; }, get z() { return ch.pieces[i].z; }, piece: p })), words: 'Find the six missing pieces of the great chain', after: '', take: it => { ch.fit(ch.pieces[it.i]); const n = ch.left;
+      W.ui.say(n ? `<b>${it.piece.Name} clicks in.</b> ${n === 1 ? 'One more gap' : n + ' more gaps'} to fill.` : '<b>That\'s all six.</b> The great chain is whole again. Go and push the first domino.', 5); if (!n) W.sound.play('done'); W.goal(); }, reset: () => { } });
+    q.text = () => { const h = W.hold?.piece, s = ch.state; return s === 'run' ? 'There it goes' : h ? `Carry ${h.name} to its gap` : !q.done ? q.o.words : s === 'done' ? 'The little moon is up' : W.runs ? 'Push the first domino, as often as you like' : 'Push the first domino'; };
+    q.nearest = p => { const h = W.hold?.piece; if (h) { const g = ch.gaps[h.i]; return { it: { x: g[0], y: g[1], z: g[2], up: 1.4 }, d: 0 }; } return Quest.prototype.nearest.call(q, p); };
+    q.items.forEach((it, i) => { if (it.got) ch.fit(ch.pieces[i], true); }); if (ch.pops) { for (const b of ch.pops) b.size = 1; ch.pops = null; } spots(W);
+    W.onPiece = b => W.ui.say(`<b>${b.piece.Name}!</b> ${GAP[b.piece.id]}`, 6); W.stopped = () => store('halts', JSON.stringify([...W.train.made]));
+    W.onChain = (what, a) => { if (what === 'try') W.ui.say(`<b>And there it stops.</b> ${ch.left === 1 ? 'One piece is' : ch.left + ' pieces are'} still missing. The dominoes will stand up again by themselves.`, 5);
+      else if (what === 'start') { W.ui.hush(); W.sound.song(null); W.goal(); W.input.rumble(.3, .5, 160); } else if (what === 'open') { W.sound.song(SHOW, { k: 1 }); W.sound.play('done'); W.ui.say('<b>The Little Moon.</b> A show in one act, with waves.', 6); W.input.rumble(.5, .8, 320);
+      for (let i = 0; i < 9; i++) W.after(.6 + i * .5, () => { for (const s of [-1, 1]) W.sparks.burst(THEATRE.x + s * (4 + Math.random() * 3), 9 + Math.random() * 3, THEATRE.z + 5, 14, 1.3, [[1, .5, .3], [.4, .9, 1], [1, .85, .4]][i % 3]); }); } else if (what === 'done') { W.runs++; store('runs', String(W.runs)); W.goal();
+      W.ui.say('<b>What a run.</b> Set it all up again by the first domino, or in the menu.', 6); } else if (what === 'up') W.goal(); };
+    W.placed = () => { W.towerT = .2; };
+  },
+  hello(W) { const n = W.chain.left; W.goal(); W.ui.say(n === 6 ? '<b>Somebody built a great domino chain right round the room.</b> Six pieces have gone missing, and the little theatre by the window has been waiting all afternoon.' : n ? `<b>Still raining.</b> ${n === 1 ? 'One piece is' : n + ' pieces are'} left to find.` : '<b>Still raining.</b> The great chain is ready whenever you are.',
+    n === 6 ? 10 : 5); },
+  forget(W) { for (const k of ['tower', 'runs', 'halts']) store(k, null); W.quest?.reset(); },
+  far: d => max(1, Math.round(d * 5)) + ' cm',
+  spot: W => { const b = W.chain.lines[0][0]; return W.chain.state === 'done' ? { x: THEATRE.x, y: 8, z: THEATRE.z + 4 } : { x: b.home[0], y: b.home[1], z: b.home[2], up: 1.8 }; },
+  things: W => [{ name: 'The tallest tower', help: 'Stack blocks on the rug as high as you can. The ruler measures them once they stand still.', state: W.best ? W.best.toFixed(1) + ' high' : '', go: () => put(W, 11.4, 21, PI * .9) },
+    { name: 'All three halts', help: 'Drive the train, and stop at every platform on the line.', state: W.train.made.size === 3 ? 'Done' : W.train.made.size + ' of 3', go: () => { const p = W.train.p[0]; put(W, p.x + cos(p.ry) * 2.4, p.z - sin(p.ry) * 2.4, p.ry);
+    } }, { name: 'Set off the great chain', help: 'Push the first domino, and see how far it gets.', state: W.runs ? W.runs === 1 ? 'Once' : W.runs + ' times' : '', go: () => { again(W); const b = W.chain.lines[0][0]; put(W, b.home[0] - 2.2, b.home[2] + 1.4, 2.2); } }],
+  menu: W => { const L = []; if (W.chain.state === 'done' || W.chain.state === 'run') L.push({ name: 'Set the great chain up again', help: 'Every domino back on its feet.', go: () => { W.app.pause?.(false); again(W); } }); return L; },
+  before(W, dt) { W.hands?.before(dt); },
+  update(W, dt) { frame(W, dt); },
+  use(W) { const ch = W.chain; if (W.mover === W.train) getDown(W); else if (W.mover === W.car) { const c = W.car;
+    if (c.speed > 5) { W.ui.say('Too fast to climb out. Brake first.', 2.5); return; } for (const d of [1.7, -1.7]) { const x = c.x + cos(c.ry) * d, z = c.z - sin(c.ry) * d, p = { x, z };
+    if (W.push0(p, .4, c.y - .4) < .2 || d < 0) { c.vx = c.vz = 0; W.off(p.x, p.z, c.ry); W.me.y = W.space.floor(p.x, p.z, c.y + .4); return; } } } else if (ch.state === 'run' && !ch.mine) { ch.watching = true; ch.camIn(); } },
+  step(W, a) { if (a.k > .7 && a.kind === 'wood' && a.y < .1) W.puff(a.x, a.y + .06, a.z, .10, .5, [.62, .56, .48], .16, .3); },
+  sounds(W) { const S = W.sound; S.loop('pane', 'pane', { x: 1, y: 26, z: -46, k: 1.5, near: 22 }); S.loop('rain', 'rain', { k: .22 }); S.loop('rails', 'rails', { get x() { return W.train.p[0].x; }, get z() { return W.train.p[0].z; }, k: .75, near: 5 }); S.rate('rails', 0);
+    S.loop('roll', 'roll', { get x() { return W.chain.x ?? 0; }, get z() { return W.chain.z ?? 0; }, k: .8, near: 8 }); S.rate('roll', 0); S.loop('hum', 'hum', { x: 12.6, z: -8.8, k: 1.2, near: 3 }); S.rate('hum', 0); S.song(WALTZ, { k: .62 }); },
+  close(W) { W.chain?.camOut(); for (const k of ['rails', 'roll', 'hum', 'clock']) W.sound.drop(k); }
+};
+const GAP = { red: 'One domino is missing from the line on the rug.', marble: 'It wants to sit at the top of the long wooden run, past the dolls\' house.', plank: 'There is a hole in the marble run, along the wall by the door.', matchbox: 'It would just fill the space between two flat books at the foot of the bed.',
+  reel: 'It rolls. There is a ramp at the foot of the bed with nothing on top.', bell: 'The hook beside the theatre is empty.' };
+const put = (W, x, z, ry) => { if (W.hold) W.hands.put(); W.chain.camOut(); W.off(x, z, ry); W.me.y = W.space.floor(x, z, 3); W.cam.snap(W.me); };
+export function again(W) { const ch = W.chain; if (ch.state === 'ready') return; ch.camOut(); W.show.want = 0; ch.opened = false; ch.restore(); W.sound.song(null); W.after(.5, () => W.sound.song(WALTZ, { k: .62 })); W.goal(); }
+function getDown(W) { const T = W.train, p = T.p[0]; if (abs(T.v) > 3) { W.ui.say('Too fast to get off. Brake first.', 2.5); return; } T.v *= .5;
+  for (const d of [2.3, -2.3, 3.2]) { const q = { x: p.x + cos(p.ry) * d, z: p.z - sin(p.ry) * d }; if (p.y > 1.2) { q.x = p.x - sin(p.ry) * 3.2; q.z = p.z - cos(p.ry) * 3.2; } if (W.push0(q, .4, p.y) < .3 || d > 3) { W.off(q.x, q.z, p.ry); W.me.y = W.space.floor(q.x, q.z, p.y + 1.6); return; } } }
+// a piece that has gone where nobody can follow comes back to where it was found
+function homeward(W, b) { const s = b.start; W.loose.place(b, s[0], s[1] + .3, s[2]); }
+
+// ---- knocks. Small and light things ring high, big ones low; the rug swallows most of it
+const NOTE = { wood: 560, paint: 760, glass: 2500, cork: 300, rubber: 170, metal: 1500, card: 240, wool: 120 };
+function knocks(W, a, b, v, x, y, z) { const m = a || b, soft = !a && onRug(x, z) || a?.mat === 'wool', t = W.t; if (v < 1.1 || b.kin && a?.kin) return; W.kn = (W.kn || 0) * exp(-(t - (W.knT || 0)) * 9); W.knT = t; if (W.kn > 5) return;
+  const q = b.kin || b.fixed ? m : b, g = b.mat === 'glass' && (!a || a.mat === 'glass') || a?.mat === 'glass' && b.mat === 'glass', f = NOTE[q.mat] / max(.7, Math.cbrt(max(.2, q.mass || 1))) * (soft ? .5 : 1), k = min(1.2, v / 7) * (soft ? .45 : 1); W.kn++;
+  W.sound.play(q.mat === 'rubber' || q.mat === 'card' ? 'thud' : g ? 'clink' : 'knock', { x, y, z, f, k }); if (!W.chain.mine && v > 4 && hypot(x - W.me.x, z - W.me.z) < 3) W.input.rumble(min(.35, v * .03), .1, 40); }
+
+// ---- the marker that rides up the ruler to your best tower
+function marker(W) { const g = new Geo(121); g.set(paint(C.red, { r: -.1 })); g.push(0, 0, 0).box(2.1, .16, .52, .04).pop(); g.push(1.05, 0, 0).extrude([[0, -.22], [.7, 0], [0, .22]], .06).pop(); W.clip = W.add(g, { actor: true }); W.clip.position.set(RULER.x, RUG.y + .62, RULER.z); }
+
+// ---- what there is to do
+function spots(W) {
+  const S = W.spots, free = () => W.mover === W.feet && !W.me.busy && !W.hold, ch = W.chain, D = ch.lines[0][0], say = (who, l) => { let i = -1; return () => { i = (i + 1) % l.length; W.ui.say(`${who ? `<b>${who}</b> ` : ''}${l[i]}`, 5); W.sound.play('ui'); }; };
+  S.add({ x: D.home[0], z: D.home[2], r: 2.1, when: () => free() && ch.state === 'ready' && !ch.pops, label: () => ch.left ? 'Push a domino' : 'Push the first domino', use: () => { W.me.act = 'push'; W.after(.35, () => { if (W.me.act === 'push') W.me.act = ''; }); W.me.ry = D.dir;
+    W.after(.12, () => D.knock(sin(D.dir) * 1.9, 0, cos(D.dir) * 1.9, D.x, D.y + 1.0, D.z)); } });
+  S.add({ x: D.home[0], z: D.home[2], r: 3.4, when: () => free() && ch.state === 'done', label: 'Set it all up again', use: () => again(W) }); S.add({ x: THEATRE.x, z: THEATRE.z + 7, r: 4, when: () => free() && ch.state === 'done', label: 'Set it all up again', use: () => again(W) });
+  S.add({ get x() { const p = W.train.p[0]; return p.x - sin(p.ry) * .8; }, get z() { const p = W.train.p[0]; return p.z - cos(p.ry) * .8; }, get y() { return W.train.p[0].y; }, r: 2.9, tall: 2.6, when: () => free() && ch.state !== 'run', label: 'Drive the train', use: () => { W.board(W.train); W.sound.play('ok');
+    if (!W.rode) { W.rode = true; const I = W.input; W.ui.say(I.device === 'touch' ? '<b>Push up to go.</b> Put blocks in the wagons and take them along.' : `<b>${I.chip('go')} to go, ${I.chip('brake')} to stop, ${I.chip('bell')} for the whistle.</b> Put blocks in the wagons and take them along.`, 6); } } });
+  S.add({ get x() { return W.frog.x; }, get z() { return W.frog.z; }, r: 2.0, when: () => free() && !W.frog.wound, label: 'Wind the frog', use: () => { W.frog.wound = 9; W.frog.hop = .0; W.frog.hx = W.frog.x; W.frog.hz = W.frog.z; W.sound.play('wind', { x: W.frog.x, y: 1, z: W.frog.z }); W.input.rumble(.1, .3, 300); } }); const B = W.box;
+    S.add({ x: B.at[0], z: B.at[1], r: 1.9, when: free, label: 'Turn the crank', use: () => { B.t = 14; W.sound.play('wind'); W.sound.song(null); W.after(.8, () => { if (ch.state !== 'run' && ch.state !== 'done') W.sound.song(WALTZ, { k: 1 }); });
+    W.after(16, () => { if (ch.state !== 'run' && ch.state !== 'done') { const s = W.sound; if (s.cur) s.cur.k = .62; } }); } });
+  S.add({ x: W.top.x, z: W.top.z, r: 2.1, when: () => free() && W.top.spin < .3, label: 'Spin the top', use: () => { W.top.spin = 1; W.sound.play('wind', { x: W.top.x, y: 1, z: W.top.z }); W.input.rumble(.2, .4, 200); } });
+    const R = [say('Robot:', ['"Beep. Good afternoon. My head only goes this way."', '"Beep. I counted the dominoes. Seventy eight. Or I counted one twice."']), say('Robot:', ['"Beep. The train is never late. There is only one."', '"Beep. I would help, but I am wound for nodding."'])];
+    W.robots.forEach((r, i) => S.add({ x: r.x + sin(r.ry) * 1.7, z: r.z + cos(r.ry) * 1.7, r: 1.8, when: free, label: 'Say hello', use: R[i] }));
+  S.add({ x: 24.6, z: 30.6, r: 2.6, when: free, label: 'Lean on the elephant', use: say('', ['<b>Very soft.</b> It smells of rain and old jumpers.', '<b>Every patch was something once.</b> That one was a curtain.']) });
+    S.add({ x: 35.6, z: -9.8, y: HOUSE.g, r: 1.7, tall: 1.5, when: free, label: 'Sit on the sofa', use: () => sit(W, 37.0, -9.8, HOUSE.g + .95, -PI / 2, '<b>A sponge, really.</b> But a good one. Move to get up.') });
+    S.add({ x: -36.2, z: -12, y: BED.top, r: 2.6, tall: 2, when: free, label: 'Look at the drawing', use: say('', ['<b>A boat on three waves.</b> The sun has a face.']) });
+    S.add({ x: 1, z: WINDOW.out - 1.6, y: WINDOW.sill, r: 3.0, tall: 1.5, when: free, label: 'Watch the rain', use: say('', ['<b>The garden has gone all soft.</b> Two drops race down the glass. The left one wins.', '<b>Somebody has lit the lamp at the gate.</b> It must be nearly supper.']) });
+    S.add({ x: 26.6, z: -30, y: DESK.top, r: 3.2, tall: 1.5, when: free, label: 'Look at the drawings', use: say('', ['<b>A house, a fish, and a sun.</b> All in crayon, all very sure of themselves.', '<b>Pressed so hard</b> that the lines have edges you can walk along.']) });
+}
+function sit(W, x, z, y, ry, words) { const m = W.me, F = W.feet; F.vx = F.vz = 0; Object.assign(m, { x, z, y, ry, speed: 0, busy: true, act: 'bench', seat: .42 }); W.seat = [x - 1.6, z]; W.sound.play('ui'); W.ui.say(words, 5); }
+
+// ---- every frame
+function frame(W, dt) {
+  const { me, input: I, t, R } = W, U = R.U, ch = W.chain, T = W.train; if (!W.hands) return; T.tick(dt); shove(W, dt); W.loose.step(dt); ch.update(dt); W.hands.update(dt); W.loose.draw(); moveShow(W, dt); moveFolk(W, dt); W.dust.update(dt); W.sparks.update(dt);
+  if (W.seat && (I.steering || I.pressed('jump'))) { me.busy = false; me.act = ''; me.seat = undefined; const s = W.seat; W.seat = null; W.off(...s); W.me.y = W.space.floor(...s, me.y + .5); }
+  if (ch.state === 'run' && !ch.mine && W.mover === W.feet && !W.near && !W.hold) W.ui.prompt('use', 'Watch the chain');
+  // the lamp on the desk: jump on its button
+  const L = W.lampAt, on = hypot(me.x - L[0], me.z - L[2]) < .95 && me.y > L[1] + .2 && W.mover === W.feet && W.feet.ground; if (on && !W.onBtn) { W.lampOn = 1 - W.lampOn; W.sound.play('click', { k: 1.6 }); W.input.rumble(.4, .3, 80); } W.onBtn = on; W.lampButton.position.y += (L[1] - (on ? .24 : 0) - W.lampButton.position.y) * min(1, dt * 16);
+  // the show brings its own light and the room goes a little darker for it
+  const want = ch.state === 'done' || ch.state === 'run' && ch.stage === 8 ? 1 : 0, f0 = W.fin, k0 = W.lampK; W.fin += max(-dt * .7, min(dt * .6, want - W.fin)); W.lampK += max(-dt * 6, min(dt * 6, W.lampOn - W.lampK));
+    if (f0 !== W.fin || k0 !== W.lampK) { W.lt = (W.lt || 0) + dt; if (W.lt > .08 || W.fin === want && W.lampK === W.lampOn) { W.lt = 0; W.light(W.fin, W.lampK); } }
+  // far away, now and then, a flicker and a roll of thunder
+  W.storm = (W.storm ?? 26) - dt; if (W.storm < 0) { W.storm = 34 + Math.random() * 42; W.bolt = 1; const far = 1 + Math.random() * .5; W.after(1.6 + Math.random() * 2.4, () => W.sound.play('thunder', { x: 0, y: 30, z: -60, far })); } W.bolt = max(0, (W.bolt || 0) - dt * 1.3);
+    const b = W.bolt, fl = b > 0 ? (b > .86 ? 1 : b > .74 ? .1 : b > .62 ? .75 : b * .5) * .55 : 0; W.flash.value = fl - .10 * W.fin; const dim = (1 - .42 * W.fin) * (.95 + .05 * sin(t * .21)) * (1 + fl * 1.5); U.uSunCol.value.copy(W.sun0).multiplyScalar(dim);
+  // towers
+  if ((W.towerT = (W.towerT ?? 1) - dt) < 0) { W.towerT = .3; const q = tower(W); W.tower = q;
+    if (q.h > W.best + .08 && q.n > 1) { if (abs(q.h - (W.pend || 0)) < .06) { W.pendT = (W.pendT || 0) + 1;
+    if (W.pendT > 2) { W.best = q.h; store('tower', q.h.toFixed(2)); W.pendT = 0; W.sound.play('take'); W.input.rumble(.3, .5, 120); const n = q.n; W.ui.say(`<b>${n} blocks, ${q.h.toFixed(1)} high.</b> ${n < 4 ? 'A tower has to start somewhere.' : n < 7 ? 'Your best yet. Mind your elbows.' : 'That is a proper tower.'}`, 4); } } else { W.pend = q.h;
+    W.pendT = 0; } } } W.clip.position.y += (RUG.y + max(.62, W.best) - W.clip.position.y) * min(1, dt * 3);
+}
+void THREE; void wrap; void STOPS;

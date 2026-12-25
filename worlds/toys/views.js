@@ -1,0 +1,40 @@
+// Viewpoints for tools/look.mjs and for the pictures the first screen shows
+import { START } from './plan.js';
+import { COURSE } from './car.js';
+const { PI } = Math;
+// something in the arms, the player beside the gap it belongs to
+const holding = (W, i, x, z, ry) => { const b = W.chain.pieces[i]; if (W.hands.b !== b) { if (W.hands.b) W.hands.free(); W.hands.take(b); } W.hands.lift = 1; W.off(x, z, ry); };
+const lit = W => { W.show.want = 1; W.show.open = 1; W.show.on = 1; W.light?.(1); };
+export default {
+  start: { play: START },
+  room: { eye: [-6, 5, 38], at: [6, 9, -20], fov: 62 },
+  window: { eye: [4, 6, -6], at: [1, 20, -47], fov: 62 },
+  bed: { eye: [-8, 9, 22], at: [-32, 7, -8], fov: 58 },
+  cave: { eye: [-24.5, 2.0, 1.5], at: [-31, 1.2, -30], fov: 60 },
+  desk: { eye: [17, 9, -4], at: [32, 11, -34], fov: 58 },
+  desktop: { eye: [18.5, 17.2, -26.2], at: [31, 18, -42], fov: 62 },
+  sill: { eye: [13, 17.0, -41.8], at: [0, 17.4, -45.6], fov: 60 },
+  house: { eye: [15, 8, -3], at: [33, 7.4, -5.6], fov: 56 },
+  parlour: { eye: [28.2, 3.2, -6.6], at: [36, 1.6, -10.6], fov: 62 },
+  stage: { eye: [5, 5.5, -19], at: [2, 6.6, -38], fov: 56 },
+  show: W => { W.show.want = 1; W.show.open = 1; W.show.on = 1; W.light?.(1); return { eye: [.5, 5, -22], at: [2, 6.2, -38], fov: 52, t: .4 }; },
+  hero: { play: [2.5, 6, .5, undefined, .9], pitch: -.02 },
+  face: W => { if (W.hands.b) W.hands.free(); W.off(2.5, 18, PI); return { eye: [3.3, 1.9, 14.7], at: [2.4, 1.25, 18], fov: 44, t: .3 }; },
+  train: { eye: [13, 4.6, 33.5], at: [-1, 1.4, 27], fov: 52 },
+  bridge: { eye: [16, 3.2, 10], at: [27, 2.6, -1], fov: 60 },
+  tunnel: { eye: [-9, 4.6, 17], at: [-15.6, 3.6, 4], fov: 60 },
+  shelf: { eye: [-14, 6, 36], at: [-34, 8, 31], fov: 60 },
+  elephant: { eye: [12, 5.4, 22], at: [27, 5.4, 33], fov: 56 },
+  rug: { eye: [-3.6, 5.2, 14.4], at: [7, .6, 0], fov: 60 },
+  corner: { eye: [21, 5, 20], at: [35, 2, 22], fov: 60 },
+  foot: { eye: [-20, 5, 24], at: [-31, 1.2, 14], fov: 60 },
+  see: { eye: [-4.6, 5, -26], at: [-10, 2.2, -37], fov: 56 },
+  carry: W => { holding(W, 0, 1.6, 7.4, 2.2); W.cam.snap(W.me, 2.6); return { t: .4 }; },
+  ride: W => { W.rode = W.drove = true; if (W.hands.b) W.hands.free(); W.off(3, 25); W.train.s = 60; W.board(W.train, true); W.train.v = 7; W.train.lay(0, true); W.me.x = W.train.p[0].x; W.me.z = W.train.p[0].z; W.me.ry = W.train.p[0].ry; W.cam.snap(W.me); W.cam.pitch = .36; return { t: .3 }; },
+  race: W => { W.drove = true; const c = W.car, q = COURSE.at(40, {}); W.board(c, true); c.put(q.x, q.z, q.ry, 1); c.v = 11; W.me.ry = q.ry; W.cam.snap(W.me); W.cam.pitch = .2; return { t: .3 }; },
+  cover: W => { lit(W); W.off(2.3, 10.6, .42); for (const b of W.blocks) if (Math.hypot(b.x - 5.6, b.z - 11.6) < 1.8) W.loose.place(b, 8.6, 1.1, 11.4, .4); return { eye: [3.9, 1.2, 14.1], at: [3.75, 4.35, -8], fov: 62, t: .5 }; },
+  hill: W => { W.off(-36, 13.6, PI); W.cam.snap(W.me); return { t: .1 }; },
+  summit: W => { W.off(-34, -8, 2.2); W.me.y = 11.6; W.cam.snap(W.me); return { t: .1 }; },
+  climb: W => { W.off(30, -15.25, PI / 2); W.me.y = .8; W.cam.snap(W.me); return { t: .1 }; },
+  back: { eye: [0, 7, -30], at: [2, 9, 40], fov: 66 }
+};

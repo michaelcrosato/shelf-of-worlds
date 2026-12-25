@@ -2,6 +2,7 @@
 //   SUN   sun or moon with soft shadows, sky light with real occlusion, and light bounced off the ground
 //   GRID  a 3D grid of coloured lamp light, worked out when the world loads (lightgrid.js)
 //   LM / VLIT  light baked in Blender, in maps or on the corners of the mesh
+import { ROOM_VERT, ROOM_FRAG, FACADE_FRAG, FACADE_MAIN } from './rooms.js';
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform float uTime; uniform vec4 uWind; // wind: direction x z, strength, gust
@@ -67,8 +68,14 @@ vec3 bounce(vec3 p, vec3 n, float rel){ float l=2.2+clamp(log2(1.+max(rel,0.)),0
 // undo the packing in geo.js
 export const DECODE = 'vCol=vec4(aCol.rgb*aCol.rgb*2.,aCol.a); vLayer=floor(aFx.x*255.+.5); vFx=vec3(aFx.y*aFx.y*16.,aFx.z*2.-1.,aFx.w);';
 
+// ---- grass that is never one green: broad patches, dry ground, clover, mown stripes, and daisies near you. k is the painted map: r thick, g tall, b dry, a mown
+export const LAWN = /* glsl */`
+vec3 lawn(vec2 p, vec4 k){ float a=vn(p*.085+3.),b=vn(p*.41),c=vn(p*2.3+9.); vec3 g=mix(vec3(.042,.106,.030),vec3(.084,.158,.050),clamp(a*.75+b*.45-.10,0.,1.)); g=mix(g,vec3(.170,.155,.068),clamp(k.b*1.25+(b-.5)*.30,0.,.85)); g=mix(g,vec3(.036,.096,.034),smoothstep(.60,.70,vn(p*.21+17.)*.72+c*.30)*.75*(1.-k.a)); g*=.86+.28*c; g*=mix(1.,.80+.46*smoothstep(-.10,.10,sin(dot(p,vec2(.829,.559))*1.75)),k.a); return g; }
+vec3 daisies(vec2 p, vec3 g, vec4 k, float d, vec3 n){ if(d>26.||k.r<.3) return g; float pt=smoothstep(.54,.66,vn(p*.33+31.)); if(pt<=0.) return g; vec2 q=p*5.2,i=floor(q); vec2 h=h22(i); float on=step(h.y*.99,.30*pt)*(1.-k.a*.8); vec2 f=fract(q)-.25-.5*h22(i+7.3); float r=length(f)*(1.05+.25*sin(atan(f.y,f.x)*7.)); float e=.02+d*.006; float kf=on*smoothstep(26.,10.,d); g=mix(g,vec3(.86,.85,.78),smoothstep(.115+e,.115-e,r)*kf); return mix(g,vec3(.75,.50,.06),smoothstep(.040+e,.040-e,r)*kf); }
+`;
 // ---- the surface shader
 // defines: SUN GRID LM VLIT | CROWD (people posed from a texture) SKIN | SWAY (wind) | CUT (cut-out leaves) LEAF (light through) | GLASS
+//          ROOMS (windows with rooms behind, rooms.js) FACADE (far walls with rows of windows) LAWN (grass that varies, foliage.js) FLEET (cars: paint, brake lights and driver for each) FOLK (far people)
 //          TINT (each copy its own colour) SNOW (settles on top faces) SPARK (snow that glints) TERRAIN (blends four surfaces by a painted map)
 export const SURF_VERT = /* glsl */`
 in vec4 aCol,aFx; out vec3 vP,vN; out vec2 vUv; out vec4 vCol; flat out float vLayer; out vec3 vFx; out float vRel;
@@ -88,6 +95,15 @@ in vec4 aBone,aWeight; in float aRow; uniform highp sampler2D uPose; in float aP
 #if defined(TINT)
 in vec4 iTint;
 #endif
+#ifdef ROOMS
+flat out vec4 vRm,vRn;
+#endif
+#ifdef FLEET
+in vec4 iTint;
+#endif
+#ifdef FOLK
+in vec4 iA,iB,iC; // top and step of the walk | legs and stride, over a half: bare shins | hair and skin
+#endif
 #ifdef SWAY
 uniform vec4 uSway; // bend of the whole, flutter, height it starts at, 1/height
 vec3 sway(vec3 w, vec3 o, float k, float fl){ float t=uTime; float g=.55+.45*sin(t*.7+o.x*.13+o.z*.11)+.35*sin(t*1.9+o.x*.31-o.z*.17); vec2 d=uWind.xy*uWind.z*g; w.xz+=d*k*uSway.x; w.y-=dot(d,d)*k*k*uSway.x*.3; w+=vec3(sin(t*5.1+w.x*3.7+w.y*2.),.6*sin(t*6.3+w.z*4.1),cos(t*4.7+w.z*3.1+w.y))*uSway.y*fl*(.35+uWind.z*g); return w; }
@@ -97,6 +113,16 @@ uniform vec4 uWag; // wing beat height, beats a second x 6.28, tail swing, waves
 #endif
 void main(){
   vec3 p=position,n=normal; ${DECODE} vUv=uv;
+  #ifdef ROOMS
+  ${ROOM_VERT}
+  #endif
+  #ifdef FLEET
+  { float s=floor(iTint.a*255.+.5),b=step(128.,s); s-=b*128.; int k=int(aFx.w*255.+.5); if(k==5) vCol.rgb*=iTint.rgb*iTint.rgb*2.; else if(k==10) vFx.x*=mix(.05,1.,b); if(vLayer>199.) vRm.w=s/127.; }
+  #endif
+  #ifdef FOLK
+  { int part=int(aCol.r*255./25.+.5); float g=aCol.g*4.,st=iB.a*2.,bare=step(1.,st); st-=bare; float a=iA.a*6.2832,sw=sin(a)*st; vec3 sk=mix(vec3(.80,.50,.36),vec3(.24,.13,.085),iC.a); vCol.rgb=part==0?sk:part==1?iA.rgb*iA.rgb*2.:part==2?iB.rgb*iB.rgb*2.:part==3?iC.rgb*iC.rgb*2.:part==5?(bare>.5?sk:iB.rgb*iB.rgb*2.):vec3(.10,.08,.07);
+    if(g>.6&&g<2.4){ float q=.90-p.y,r=(g<1.5?1.:-1.)*sw*.62; p.z+=q*sin(r); p.y+=q*(1.-cos(r)); } else if(g>2.4){ float q=1.32-p.y,r=(g<3.5?-1.:1.)*sw*.55; p.z+=q*sin(r); p.y+=q*(1.-cos(r)); } p.y+=abs(cos(a))*.03*st; }
+  #endif
   #if defined(WAG)&&defined(USE_INSTANCING)
   { float ph=fract(sin(dot(vec2(float(gl_InstanceID),7.1),vec2(12.989,78.23)))*43758.5)*6.28; float a=uTime*uWag.y*(.85+.3*fract(ph))+ph; p.y+=abs(p.x)*uWag.x*sin(a-abs(p.x)*1.2); p.x+=uWag.z*sin(a+p.z*uWag.w)*smoothstep(.15,-1.,p.z); }
   #endif
@@ -155,6 +181,15 @@ uniform sampler2D uSplat; uniform vec4 uTile; uniform vec4 uLays;
 #ifdef SNOW
 uniform float uSnow;
 #endif
+#ifdef LAWN
+uniform sampler2D uMask; ${LAWN}
+#endif
+#ifdef ROOMS
+${ROOM_FRAG}
+#endif
+#ifdef FACADE
+${FACADE_FRAG}
+#endif
 vec3 boxed(vec3 p, vec3 r){ if(uBoxA.w<.5) return r; r+=vec3(lessThan(abs(r),vec3(1e-3)))*2e-3; vec3 a=(uBoxA.xyz-p)/r,b=(uBoxB.xyz-p)/r; vec3 m=max(a,b); float t=min(min(m.x,m.y),m.z); return p+r*max(t,.01)-uBoxC; }
 void main(){
   float nl=length(vN); vec3 N=nl>1e-4?vN/nl:vec3(0.,1.,0.);
@@ -162,6 +197,9 @@ void main(){
   if(!gl_FrontFacing) N=-N;
   #endif
   vec3 V=normalize(cameraPosition-vP); vec3 alb; float rough,metal,cover=1.; vec3 Nb=N;
+  #if defined(ROOMS)||defined(FACADE)
+  vec2 fwQ=fwidth(vUv);
+  #endif
   #ifdef CUT
     vec4 lf=texture(uLeaf,vUv); cover=lf.a; 
     #ifdef MSAA
@@ -174,6 +212,9 @@ void main(){
   #ifdef TERRAIN
     vec4 sp=texture(uSplat,mapUV(vP.xz)); sp/=max(1e-3,dot(sp,vec4(1.))); vec4 A=vec4(0.),T=vec4(0.); float mx=0.; vec4 hh; vec4 Aa[4],Ta[4];
     for(int i=0;i<4;i++){ if(sp[i]<.004){ hh[i]=-1.; continue; } vec2 q=vP.xz*uTile[i]; Aa[i]=texture(uAlb,vec3(q,uLays[i])); Ta[i]=texture(uNrm,vec3(q,uLays[i])); hh[i]=sp[i]+Aa[i].a*.45; mx=max(mx,hh[i]); }
+    #ifdef LAWN
+    { vec4 lk=texture(uMask,mapUV(vP.xz)); float dt=length(cameraPosition-vP); vec3 g=lawn(vP.xz,lk)*(.80+3.2*Aa[0].g*Aa[0].g); g*=mix(.78,1.,smoothstep(4.,16.,dt)); g=daisies(vP.xz,g,lk,dt,N); Aa[0].rgb=sqrt(max(g,0.)); }
+    #endif
     float ws=0.; for(int i=0;i<4;i++){ float w=max(0.,hh[i]-mx+.18); if(w<=0.) continue; A+=Aa[i]*w; T+=Ta[i]*w; ws+=w; } A/=ws; T/=ws;
     float mac=vn(vP.xz*.09)*.6+vn(vP.xz*.37+5.)*.4; A.rgb*=.86+.28*mac;
   #else
@@ -183,11 +224,21 @@ void main(){
     // bumps, without tangents stored in the mesh
     vec2 q0=vUv; 
   #ifdef TERRAIN
-    vec2 nm=(T.rg*2.-1.)*uBump; Nb=normalize(N+vec3(nm.x,0.,nm.y)-N*0.);
+    vec2 nm=(T.rg*2.-1.)*uBump;
+    #ifdef LAWN
+    nm*=1.-.55*sp.x;
+    #endif
+    Nb=normalize(N+vec3(nm.x,0.,nm.y)-N*0.);
   #else
     vec3 dpx=dFdx(vP),dpy=dFdy(vP); vec2 dux=dFdx(vUv),duy=dFdy(vUv); vec3 c2=cross(dpy,N),c1=cross(N,dpx); vec3 TT=c2*dux.x+c1*duy.x,BB=c2*dux.y+c1*duy.y; float im=1./sqrt(max(max(dot(TT,TT),dot(BB,BB)),1e-12));
     vec2 nm=(T.rg*2.-1.)*uBump; Nb=normalize(TT*im*nm.x+BB*im*nm.y+N);
   #endif
+  #endif
+  #ifdef FACADE
+  ${FACADE_MAIN}
+  #endif
+  #ifdef ROOMS
+    bool pane=vLayer>199.; if(pane){ alb=vec3(.5); rough=.05; metal=0.; Nb=normalize(N+(h33(vec3(vRm.w*91.,vRm.w*57.,vRm.x))-.5)*.030); }
   #endif
   #ifdef SNOW
     float sn=uSnow*smoothstep(.42,.72,N.y+(vn(vP.xz*3.)-.5)*.35+(vn(vP.xz*11.)-.5)*.15)*vCol.a; alb=mix(alb,vec3(.80,.86,.95),sn); rough=mix(rough,.75,sn); metal*=1.-sn; Nb=normalize(mix(Nb,N,sn*.7));
@@ -263,7 +314,13 @@ void main(){
   vec3 env=textureLod(uEnv,boxed(vP,R),rough*6.5).rgb*uEnvOn;
   #ifdef GLASS
     float fr=.05+.95*pow(1.-nv,5.); vec3 inn=vCol.rgb*.02; col=col*.12+env*max(fr,.16)*occ*1.1;
+  #elif defined(ROOMS)
+    if(pane){ vec3 Nh=normalize(vec3(N.x,1e-4,N.z)),T=normalize(cross(vec3(0.,1.,0.),Nh)),d=-V,fc; float fb,fr=.045+.955*pow(1.-nv,5.); vec3 dl=vec3(dot(d,T),d.y,max(-dot(d,Nh),.03)); vec3 in_=roomIn(vUv-dl.xy/dl.z*vUv.y*max(N.y,0.)/max(length(N.xz),.2),dl,amb*2.,col*2.,d,fwQ,fc,fb); col=mix(in_*(1.-fr)*.94+env*fr*max(occ,.35),fc,fb); }
+    else col+=F*env*occ*1.15;
   #else
+    #ifdef FACADE
+    F=max(F,vec3(.13*facW));
+    #endif
     col+=F*env*occ*1.15;
   #endif
   #ifdef CUT

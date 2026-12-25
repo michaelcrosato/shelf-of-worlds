@@ -21,7 +21,7 @@ export class Walkers {
   }
 }
 // solid people: hand their places to the collision world as posts
-export function bodies(W, list, r = .26) { for (const p of list) { const s = { r, y0: 0, y1: 0 }; Object.defineProperties(s, { x: { get: () => p.x }, z: { get: () => p.z }, y0: { get: () => p.y - .2 }, y1: { get: () => p.y + 1.6 }, off: { get: () => !p.visible || p.self } }); W.space.mover(s); } }
+export function bodies(W, list, r = .26) { for (const p of list) { const s = { r, y0: 0, y1: 0 }; Object.defineProperties(s, { x: { get: () => p.x }, z: { get: () => p.z }, y0: { get: () => p.y - .2 }, y1: { get: () => p.y + 1.6 }, off: { get: () => !p.visible || p.self || p.soft } }); W.space.mover(s); } }
 
 // cars that follow each other along lanes, stop at lights and brake for whoever is in the road
 // kinds: { cab: { geo, wheel, len, wide, wheels: [[x, y, z]...], r } }; lanes: [{ pts: [[x, z]...], speed, stops: [{ s, go: () => bool }], loop }]

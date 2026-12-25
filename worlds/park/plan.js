@@ -7,7 +7,9 @@ export const ROAD = [-9.5, 3.5], WALK_W = -14, WALL = 9, CROSS = [78, 90], WATER
 export const GATES = [[-30, 5.2], [40, 6.4]], FOUNTAIN = [62, -18], STAND = [62, 58], ROCK = [88, 20], BRIDGE = { x: 52, z0: -45.5, z1: -70.5, w: 4.2, rise: 2.15 }, DOCK = [73, -31.5];
 const LAKE = [[77, -53, 27, 21], [50, -58, 15, 9.5], [36, -60, 9, 6.5]];
 // how far from the shore: under 0 is water
-export function shore(x, z) { let s = 0; const k = .55; for (const [a, b, r, q] of LAKE) { const d = (hypot((x - a) / r, (z - b) / q) - 1) * min(r, q); s += exp(-d * k); } return -Math.log(s) / k + .55 * sin(x * .31 + z * .23) + .35 * sin(x * .13 - z * .41); }
+export function shore(x, z) { let s = 0; const k = .55; for (const [a, b, r, q] of LAKE) { const u = (x - a) / r, v = (z - b) / q, d = (Math.sqrt(u * u + v * v) - 1) * min(r, q); s += exp(-d * k); } return -Math.log(s) / k + .55 * sin(x * .31 + z * .23) + .35 * sin(x * .13 - z * .41); }
+// the same, for painting and shaping the ground: anywhere well away from the lake is just 'far' (9)
+export const lakeside = (x, z) => x < 14 || x > 117 || z < -87 || z > -19 ? 9 : shore(x, z);
 // paths: [width, points]. kind h: laid with paving, a: smooth tar
 const bend = (p, n = 6) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[max(0, i - 1)], b = p[i], c = p[i + 1], d = p[min(p.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, q = e => .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3); o.push([q(0), q(1)]); } } o.push(p.at(-1)); return o; };
 export const PATHS = [
@@ -25,15 +27,17 @@ export const PATHS = [
   { w: 3.0, k: 'a', p: bend([[104, -74], [105, -40], [102, -18], [92, -10]]) }
 ];
 const ROUND = [[FOUNTAIN[0], FOUNTAIN[1], 13.5, 'h'], [STAND[0], STAND[1], 9.6, 'h'], [11.5, 71.5, 4.6, 'h']];
-const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); const u = x - a[0] - dx * t, v = z - a[1] - dz * t; return Math.sqrt(u * u + v * v); };
 const boxes = PATHS.map(q => q.p.reduce((b, p) => [min(b[0], p[0]), min(b[1], p[1]), max(b[2], p[0]), max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]));
 // how far outside the nearest path or square, and what it is laid with
-export function path(x, z, reach = 6) { let d = reach, k = ''; PATHS.forEach((q, i) => { const b = boxes[i], e = reach + q.w / 2; if (x < b[0] - e || x > b[2] + e || z < b[1] - e || z > b[3] + e) return; for (let j = 1; j < q.p.length; j++) { const v = seg(x, z, q.p[j - 1], q.p[j]) - q.w / 2; if (v < d) { d = v; k = q.k; } } }); for (const [a, b, r, h] of ROUND) { const v = hypot(x - a, z - b) - r; if (v < d + (h === 'h' ? .02 : 0)) { d = v; k = h; } } return [d, k]; }
+// (asked about a million times while the ground is painted, so each 4 m square of the park knows which pieces of path are near it)
+const NEARBY = new Map(), pieces = (i, j) => { const q = i * 4096 + j; let L = NEARBY.get(q); if (L) return L; L = []; const cx = (i - 512) * 4 + 2, cz = (j - 512) * 4 + 2; PATHS.forEach(p => { for (let n = 1; n < p.p.length; n++) if (seg(cx, cz, p.p[n - 1], p.p[n]) - p.w / 2 < 6 + 2.9) L.push([p.p[n - 1], p.p[n], p.w / 2, p.k]); }); NEARBY.set(q, L); return L; };
+export function path(x, z, reach = 6) { let d = reach, k = ''; if (reach > 6) { PATHS.forEach((q, i) => { const b = boxes[i], e = reach + q.w / 2; if (x < b[0] - e || x > b[2] + e || z < b[1] - e || z > b[3] + e) return; for (let j = 1; j < q.p.length; j++) { const v = seg(x, z, q.p[j - 1], q.p[j]) - q.w / 2; if (v < d) { d = v; k = q.k; } } }); } else for (const q of pieces(Math.floor(x / 4) + 512, Math.floor(z / 4) + 512)) { const v = seg(x, z, q[0], q[1]) - q[2]; if (v < d) { d = v; k = q[3]; } } for (const [a, b, r, h] of ROUND) { const v = hypot(x - a, z - b) - r; if (v < d + (h === 'h' ? .02 : 0)) { d = v; k = h; } } return [d, k]; }
 const FLAT = [[62, -18, 17, .75, 9], [62, 58, 13, .62, 9], [62, 20, 9, .72, 8], [62, 36, 9, .70, 8], [62, 6, 9, .75, 8], [62, 46, 9, .66, 8], [34, 6, 13, .55, 12], [52, -45, 3, .35, 6], [52, -71, 3, .35, 6], [73, -28, 3, .10, 5]];
 export function rock(x, z) { const d = hypot((x - ROCK[0]) / 9.5, (z - ROCK[1]) / 7.5); if (d > 1.05) return 0; const s = 3.3 * sm((1 - d) * 1.5), st = .16 * sin(x * 1.1 + z * .5) * sin(z * 1.3 - x * .3); return max(0, s + st * min(1, s)); }
 function land(x, z) {
   const e = sm(min((x - WALL) / 10, (74.5 - z) / 10, 1)); let h = 1.05 + .75 * sin(x * .083 + .6) * sin(z * .068 + 1.1) + .42 * sin(x * .17 + z * .11) + .30 * sin(x * .06 - z * .13 + 2); h = .14 + (max(.1, h) - .14) * e; for (const [a, b, r, y, s] of FLAT) { const k = 1 - sm((hypot(x - a, z - b) - r) / s); h += (y - h) * k; }
-  const d = shore(x, z); if (d < 7) { const k = 1 - sm((d - .4) / 6.6); h += ((WATER + .34) - h) * k; if (d < .6) h = min(h, WATER + .34 - (0.6 - d) * .42); h = max(h, -2.4); } return h;
+  const d = lakeside(x, z); if (d < 7) { const k = 1 - sm((d - .4) / 6.6); h += ((WATER + .34) - h) * k; if (d < .6) h = min(h, WATER + .34 - (0.6 - d) * .42); h = max(h, -2.4); } return h;
 }
 // the grid keeps asking about one place cheap
 const G = { n: 0 }; const CELL = .5; { const [x0, z0] = MAP.org, [w, d] = MAP.size; G.x = x0; G.z = z0; G.w = Math.ceil(w / CELL) + 2; G.h = Math.ceil(d / CELL) + 2; G.a = null; }
