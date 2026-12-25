@@ -58,7 +58,7 @@ export class Sea {
       #ifdef HULLS
       for(int i=0;i<HULLS;i++){ vec4 b=uHull[i]; vec2 k=vQ-b.xy,dr=uHullD[i]; k=vec2(dot(k,vec2(dr.y,-dr.x))/b.w,dot(k,dr)/b.z); if(dot(k,k)<1.) discard; }
       #endif
-      vec3 V=normalize(cameraPosition-vP); float dist=length(cameraPosition-vP); float sh=(smoothstep(.1,5.,vDep)*.88+.12)*swell(vQ); vec2 s=vec2(0.); for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,vQ)-w.w*uTime+uPh[i]; s+=w.xy*w.z*cos(a)*sh; } s/=1.+dist*dist*.00016; float fl=1./(1.+dist*.018); vec2 ch=chop(vQ*.9)*.13*uSea.w*fl; vec3 N=normalize(vec3(-s.x-ch.x,1.,-s.y-ch.y)); float nv=clamp(dot(V,N),0.,1.); float F=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 ref=textureLod(uEnv,normalize(R),clamp(1.+dist*.01,1.,4.)).rgb*uEnvOn;
+      vec3 V=normalize(cameraPosition-vP); float dist=length(cameraPosition-vP); float sh=(smoothstep(.1,5.,vDep)*.88+.12)*swell(vQ); vec2 s=vec2(0.); for(int i=0;i<5;i++){ vec4 w=uWave[i]; float a=dot(w.xy,vQ)-w.w*uTime+uPh[i]; s+=w.xy*w.z*cos(a)*sh; } s/=1.+dist*dist*.00016; float fl=1./(1.+dist*.018); vec2 ch=chop(vQ*.9)*.13*uSea.w*fl; vec3 N=normalize(vec3(-s.x-ch.x,1.,-s.y-ch.y)); float nv=clamp(dot(V,N),0.,1.); float F=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); /* the back of a wave would mirror what is under the horizon: it is turned up again, but round and not on an edge, or every swell wears a hard rim where the picture of the shore begins */ R.y=sqrt(R.y*R.y+.016)-.010; vec3 ref=textureLod(uEnv,normalize(R),clamp(2.2+dist*.012,1.,4.)).rgb*uEnvOn;
       #ifdef MIRROR
         { vec2 suv=gl_FragCoord.xy/uRes; suv.y=1.-suv.y; vec2 of=N.xz*vec2(.32,.55); vec3 m=textureLod(uRefl,clamp(suv+vec2(of.x,-of.y),.002,.998),1.6).rgb; ref=mix(m,ref,.18); }
       #endif

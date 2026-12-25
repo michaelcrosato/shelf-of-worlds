@@ -6,7 +6,7 @@ import { Prints, Grit } from '../../engine/gfx/prints.js';
 import * as P from './plan.js';
 const { sin, cos, max, min, abs, hypot, PI, random, sqrt } = Math, { land, height } = P, R1 = (a, b) => a + (b - a) * random(), KEEP = 'pw:moon:prints';
 export class Fx {
-  constructor(W) { this.W = W; const q = W.R.quality.lod; this.k = q < .6 ? .5 : q < .9 ? .8 : 1; this.prints = new Prints(W.R, { height, max: q < .6 ? 2600 : 5200 }); this.old = new Prints(W.R, { height: land, max: 700 }); this.grit = new Grit(W.R, { count: Math.round(1100 * this.k), g: 1.75, lunar: W.lunar }); this.acc = 0; this.t = 0; this.history(); }
+  constructor(W) { this.W = W; const q = W.R.quality.lod; this.k = q < .6 ? .5 : q < .9 ? .8 : 1; this.prints = new Prints(W.R, { height, max: q < .6 ? 2600 : 5200, dark: .34 }); this.old = new Prints(W.R, { height: land, max: 2200, dark: .46 }); this.grit = new Grit(W.R, { count: Math.round(1100 * this.k), g: 1.75, lunar: W.lunar }); this.acc = 0; this.t = 0; this.history(); }
   // marks that were here before you: a stone that rolled down the wall, the first visitors round the probe, the crew's coming and going
   history() {
     const o = this.old, R = P.dice(31), tag = {}; for (let i = 0; i <= 74; i++) { const t = i / 74, x = P.BOULDER.x - 2.4 - t * 78 + 5 * sin(t * 7), z = P.BOULDER.z - 1 - t * 36 + 4 * sin(t * 5 + 1); o.line(tag, x, z, 1.15 * (.75 + .25 * abs(sin(i * .8))), 2, .95, .9); }
@@ -14,7 +14,24 @@ export class Fx {
     const walk = (x0, z0, x1, z1, wob = .8) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / .74), ry = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i < n; i++) { const t = i / n, s = i & 1 ? .14 : -.14, w = wob * sin(t * 9 + x0);
       o.boot(x0 + (x1 - x0) * t + cos(ry) * (s + w), z0 + (z1 - z0) * t - sin(ry) * (s + w), ry + R(-.12, .12), i & 1, .75); } }; walk(-.4, 6.5, -14, 17); walk(-12.5, 18.5, .8, 6.6); walk(1.2, 7, 8.5, 11); walk(2, 8, 38, 27, 1.6); walk(3, 26, .5, 7); walk(-16, 20, -38, 36, 1.4);
       for (const s of [-1, 1]) { const g = {}; for (let i = 0; i < 46; i++) { const t = i / 45, X = -13.5 - 34 * t + sin(t * 3) * 6, Z = 21 + 34 * t * t; o.line(g, X + s * .95, Z + s * .5, .17, 1, .8, .5); } }
+    this.yard(o);
     try { this.prints.load(JSON.parse(localStorage.getItem(KEEP) || '[]')); } catch { /* start clean */ }
+  }
+  // a yard that is used every day: wheels between the garage, the pad and the gate where the round begins, boots wherever somebody has something to do
+  yard(o) {
+    const R = P.dice(77), S = this.W.space, clear = (x, z, r) => P.under(x, z) === 'dust' && !S.near(x, z).some(s => !s.deck && (s.r ? hypot(x - s.x, z - s.z) < s.r + r : abs((x - s.x) * s.c - (z - s.z) * s.s) < s.hw + r && abs((x - s.x) * s.s + (z - s.z) * s.c) < s.hd + r));
+    // a smooth line through points, asked for every so many metres: f(x, z, heading, how far)
+    const along = (L, st, f) => { let far = 0, px, pz; for (let i = 0; i + 1 < L.length; i++) { const a = L[max(0, i - 1)], b = L[i], c = L[i + 1], d = L[min(L.length - 1, i + 2)], n = Math.ceil(hypot(c[0] - b[0], c[1] - b[1]) / .1), at = (t, e) => .5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t); for (let k = 0; k < n; k++) { const x = at(k / n, 0), z = at(k / n, 1); if (px === undefined) { px = x; pz = z; continue; } const l = hypot(x - px, z - pz); if (l < st) continue; far += l; f(x, z, Math.atan2(x - px, z - pz), far); px = x; pz = z; } } };
+    const wheels = (L, k = 1, wob = .35, ph = 0) => { const g = [{}, {}]; along(L, .85, (x, z, ry, s) => { const w = wob * sin(s * .11 + ph); for (const e of [0, 1]) { const u = (e ? .98 : -.98) + w, X = x + cos(ry) * u, Z = z - sin(ry) * u; if (clear(X, Z, .2)) o.line(g[e], X, Z, .20, 1, k * (.82 + .18 * sin(s * .4 + e)), .8); else o.lift(g[e]); } }); };
+    const boots = (L, k = .9, wob = .22) => { let i = 0; along(L, .70, (x, z, ry, s) => { const u = (i & 1 ? .13 : -.13) + wob * sin(s * .5 + L[0][0]), X = x + cos(ry) * u, Z = z - sin(ry) * u; if (clear(X, Z, .1)) o.boot(X, Z, ry + (i & 1 ? .10 : -.10) + R(-.09, .09), i & 1, k * R(.8, 1)); i++; }); };
+    const busy = (x, z, r, n) => { for (let i = 0; i < n; i++) { const a = R(0, 2 * PI), q = r * Math.sqrt(R()), ry = R(0, 2 * PI); for (const e of [0, 1]) { const X = x + cos(a) * q + cos(ry) * (e ? .13 : -.13) + sin(ry) * .12 * e, Z = z + sin(a) * q - sin(ry) * (e ? .13 : -.13) + cos(ry) * .12 * e; if (clear(X, Z, .1)) o.boot(X, Z, ry + (e ? .15 : -.15), e, R(.6, .95)); } } };
+    const D = P.PAD, T = P.TRACK[0], ring = (a, b, r, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [D.x + cos(t) * r, D.z + sin(t) * r]; });
+    // out of the garage, over the yard, round the pad and back; to the gate, twice; and from the gate straight to the pad
+    wheels([[-21, 11], [-18.6, 17], [-10, 22.6], [4, 25.4], [20, 26.2], [33, 24.2], ...ring(-2.45, .9, 12.6)], 1, .3); wheels([[-20.6, 11], [-17, 18.4], [-7, 25.2], [8, 28.6], [22, 30.2], [34.4, 31.6]], .9, .5, 2); wheels([[-20, 12], [-14.6, 22], [-8.4, 34], [-3, 48], [1.6, 58], [T[0] + 3, T[1] + .6], [T[0] + 16, T[1] - 1]], 1, .3, 1); wheels([[-19.2, 13], [-12.6, 25], [-6, 38], [-2.4, 50], [-1, 60], [3, 66], [12, 66.6]], .85, .4, 4); wheels([[2, 62], [5.6, 54], [10.4, 45], [20, 40], [30, 37.4], [35.4, 35]], .95, .3, 3);
+    wheels([[-18.4, 12.6], [-9, 17.4], [3, 19.4], [15, 19.8], [27, 21.4], [35, 24.6]], .95, .35, 5);
+    // on foot: door to garage, door to the pad, door to where you stand first, along the front of the base, and out to the gate
+    boots([[.3, 6.2], [-4, 10], [-11, 12.6], [-18, 13.4]]); boots([[-17, 14.4], [-9, 14], [-3, 11], [-.4, 6.4]]); boots([[.8, 6.4], [6, 13], [18, 20.6], [36, 26]]); boots([[35.8, 29], [22, 24], [9, 16], [1.4, 6.8]], .8); boots([[.2, 6.6], [2, 14], [5.4, 26], [7.6, 36]]); boots([[1.4, 6.2], [9, 5.2], [17, 2.6], [27, .4]], .85); boots([[8.6, 38], [7.6, 48], [5.2, 57], [4.4, 63]], .8); boots([[-.8, 6.4], [-8, 5.4], [-13, 3]], .85);
+    busy(0, 6.6, 2.3, 22); busy(-19.5, 14, 3, 18); busy(P.ROVER0[0], P.ROVER0[1], 2.6, 14); busy(35.6, 28, 2.4, 14); busy(P.MAST[0], P.MAST[1], 1.7, 8); busy(P.START[0] + .4, P.START[1] - 1.4, 1.8, 8); busy(T[0], T[1], 2.2, 10);
   }
   keep() { try { localStorage.setItem(KEEP, JSON.stringify(this.prints.save(700))); } catch { /* nowhere to keep them */ } }
   dusty(x, z) { return P.under(x, z) === 'dust' && this.W.zone !== 'base'; }

@@ -45,7 +45,8 @@ const PEAK = [-10, -13];
 // the lie of each top, before anything is levelled for a house. x, z from the middle of the island
 const RAW = {
   hut: (x, z) => .5 * n2(x * .09, z * .09) + .9 * sm((hypot(x + 14, z - 12) - 3) / -14),
-  farm: (x, z) => { const p = hypot(x - A[0], z - A[1]), v = lane(x, z), q = ring(p), L = p < 15 ? 0 : floor(q), way = 1 - sm((abs(v) - 1.5) / .5), r = max(0, q - .5); return 9 - STEP * lerp(L, r, way); },
+  // five terraces with a wall to each; under the last of them the ground runs down to the edge as one long grassy slope
+  farm: (x, z) => { const p = hypot(x - A[0], z - A[1]), v = lane(x, z), q = ring(p), L = p < 15 ? 0 : q < 5.5 ? floor(q) : q - .5, way = 1 - sm((abs(v) - 1.5) / .5), r = max(0, q - .5); return 9 - STEP * lerp(L, r, way); },
   falls: (x, z) => 6.4 * sm((x * .62 - z * .62 + 9) / 34) + .5 * n2(x * .1, z * .1),
   arch: (x, z) => 1.4 * n2(x * .07 + 3, z * .07) + .8 * sm((abs(x) - 14) / 8),
   town: (x, z) => 1.0 * n2(x * .06 + 9, z * .06) + 3.0 * sm((-z - 15) / 12),

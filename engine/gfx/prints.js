@@ -1,5 +1,5 @@
 // What feet and wheels do to dust where there is no wind: marks that stay, pressed in and lit by the sun, and grains that fly in clean arcs and drop.
-//   const P = new Prints(R, { height: (x, z) => y, max: 5000 });   P.boot(x, z, ry, left)   P.rut(tag, x, z, half)   P.line(tag, x, z, half, depth)
+//   const P = new Prints(R, { height: (x, z) => y, max: 5000, dark: .10 });      dark: how much darker the pressed ground is, so that a track is still seen from far off   P.boot(x, z, ry, left)   P.rut(tag, x, z, half)   P.line(tag, x, z, half, depth)
 //   const G = new Grit(R, { count: 900, g: 1.75 });   G.throw(x, y, z, vx, vy, vz, { size, c, soft })   G.update(dt)
 import * as THREE from 'three';
 const { hypot, atan2, random, max, min, sqrt } = Math, V3 = v => new THREE.Vector3(...v);
@@ -17,7 +17,7 @@ export class Prints {
           float x=abs(q.x); if(vB.z<1.5){ float c=smoothstep(-.3,.3,sin((vB.w+x*vB.x*1.1)*26.)); return -smoothstep(.95,.58,x)*(.62+.38*c)+.34*exp(-pow((x-.88)/.12,2.))*(.2+1.3*n(vec2(vB.w*7.,q.x*2.))); }
           return -smoothstep(.66,.18,x)+.75*exp(-pow((x-.76)/.15,2.))*(.6+.8*n(vec2(vB.w*9.,q.x*3.))); }
         void main(){ vec2 e=vec2(.03,0.); vec2 s=vB.z<.5?vec2(1.,1.):vec2(1.,0.); float d=D(vQ); vec2 g=vec2(D(vQ+e)-D(vQ-e),vB.z<1.5?D(vQ+e.yx)-D(vQ-e.yx):0.)/(.06*max(vB.xy,vec2(.02)));
-          if(vB.z>.5&&vB.z<1.5) g.y=(smoothstep(-.3,.3,sin((vB.w+.012+abs(vQ.x)*vB.x*1.1)*26.))-smoothstep(-.3,.3,sin((vB.w-.012+abs(vQ.x)*vB.x*1.1)*26.)))*-.38/.024*smoothstep(.86,.70,abs(vQ.x)); float k=vB.z<.5?.030:vB.z<1.5?.022:.045; vec3 N=normalize(vec3(-g.x*k,1.,-g.y*k)); float l=max(dot(N,vS),0.)/max(vS.y,.05); l=mix(1.,l,.78)*(1.+.10*d); void(s);
+          if(vB.z>.5&&vB.z<1.5) g.y=(smoothstep(-.3,.3,sin((vB.w+.012+abs(vQ.x)*vB.x*1.1)*26.))-smoothstep(-.3,.3,sin((vB.w-.012+abs(vQ.x)*vB.x*1.1)*26.)))*-.38/.024*smoothstep(.86,.70,abs(vQ.x)); float k=vB.z<.5?.030:vB.z<1.5?.022:.045; vec3 N=normalize(vec3(-g.x*k,1.,-g.y*k)); float l=max(dot(N,vS),0.)/max(vS.y,.05); l=mix(1.,l,.78)*(1.+${(o.dark ?? .10).toFixed(2)}*d); /* far off a rib is thinner than a dot: what is left of a mark is its shade */ l=mix(l,1.-${((o.dark ?? .10) * .8).toFixed(2)},smoothstep(.22,.75,fwidth(vQ.x)+fwidth(vQ.y))); void(s);
           float ed=smoothstep(1.,.90,max(abs(vQ.x),vB.z<.5?abs(vQ.y):0.)); l=mix(1.,clamp(l,.10,1.85),clamp(vF*ed,0.,1.)); o=vec4(vec3(l*.5),1.); }` });
     m.fragmentShader = m.fragmentShader.replace(' void(s);', ''); this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.userData.noRain = true; (R.root || R.scene).add(this.mesh);
   }

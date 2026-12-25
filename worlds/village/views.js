@@ -17,6 +17,7 @@ export default {
   sled: ride(62, 11, .8),
   jump: ride(82, 12.4, .85),
   fall: ride(52, 11, .7),
+  slick: W => { ride(70, 9, .3)(W); return { eye: [-27.6, 26.6, -111.0], at: [-33.6, 22.6, -101.5], fov: 62 }; },
   ice: { eye: [-33.6, 27.6, -98.6], at: [-42, 27.2, -103.4], fov: 62 },
   bend: ride(118, 11, .8),
   hut: W => { W.off(0, 40, PI); const [x, z] = W.hill.hut, a = W.hill.hutRy; return { eye: [x + sin(a) * 9 + cos(a) * 3.5, W.hill.hutY + 2.0, z + cos(a) * 9 - sin(a) * 3.5], at: [x, W.hill.hutY + 1.5, z], fov: 50 }; },
