@@ -36,7 +36,9 @@ export class App {
   requality() { const t = this.tier(); this.level = 0; this.hist.length = 0; if (!this.world) this.R.setQuality(t); else if (t !== this.R.qualityId) this.reopen(); }
   size() { const w = innerWidth, h = innerHeight, cap = this.R.quality.cap; let d = Math.min(globalThis.devicePixelRatio || 1, 2); if (w * h * d * d > cap) d = Math.sqrt(cap / (w * h)); this.R.scale = LEVELS[this.level]; this.R.lite = this.level === LEVELS.length - 1; this.R.resize(w, h, d); this.R.camera.aspect = w / h; this.R.camera.updateProjectionMatrix(); }
   frame(now) {
-    requestAnimationFrame(t => this.frame(t)); if (document.hidden || this.lost) { this.last = now; return; } const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(.05, raw); this.last = now; this.advance(dt, raw);
+    requestAnimationFrame(t => this.frame(t)); if (document.hidden || this.lost) { this.last = now; return; } const raw = Math.max(0, (now - this.last) / 1000), dt = Math.min(.05, raw); this.last = now;
+    // one bad frame is skipped and noted. Only when nothing works any more does the page say so
+    try { this.advance(dt, raw); this.trips = 0; } catch (e) { if ((this.trips = (this.trips || 0) + 1) < 4) console.error(e); if (this.trips === 90) { this.lost = true; this.ui.loading(this.now || this.worlds[0]); this.ui.wrong('Something went wrong in this world. Reload the page to go on. What you found is kept.'); } }
   }
   advance(dt, raw = dt) {
     const I = this.input, W = this.world; I.update(dt); if (this.state === 'pick' || this.state === 'pause') this.ui.steer(); else if (this.state === 'play' && I.pressed('pause')) { this.sound.play('ok'); this.pause(true); } else if (this.state === 'photo') { if (I.pressed('pause') || I.pressed('use') || I.pressed('jump')) this.photo(false); else { W.cam.update(dt, { ...W.F, speed: 0 }, I.look, I.zoom + (I.move.y || 0) * dt * 8, 0); I.zoom = 0; } }

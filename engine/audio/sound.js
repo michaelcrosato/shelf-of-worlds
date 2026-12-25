@@ -10,6 +10,8 @@ export class Sound {
     const rv = this.rev = c.createConvolver(), L = Math.round(c.sampleRate * 1.6), ib = c.createBuffer(2, L, c.sampleRate); for (let e = 0; e < 2; e++) { const d = ib.getChannelData(e); for (let i = 0; i < L; i++) d[i] = (random() * 2 - 1) * (1 - i / L) ** 3.2; } rv.buffer = ib; this.wet = g(.22); this.wet.connect(rv).connect(this.out); this.volumes(); for (const f of this.queue) f(); this.queue = [];
   }
   volumes() { if (!this.ready) return; const S = this.set, t = this.c.currentTime, v = (n, k) => n.gain.setTargetAtTime(k, t, .08); v(this.out, S.mute || this.hush ? 0 : (S.volume ?? .8)); v(this.air, S.air ?? .8); v(this.fx, S.fx ?? .9); v(this.mus, (S.music ?? .7) * (this.duck ? .4 : 1)); }
+  // a broken note must never stop the picture: say so once, and go on without the tune
+  fault(e) { if (this.strict) throw e; if (!this.said) { this.said = true; console.error(e); } this.cur = null; }
   quiet(on) { this.hush = on; this.volumes(); }
   under(on) { if (this.ready) this.muffle.frequency.setTargetAtTime(on ? 900 : 20000, this.c.currentTime, .15); }
   later(f) { this.ready ? f() : this.queue.push(f); }

@@ -1,0 +1,21 @@
+// A stand-in for the browser's sound machine. It plays nothing, and it is as strict as a real one: a note that is not a number, a fade to nothing
+// that must not reach nothing, or a sound started twice is an error here, as it would be there.
+const num = (v, what) => { if (typeof v === 'string' || !Number.isFinite(+v)) throw new TypeError(`${what}: not a finite number (${v})`); return +v; };
+class Param {
+  constructor(v = 0) { this._v = v; } get value() { return this._v; } set value(v) { this._v = num(v, 'value'); }
+  at(v, t, what) { num(v, what); if (num(t, what + ' time') < 0) throw new RangeError(what + ': a time before the start'); this._v = v; return this; }
+  setValueAtTime(v, t) { return this.at(v, t, 'setValueAtTime'); } linearRampToValueAtTime(v, t) { return this.at(v, t, 'linearRampToValueAtTime'); }
+  exponentialRampToValueAtTime(v, t) { if (+v === 0) throw new RangeError('exponentialRampToValueAtTime: may not reach 0'); return this.at(v, t, 'exponentialRampToValueAtTime'); }
+  setTargetAtTime(v, t, k) { if (num(k, 'setTargetAtTime constant') < 0) throw new RangeError('setTargetAtTime: a constant under 0'); return this.at(v, t, 'setTargetAtTime'); }
+  setValueCurveAtTime(c, t, d) { for (const v of c) num(v, 'setValueCurveAtTime'); num(t, 'curve time'); if (num(d, 'curve length') <= 0) throw new RangeError('setValueCurveAtTime: no length'); return this; }
+  cancelScheduledValues(t) { num(t, 'cancelScheduledValues'); return this; } cancelAndHoldAtTime(t) { return this.cancelScheduledValues(t); }
+}
+class Node { constructor(c, params = {}) { this.context = c; for (const k in params) this[k] = new Param(params[k]); } connect(n) { if (!(n instanceof Node || n instanceof Param)) throw new TypeError('connect: nothing to connect to'); return n; } disconnect() { } addEventListener() { } }
+class Source extends Node { start(t = 0, o = 0) { if (num(t, 'start') < 0 || num(o, 'start offset') < 0) throw new RangeError('start: before the start'); if (this.on) throw new Error('InvalidStateError: started twice'); this.on = true; } stop(t = 0) { num(t, 'stop'); if (!this.on) throw new Error('InvalidStateError: stopped before it started'); } setPeriodicWave(w) { if (!w) throw new TypeError('setPeriodicWave'); } }
+export const clock = { t: 0 };
+export class Ears {
+  constructor() { this.sampleRate = 8000; this.state = 'running'; this.destination = new Node(this); this.listener = {}; Ears.made = (Ears.made || 0) + 1; } get currentTime() { return clock.t; } resume() { this.state = 'running'; return Promise.resolve(); } suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { return Promise.resolve(); } addEventListener() { }
+  createGain() { return new Node(this, { gain: 1 }); } createOscillator() { return new Source(this, { frequency: 440, detune: 0 }); } createBufferSource() { return new Source(this, { playbackRate: 1, detune: 0 }); } createConstantSource() { return new Source(this, { offset: 1 }); } createBiquadFilter() { return new Node(this, { frequency: 350, Q: 1, gain: 0, detune: 0 }); } createStereoPanner() { return new Node(this, { pan: 0 }); } createDelay() { return new Node(this, { delayTime: 0 }); } createWaveShaper() { return new Node(this); } createConvolver() { return new Node(this); } createChannelMerger() { return new Node(this); } createChannelSplitter() { return new Node(this); } createAnalyser() { return Object.assign(new Node(this), { fftSize: 2048, frequencyBinCount: 1024, getByteFrequencyData() { }, getFloatTimeDomainData() { } }); }
+  createDynamicsCompressor() { return new Node(this, { threshold: -24, knee: 30, ratio: 12, attack: .003, release: .25 }); } createPanner() { return new Node(this, { positionX: 0, positionY: 0, positionZ: 0, orientationX: 1, orientationY: 0, orientationZ: 0 }); }
+  createBuffer(n, len, rate) { if (!(len >= 1)) throw new RangeError('createBuffer: no length'); const d = Array.from({ length: n }, () => new Float32Array(len)); return { numberOfChannels: n, length: len, sampleRate: rate, duration: len / rate, getChannelData: i => d[i], copyToChannel(a, i) { d[i].set(a); } }; } createPeriodicWave(re, im) { if (re.length !== im.length || re.length < 2) throw new Error('createPeriodicWave'); return {}; }
+}

@@ -1,6 +1,6 @@
 // The whole page in Node: jsdom for the document, the software graphics card for the picture, and stand-ins for a controller, keys, a mouse and fingers.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-import { context, save as savePic } from '../tools/soft.mjs';
+import { context, save as savePic } from '../tools/soft.mjs'; import { Ears, clock } from './ears.mjs';
 // the same luck every run, so that a passer-by is never in the way one time in ten
 let seed = +(process.env.SEED || 7); Math.random = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,11 +13,11 @@ export async function openPage(o = {}) {
   const { QUALITY } = await import('../engine/gfx/renderer.js'); for (const k in QUALITY) Object.assign(QUALITY[k], { tex: 64, clouds: 256, samples: 0, shadow: [256, 256, 256], ao: false, grass: .02, haze: 4, cap: w * h }); const { App } = await import('../engine/app.js'), { WORLDS } = await import('../worlds/list.js'); const gl = context(w, h), app = globalThis.app = new App(WORLDS); app.gl = { context: gl }; const cv = document.getElementById('view'); cv.requestPointerLock = () => { Object.defineProperty(document, 'pointerLockElement', { value: cv, configurable: true }); document.dispatchEvent(new win.Event('pointerlockchange')); return Promise.resolve(); }; document.exitPointerLock = () => { Object.defineProperty(document, 'pointerLockElement', { value: null, configurable: true }); document.dispatchEvent(new win.Event('pointerlockchange')); };
   const P = { app, win, document, gl, w, h, errs, pads, $: s => document.querySelector(s), all: s => [...document.querySelectorAll(s)],
     // a frame at a time. draw: also make the picture
-    run(s, draw) { const n = Math.max(1, Math.round(s * 60)), r = app.R.render; if (!draw) app.R.render = () => { }; for (let i = 0; i < n; i++) app.advance(1 / 60); app.R.render = r; },
+    run(s, draw) { const n = Math.max(1, Math.round(s * 60)), r = app.R.render; if (!draw) app.R.render = () => { }; for (let i = 0; i < n; i++) { clock.t += 1 / 60; app.advance(1 / 60); } app.R.render = r; },
     key(code, down = true) { win.dispatchEvent(Object.assign(new win.KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }))); }, press(code, s = .05) { P.key(code); P.run(s); P.key(code, false); P.run(.05); },
     pointer(type, x, y, i = {}) { const t = i.on || cv; t.dispatchEvent(new win.PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true, cancelable: true, ...i })); }, touch(type, id, x, y, on) { P.pointer(type, x, y, { pointerId: id, pointerType: 'touch', on }); },
     pad(o = {}) { const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), p = { index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: b, vibrationActuator: { effects: ['dual-rumble'], log: [], playEffect(k, v) { this.log.push([k, v]); return Promise.resolve(); } }, ...o }; pads[0] = p; const e = new win.Event('gamepadconnected'); e.gamepad = p; win.dispatchEvent(e); return p; }, button(p, i, v) { p.buttons[i] = { pressed: v > 0, value: v }; }, tap(p, i, s = .05) { P.button(p, i, 1); P.run(s); P.button(p, i, 0); P.run(.05); },
     async open(id) { const t = app.open(id); await t; if (app.fault) throw app.fault; return app.world; }, save(f) { savePic(gl, w, h, f); } };
-  await app.start(); return P;
+  globalThis.AudioContext = Ears; await app.start(); app.sound.wake(); app.sound.strict = true; return P;
 }
 let bad = 0, good = 0; export const ok = (c, name, extra = '') => { if (c) { good++; if (process.env.LOUD) console.log('  ok  ' + name); } else { bad++; console.log('  NO  ' + name, extra); } return c; }; export const end = name => { console.log(`${name}: ${good} good, ${bad} bad`); process.exit(bad ? 1 : 0); };

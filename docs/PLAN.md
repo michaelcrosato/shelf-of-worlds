@@ -51,8 +51,10 @@ Each one has to add something the engine cannot do yet, or a clearly different w
 
 ## Rounds
 
-| Round | Planned | State |
+| Round | What | State |
 | --- | --- | --- |
-| 1 | Sky islands, Canyon rally, Trials, Things to do, a busier park with glass, lighter on phones, steadier tests | under way |
-| 2 | People second version, Toy room, Moon base, trials and second games in the first five | |
-| 3 | Jungle temple, Rooftops, time and weather, two players | |
+| 1 | Sky islands, Canyon rally, timed runs with medals and ghosts in five worlds, a To do page, steadier tests, every shader held to a phone's limits | done, 24 December |
+| 2 | Toy room with real physics; the park's street made busy, with rooms behind its windows, fetch and ducks, and 30 to 60 percent less to draw; people second version in every world | done, 24 December |
+| 3 | Moon base; second games in the market, village, harbour and reef | under way |
+| 4 | Jungle temple, Rooftops, time and weather, two players | |
+| 5 | Opening time, weight on phones, sound balance, a careful pass over every world with fresh eyes | |
