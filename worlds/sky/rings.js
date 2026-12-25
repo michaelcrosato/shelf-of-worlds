@@ -4,5 +4,6 @@ const { atan2 } = Math, AT = [[0, 6, 190], [6, 18, 162], [28, 29, 112], [38, 36,
 // each ring faces along the way from the one before to the one after
 export const GATES = AT.map(([x, y, z], i) => { const a = AT[Math.max(0, i - 1)], b = AT[Math.min(AT.length - 1, i + 1)]; return { x, y, z, ry: atan2(b[0] - a[0], b[2] - a[2]), r: 6.5 }; }); GATES[0].ry = Math.PI;
 // the start: hanging on the wind just off the ramp, facing the first ring
-export function begin(W) { const w = W.wing; w.start({ x: 0, y: 7.5, z: 214, ry: Math.PI, v: 14, open: 1, pitch: -.03 }); if (W.mover !== w) W.board(w, true); w.t = .4; w.seat(0); W.cam.snap(W.me); }
-export function trials(W, ghost, T = Trial) { if (!T) return []; return [new T(W, { id: 'rings', title: 'Morning rings', words: 'Fly through every ring', look: 'ring', foot: true, gates: GATES, laps: 1, medals: [80, 95, 120], go: begin, body: W => W.mover === W.wing ? W.wing : W.me, ghost: () => ghost })]; }
+// (two of them hang there a wing's length apart)
+export function begin(W) { const w = W.wing; w.start({ x: W.two ? (W.who.n ? 5.6 : -5.6) : 0, y: 7.5, z: 214, ry: Math.PI, v: 14, open: 1, pitch: -.03 }); if (W.mover !== w) W.board(w, true); w.t = .4; w.seat(0); W.cam.snap(W.me); }
+export function trials(W, ghost, T = Trial) { if (!T) return []; return [new T(W, { id: 'rings', title: 'Morning rings', words: 'Fly through every ring', look: 'ring', foot: true, gates: GATES, laps: 1, medals: [80, 95, 120], go: begin, body: W => W.mover === W.wing ? W.wing : W.me, ghost: () => ghost, beside: () => { } })]; }

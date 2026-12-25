@@ -2,6 +2,8 @@
 import { world } from './ship.js';
 const PI = Math.PI;
 export default {
+  // two players (--two side): side by side over the reef
+  two: W => { for (const [p, x, z, ry] of [[W.first, 4, 34, 3.4], [W.two, 7, 30, 3.0]]) W.as(p, () => { const m = W.me; m.x = x; m.z = z; m.y = -4.6; m.ry = ry; W.swim.vx = W.swim.vy = W.swim.vz = 0; W.input.move.y = -.8; W.cam.snap(m, ry + Math.PI); }); return { t: 1 }; },
   start: { play: [3.4, 37.4, PI, -3.7] },
   // the diver and the turtle over the edge of the reef, with the sun coming down through the window in the surface
   cover: W => { const m = W.me, s = W.swim, a = W.life.turtle.list[0], e = [6, -5.35, 29], D = [.594, -.804], at = (f, r, y) => [e[0] + D[0] * f - D[1] * r, y, e[2] + D[1] * f + D[0] * r], q = at(3.0, -.45, -3.45), t = at(4.2, 1.15, -1.45), v = at(7.5, -1.2, -1.1), u = at(1.6, 2.9, -2.1); W.input.move.y = 0; Object.assign(m, { x: q[0], z: q[2], y: q[1] - .95, ry: Math.atan2(D[0], D[1]) + .55, tread: 0, phase: 2.2 }); s.out = s.leap = false; s.vx = Math.sin(m.ry) * 2.2; s.vy = 1.0; s.vz = Math.cos(m.ry) * 2.2; s.pitch = m.rx = 1.12; W.life.turtle.path(a, [u, t, v, at(9, 5, -3), at(3, 6, -3)], .125); return { t: .02, eye: e, at: at(4, 0, -2.9), fov: 68 }; },

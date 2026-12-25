@@ -38,5 +38,8 @@ export default {
   tree: still({ eye: [30, 22, 182], at: [64, 22, 150], fov: 56 }),
   under: still({ eye: [-60, -52, 60], at: [-10, -10, -14], fov: 66 }),
   sea: still({ eye: [-40, -40, 120], at: [-300, -70, -60], fov: 62 }),
-  high: still({ eye: [120, 120, 300], at: [0, -20, -20], fov: 60 })
+  high: still({ eye: [120, 120, 300], at: [0, -20, -20], fov: 60 }),
+  // two players (tools/look.mjs sky --two side): wing by wing, and one of them down on the grass
+  two: W => { const put = (x, y, z, ry, mx) => { W.wing.start({ x, y, z, ry, v: 21, open: 1, pitch: -.05 }); W.board(W.wing, true); W.wing.v = 21; W.wingrig.k = 1; W.cam.snap({ x, y: y - .95, z, ry }); W.input.move.x = mx; }; put(-6, 30, 120, 2.95, .35); W.as(W.two, () => put(5, 32, 112, 2.95, .2)); return { t: 1.0 }; },
+  apart: W => { down(W); W.off(0, 226, PI); W.cam.snap(W.me); W.as(W.two, () => { W.wing.start({ x: 62, y: 26, z: 112, ry: 2.6, v: 20, open: 1, pitch: -.05 }); W.board(W.wing, true); W.wing.v = 20; W.wingrig.k = 1; W.cam.snap({ x: 62, y: 25, z: 112, ry: 2.6 }); }); return { t: .8 }; }
 };

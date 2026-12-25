@@ -13,6 +13,10 @@
 //   })];
 //
 // While W.trial.hold is true the start has not been given yet. W.trial.on is true from the countdown to the finish.
+//
+// With two players in a world where both can do everything, both race it: player two runs a copy (twin) with a clock, gates and splits of its own,
+// counted down together. go(W) is called once for each of them, as them; `beside` (metres, 1.9 if left out) moves player two over at the start, or is
+// a function that puts them there. What is kept on the device is player one's.
 import * as THREE from 'three';
 import { wrap } from './camera.js';
 const { sin, cos, max, min, abs, hypot, PI, floor, round } = Math, RATE = 8, MISS = 3, NAMES = ['Gold', 'Silver', 'Bronze'];
@@ -28,7 +32,11 @@ export class Trial {
   forget() { this.best = null; write(this.id, null); }
   // ---- a run
   start() {
-    const W = this.W; W.trial?.on && W.trial.stop(true); W.trial = this; this.on = this.hold = this.moving = true; this.o.go(W); this.moving = false; this.t = 0; this.n = 0; this.count = 3.2; this.said = 4; this.late = 0; this.path = []; this.split = []; this.rec = 0; this.was = null; this.over = 0; this.gap = null; W.ping = 0; W.ui.hush(); this.gates ||= new Gates(W, this.o.look || 'gate'); this.gates.lit = 0;
+    if (this.main) return this.main.start(); const W = this.W; this.rival = null; this.begin(); if (!W.two || W.def.two !== 'free' || this.o.alone) return;
+    W.as(W.two, () => { const T = this.twin ||= Object.assign(new Trial(W, { ...this.o, ghost: null, finish: null }), { main: this, best: null }); T.rival = this; this.rival = T; T.begin(); const s = this.o.beside ?? 1.9, b = this.o.body ? this.o.body(W) : W.mover; if (typeof s === 'function') s(W); else { b.x += cos(b.ry) * s; b.z -= sin(b.ry) * s; b.rest?.(); b.seat?.(); W.cam.snap(W.me, b.ry + PI); } });
+  }
+  begin() {
+    const W = this.W; W.trial?.on && W.trial.stop(true); W.trial = this; this.on = this.hold = this.moving = true; this.o.go(W); this.moving = false; this.t = 0; this.n = 0; this.count = 3.2; this.said = 4; this.late = 0; this.path = []; this.split = []; this.rec = 0; this.was = null; this.over = 0; this.gap = null; this.last2 = null; W.ping = 0; W.ui.hush(); this.gates ||= new Gates(W, this.o.look || 'gate'); this.gates.lit = 0;
     if (this.best && this.o.ghost) { this.g ||= this.o.ghost(W); if (this.g) this.g.visible = false; } this.o.begin?.(W); this.show();
   }
   stop(quiet) { if (!this.on && !this.over) return; this.on = this.hold = false; this.over = 0; this.gates?.hide(); if (this.g) this.g.visible = false; const W = this.W; W.trial = null; W.ui.clock(null); this.o.end?.(W); if (!quiet) { W.ui.say('The run is over. It is under <b>To do</b> in the menu whenever you want another.', 4); } }
@@ -45,11 +53,16 @@ export class Trial {
   }
   pass(G, fine) {
     const W = this.W; if (!fine) { this.t += MISS; this.late += MISS; W.ui.say(`<b>Missed one.</b> ${MISS} seconds added.`, 2.2); W.sound.play('back'); } else { W.sound.play('gate', { f: 440 * 2 ** ([0, 2, 4, 7, 9][this.n % 5] / 12 + min(1, this.n / this.total)) }); W.input.rumble(.35, .25, 70); this.gates.flash(G); this.o.through?.(W, G, this.n); }
-    this.split.push(round(this.t * 100) / 100); this.gap = this.best?.split?.[this.n] !== undefined ? this.t - this.best.split[this.n] : null; this.gapT = 2.6; this.n++; this.was = null; if (this.n >= this.total) this.finish();
+    this.split.push(round(this.t * 100) / 100); this.gap = this.best?.split?.[this.n] !== undefined ? this.t - this.best.split[this.n] : null; const R = this.rival, r = R?.split?.[this.n]; if (R && r !== undefined) { this.gap = this.t - r; R.gap = -this.gap; R.gapT = 2.6; } else if (R) this.gap = null; this.gapT = 2.6; this.n++; this.was = null; if (this.n >= this.total) this.finish();
   }
   finish() {
-    const W = this.W, t = this.t, old = this.best, better = !old || t < old.time, m = this.medal(t), was = old ? this.medal(old.time) : -1, next = m < 0 ? this.o.medals.length - 1 : m - 1; this.on = false; this.last = { time: t, medal: m, better }; if (better) write(this.id, this.best = { time: round(t * 100) / 100, split: this.split, path: this.path });
+    if (this.rival) return this.finish2(); const W = this.W, t = this.t, old = this.best, better = !old || t < old.time, m = this.medal(t), was = old ? this.medal(old.time) : -1, next = m < 0 ? this.o.medals.length - 1 : m - 1; this.on = false; this.last = { time: t, medal: m, better }; if (better) write(this.id, this.best = { time: round(t * 100) / 100, split: this.split, path: this.path });
     const first = m >= 0 ? `${NAMES[m]}, ${clock(t)}.` : `${clock(t)}.`, words = better && old ? ` That is ${clock(old.time - t)} s better than before.` : !better ? ` Your best is still ${clock(old.time)}.` : ''; W.ui.say(`<b>${first}</b>${words}${next >= 0 ? ` ${NAMES[next]} is ${clock(t - this.o.medals[next])} s away.` : ''}`, 7); W.sound.play(better && (m >= 0 && (was < 0 || m < was)) ? 'done' : 'take'); W.input.rumble(.8, .6, 300); this.over = 9; this.show(); if (this.g) this.g.visible = false; this.o.finish?.(W, this.last);
+  }
+  // two raced it: who was first, and by how much. A run that beats the best on this device is kept, as ever, for player one
+  finish2() {
+    const W = this.W, t = this.t, R = this.rival, m = this.medal(t), won = !R.last2 || R.last2 > t; this.on = false; this.last2 = t; this.last = { time: t, medal: m }; this.over = 9; if (!this.main && (!this.best || t < this.best.time)) { this.best = { time: round(t * 100) / 100, split: this.split, path: this.path }; write(this.id, this.best); }
+    const by = R.last2 !== undefined && R.last2 !== null ? ` by ${clock(abs(t - R.last2))} s` : ''; W.ui.say(!R.on && !by ? `<b>${clock(t)}.</b> ${m >= 0 ? NAMES[m] + '.' : 'Go again?'}` : won && !by ? `<b>First home, in ${clock(t)}.</b> The other one is still out there.` : won ? `<b>You win${by}.</b>` : `<b>Second${by}.</b> ${clock(t)}. Go again?`, 7); W.sound.play(won ? 'done' : 'take'); W.input.rumble(.8, .6, 300); this.show(); if (this.g) this.g.visible = false; this.o.finish?.(W, this.last); if (by) { R.over = 9; const p = this.main ? W.first : W.two; if (p) W.as(p, () => W.ui.say(won ? `<b>Second${by}.</b> Missed gates count.` : `<b>You win${by}.</b>`, 7)); }
   }
   show() { this.gapT = max(0, (this.gapT || 0) - 1 / 60); const c = Math.ceil(this.count); this.W.ui.clock({ time: this.hold ? (c > 0 && c < 4 ? String(c) : '') : clock(this.t), big: this.hold, of: `${this.n} of ${this.total}`, gap: this.gapT > 0 && this.gap !== null ? (this.gap < 0 ? '−' : '+') + clock(abs(this.gap)) : '', ahead: this.gap < 0, medal: this.on ? '' : this.last?.medal ?? '', name: this.title, over: !this.on }); }
 }
@@ -68,7 +81,7 @@ class Gates {
     if (ring) { tube(u => [cos(u * 2 * PI), sin(u * 2 * PI)], .035, 56); tube(u => [cos(u * 2 * PI) * .9, sin(u * 2 * PI) * .9], .012, 48); } else { const H = look === 'arch' ? 1 : .86; for (const s of [-1, 1]) tube(u => [s, -.1 + u * (H + .1)], .022, 2); if (look === 'arch') tube(u => { const a = PI * u; return [-cos(a), H + sin(a) * .28]; }, .022, 20); else { tube(u => [-1 + u * 2, H - sin(PI * u) * .05], .012, 12); strip((u, v) => [[-1 + u * 2, H - sin(PI * u) * .05 - .03 - v * .13, 0], [0, 0, 1]], 14, 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); this.g = g;
     const mat = () => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uGain: R.U.uGain, uTime: R.U.uTime, uC: { value: new THREE.Color() }, uA: { value: 1 } }, vertexShader: 'out vec3 vN,vV; out vec2 vT; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=mat3(modelMatrix)*normal; vV=cameraPosition-w.xyz; vT=uv; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'precision highp float; in vec3 vN,vV; in vec2 vT; uniform float uGain,uTime,uA; uniform vec3 uC; out vec4 o; void main(){ float d=length(vV),e=abs(dot(normalize(vN),vV/d)); float k=mix(.55,1.,e)*(.86+.14*sin(vT.x*44.-uTime*5.))*uA*smoothstep(1.,4.,d); o=vec4(uC*(1.3+.9*e)*k*uGain*1.5,k*.72); }' });
-    this.m = [0, 1, 2, 3].map(() => { const q = new THREE.Mesh(g, mat()); q.renderOrder = 8; q.frustumCulled = false; q.visible = false; W.root.add(q); return q; }); this.f = 0;
+    this.m = [0, 1, 2, 3].map(() => { const q = new THREE.Mesh(g, mat()); q.renderOrder = 8; q.frustumCulled = false; q.visible = false; q.layers.set(1 + W.who.n); /* only the one whose gates they are sees them */ W.root.add(q); return q; }); this.f = 0;
   }
   put(q, G, k, a, c) { const r = G.r || 5, y = this.look === 'ring' ? G.y : this.look === 'buoy' ? (this.W.sea?.height?.(G.x, G.z) ?? 0) : G.y ?? this.W.space.height(G.x, G.z); q.visible = a > .01; q.position.set(G.x, y, G.z); q.rotation.set(G.rx || 0, G.ry, 0, 'YXZ'); const s = r * k; if (this.look === 'ring') q.scale.setScalar(s); else q.scale.set(s, max(4.2, min(7.5, r)) * k, max(4.2, min(7.5, r)) * k); q.material.uniforms.uA.value = a; q.material.uniforms.uC.value.copy(c); q.updateMatrixWorld(true); }
   place(t, dt) { this.lit = min(1, this.lit + dt * 2); const T = this.W.t, beat = 1 + .025 * sin(T * 5); for (let i = 0; i < 3; i++) { const G = t.gate(t.n + i); if (!G) this.m[i].visible = false; else this.put(this.m[i], G, i ? 1 : beat, [1, .42, .2][i] * this.lit, this.cols[i]); } if (this.f > 0 && this.old) { this.f -= dt * 2.2; this.put(this.m[3], this.old, 1 + (1 - this.f) * .5, max(0, this.f) * .9, this.cols[2]); } else this.m[3].visible = false; }

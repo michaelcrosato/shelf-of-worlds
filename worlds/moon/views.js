@@ -17,6 +17,9 @@ const leap = (o = {}) => W => { awake(W, 'sun', 'ice', 'heat'); ride(o.x ?? -9, 
   fx.throw(bx, land(bx, bz) + .05 + v ** 1.5 * (2.0 - u * 1.4), bz, sin(R.ry) * 2 * v, .3 - u * .5, cos(R.ry) * 2 * v, { size: i % 5 ? .005 + .012 * Math.random() ** 2 : .10 + .30 * Math.random(), soft: i % 5 === 0, a: i % 5 ? .9 : .20, c: [.8, .78, .75] }); } for (let i = 0; i < 8; i++) W.step(1 / 60, true); R.pitch = -.20;
   R.roll = .05; R.rest(); W.step(1e-4, true); const x = R.x, y = R.y, z = R.z; return { eye: [x + (o.dx ?? 2.6), land(x, z + 6) + (o.up ?? .8), z + (o.dz ?? 6.6)], at: [x + (o.ax ?? .9), y + (o.look ?? .75), z], fov: o.fov ?? 50, t: .001 }; };
 export default {
+  // two players (--two side): one drives, the other rides along; and both on foot
+  two: W => { const c = W.rover; W.board(c, true); c.fresh = true; W.cam.snap({ ...W.me, x: c.x, y: c.y, z: c.z }, c.ry + Math.PI); W.as(W.two, () => { W.board(W.along); W.cam.snap({ ...W.me, x: c.x, y: c.y, z: c.z }, c.ry + 2.2); }); return { t: .6 }; },
+  walk2: W => { if (W.mover !== W.feet) W.off(4, 30, 2.6); W.cam.snap(W.me, 2.6 + 2.6); W.as(W.two, () => { W.off(6.5, 32, 2.9); W.cam.snap(W.me, 2.9 + 2.8); W.input.move.y = -1; }); return { t: 1 }; },
   // these two first, while the base is still asleep
   dim: room([4.6, 1.9, -2.6], [-3, 1.3, -10.5], 66, []), greendim: room([11.8, 1.8, -6.6], [26, 1.0, -7.2], 66, ['sun']),
   cover: leap({ x: -4, z: 23, dx: 4.2, dz: 5.6, up: .5, look: -.05, ax: 1.35, fov: 50 }),

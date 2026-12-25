@@ -184,6 +184,9 @@ uniform vec4 uSplatOn; // a painted map of its own, for ground beyond the world'
 #ifdef SNOW
 uniform float uSnow;
 #endif
+#ifndef GRID
+uniform float uWet;
+#endif
 #ifdef LAWN
 uniform sampler2D uMask; ${LAWN}
 #endif
@@ -251,8 +254,23 @@ void main(){
   #ifdef SNOW
     float sn=uSnow*smoothstep(.42,.72,N.y+(vn(vP.xz*3.)-.5)*.35+(vn(vP.xz*11.)-.5)*.15)*vCol.a; alb=mix(alb,vec3(.80,.86,.95),sn); rough=mix(rough,.75,sn); metal*=1.-sn; Nb=normalize(mix(Nb,N,sn*.7));
   #endif
-  #ifdef GRID
-    float open=0.; if(uWet>0.){ open=rainOpen(vP+N*.12)*uWet; float up=clamp(N.y,0.,1.); float wet=open*mix(.55+.45*vn(vec2(vP.x+vP.z,vP.y*.35)*vec2(5.,1.)),1.,up); alb*=mix(1.,.62,wet*(1.-metal)); rough=mix(rough,rough*.42,wet); Nb=normalize(mix(Nb,N,wet*.45*up)); }
+  #if defined(GRID)||defined(SUN)
+    float open=0.; if(uWet>0.){
+    #ifdef SUN
+    open=smoothstep(.16,.48,skyVis(vP+N*.2,vRel+.2).w)*uWet;
+    #else
+    open=rainOpen(vP+N*.12)*uWet;
+    #endif
+    float up=clamp(N.y,0.,1.); float wet=open*mix(.55+.45*vn(vec2(vP.x+vP.z,vP.y*.35)*vec2(5.,1.)),1.,up); alb*=mix(1.,.62,wet*(1.-metal)); rough=mix(rough,rough*.42,wet); Nb=normalize(mix(Nb,N,wet*.45*up));
+    // under an open sky the water also stands in shallow puddles on what is flat and hard
+    #if defined(SUN)&&!defined(LEAF)&&!defined(CROWD)
+    float pd=smoothstep(.50,.62,vn(vP.xz*.38+3.7)*.62+vn(vP.xz*1.4)*.38)*smoothstep(.955,.992,N.y)*open;
+    #ifdef TERRAIN
+    pd*=clamp(1.-sp.x*1.6,0.,1.);
+    #endif
+    alb*=1.-.45*pd; rough=mix(rough,.04,pd); Nb=normalize(mix(Nb,N,pd*.94));
+    #endif
+    }
   #endif
   #ifdef SPARK
   float spS=0.;

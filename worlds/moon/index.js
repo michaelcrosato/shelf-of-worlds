@@ -17,6 +17,7 @@ import { lamps, indoors } from './lamps.js';
 import { Fx, plants, Meters } from './fx.js';
 import { Jobs, say, read, write, HOME } from './jobs.js';
 import { WIDE, CABIN } from './song.js';
+import { Along, along } from '../../engine/play/along.js';
 import * as P from './plan.js';
 const { sin, cos, max, min, abs, hypot, atan2, PI, random, round } = Math, ease = (dt, k) => 1 - Math.exp(-dt * k), { TUBE, CAVE, LOCK, HUB, FLOOR, height, land, sm, mix, KICK } = P;
 const chip = (W, k) => W.input.chip?.(k) || '', LEAPT = 'pw:moon:leap', PRINTS = 'pw:moon:prints', INDOOR = { dist: 3.1, up: 1.40, side: .36, rest: .12, fov: 60, high: .75 }, SEAT = [-.30, .28, -.10];
@@ -30,6 +31,11 @@ export const world = {
     car: { dist: 6.2, up: 1.25, side: 0, rest: .15, low: -.10, high: 1.1, fov: 57, wide: 11 } }, map: { ...P.MAP, height: P.height, cell: 4.4, res: 1024 }, theme: { mark: '#ffb347' },
   look: R => { const L = new Lunar(R, {}); return { lunar: L, dress: (m, o) => L.dress(m, o), light: 'sun', sky: { zen: [.0006, .0008, .0014], hor: [.0006, .0008, .0014], sun: P.SUNDIR, ambient: 1 }, sunCol: [7.4, 7.15, 6.8], fill: [.004, .005, .009], shadow: { near: 40, far: 330, actors: 30, up: 120 }, far: 3200, near: .15,
     clear: 0, haze: { density: [0, 0, .5, 0], own: { uniforms: {}, glsl: () => 'precision highp float; in vec2 vUv; out vec4 o; void main(){ o=vec4(0.,0.,0.,1.); }' } }, grade: { exposure: .62, contrast: .55, saturation: 1.08, bloomMix: .05, bloomAdd: .035, knee: 1.6, vignette: .5, grain: .014, fringe: .001, lo: [0, .001, .006], hi: [.004, .001, -.004] }, ao: .8 }; },
+  // two can play: the second one walks, jumps and rides along in the rover. The jobs are player one's
+  two: 'walk', mine: ['zone', 'inLock', 'side', 'flip', 'fillV', 'tor', 'aimY', 'dark', 'flash', 'along', 'seat'], only: /rover|wings|loose end|cable|cell|sockets|drill|ice|tank|radio|dish|stick|tea|side|Let go|^Sit|Join|Plug/, guest: { ...SUIT, ...WHITES, top: [.93, .47, .13], pants: [.93, .47, .13], trim: [.95, .95, .92], accent: [.10, .38, .80], hair: 'curly', bag: '' },
+  join(W) { wearSuit(W.me); W.feet = new Low(W.me, W, { push: 2.8, jet: 1.1, inside: () => W.zone === 'base' }); W.zone = W.as(W.first, () => W.zone); W.flash = W.tor = 0; W.side = W.as(W.first, () => W.side); W.cam.set({ ...W.feet.camera, ...W.def.camera.walk }); zone(W, 0, true); W.along = new Along(W, { on: () => W.rover, group: () => W.rover.body, seat: [.30, .28, -.10], act: 'bench', h: .41, camera: { dist: 6.2, up: 1.25 }, out: () => W.rover.speed < 5 ? { x: W.rover.x + cos(W.rover.ry) * 1.5, z: W.rover.z - sin(W.rover.ry) * 1.5, ry: W.rover.ry } : null, wait: 'Not at this speed.' }); along(W, 3.4); W.ui.say(`<b>Welcome to the moon.</b> ${chip(W, 'jump')} to jump. Hold it, and the pack on your back gives a push.`, 7); },
+  second(W, dt) { zone(W, dt); torch(W, dt); if (W.feet.jetting) W.fx.jet(dt); },
+  see(W) { nearby(W); if (W.fillV) W.R.U.uFill.value.copy(W.fillV); torch(W, 0); },
   *build(W) {
     W.tune = () => tune(W); W.lunar = W.look.lunar; W.rubber = LAYER.rubber; W.scatters = []; W.zone = 'out'; W.air = 0; W.film = null; W.lit = { emer: 1, main: 0, green: .3, radio: 0 }; W.want = { main: 0, radio: 0, relay: 0, aerial: 0, heat: 0, pad: 0, green: 0, dish: 0 }; const U = W.R.U, L = n => W.lunar.lamp(n);
       U.uSkyUp.value.set(.030, .042, .075); U.uSkySide.value.set(.020, .024, .034); U.uSkyBack.value.set(.040, .062, .115); L('field').value = L('eyes').value = 1; L('emer').value = 1;
@@ -46,12 +52,12 @@ export const world = {
   before(W, dt) { const c = W.rover, d = hypot(c.x - W.me.x, c.z - W.me.z); if (W.mover !== c && (c.speed > .02 || c.air > 0 || d < 12)) c.drive(dt, { steer: 0, go: 0, brake: 0, hand: 1 }); W.slow = W.jobs?.hand === 'cable' ? .62 : W.jobs?.hand === 'cell' ? .72 : W.jobs?.push ? .45 : 1; },
   step(W, a) { if (W.zone !== 'base') { W.sound.play('boot', { k: .5 + .6 * a.k }); W.fx.step(a); } W.roped?.(a); },
   on(W, what, a) { const m = W.me, S = W.sound; if (what === 'jump') W.jumped = true; else if (what === 'land') { if (W.zone !== 'base') { W.fx.land(m.x, m.y, m.z, a); S.play('touchdown', { k: min(1, a / 3) }); } } else if (what === 'jet') { S.rate('jet', a); if (a) W.input.rumble(.12, .3, 120); } else if (what === 'leapt') leapt(W, a); },
-  use(W) { if (W.film) return; if (W.mover === W.rover) return alight(W); if (W.seat) return stand(W); if (W.jobs.hand === 'cell' || W.jobs.hand === 'ice') { if (W.jobs.hand === 'cell') W.jobs.drop(); } else if (W.jobs.hand === 'cable' || W.jobs.hand === 'stick') W.jobs.drop(); },
+  use(W) { if (W.along && W.mover === W.along) return W.along.hop(); if (W.who.n) return; if (W.film) return; if (W.mover === W.rover) return alight(W); if (W.seat) return stand(W); if (W.jobs.hand === 'cell' || W.jobs.hand === 'ice') { if (W.jobs.hand === 'cell') W.jobs.drop(); } else if (W.jobs.hand === 'cable' || W.jobs.hand === 'stick') W.jobs.drop(); },
   bell(W) { if (W.mover === W.rover) { W.flash = 1.2; W.input.rumble(.1, .4, 120); W.sound.play('click'); if (!W.honked) { W.honked = 1; W.ui.say('<b>No air, no horn.</b> The lamps blink instead.', 3.5); } } },
   spot: W => W.jobs.home ? null : W.quest.done ? { x: W.desk[0], z: W.desk[1], y: FLOOR, up: 1.9 } : W.jobs.nearest(),
   update(W, dt) {
-    const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); locks(W, dt); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
-    const p = R.camera.position; W.ground.pick(p); for (const s of W.scatters) s.pick(p); const near = hypot(p.x - 6, p.z + 7) < 75; for (const q of W.inner) q.visible = near; W.plantGroup.visible = near;
+    const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); W.as(W.of(W.nearest(LOCK.x, LOCK.z0)), () => locks(W, dt)); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
+    nearby(W); void R;
     if (W.seat && (hypot(W.input.move.x, W.input.move.y) > .5 || W.input.pressed('jump'))) stand(W);
   },
   sounds(W) { const S = W.sound; S.loop('breath', 'breath', { k: .30 }); S.loop('suit', 'suit', { k: .07 }); S.loop('jet', 'jet', { k: .30 }); S.rate('jet', 0); S.loop('hubs', 'hubs', { k: .20 }); S.rate('hubs', 0, { v: 0, load: 0 }); S.loop('drill', 'drill', { k: .22 }); S.rate('drill', 0, { press: 0, heat: 0 }); S.loop('air', 'air', { k: .12 }); W.song = null; W.tune(); },
@@ -62,13 +68,15 @@ export const world = {
   close(W) { if (!W.fresh) W.fx?.keep(); W.meters?.gone(); }
 };
 
+function nearby(W) { const p = W.R.camera.position; W.ground.pick(p); for (const s of W.scatters) s.pick(p); const near = hypot(p.x - 6, p.z + 7) < 75; for (const q of W.inner) q.visible = near; W.plantGroup.visible = near; }
+
 // ---- where you are: indoors, in a tunnel, or out in the open. It changes the camera, the sound, and what your own eyes can see in the shade
 function goto(W, x, z, ry) { if (W.mover !== W.feet) W.board(W.feet, true); W.jobs.stop(); if (W.seat) stand(W); W.off(x, z, ry); W.cam.snap(W.me); }
 function zone(W, dt, first) {
   const m = W.me, U = W.R.U, inn = m.y < 3.5 && indoors(m.x, m.z), lock = inn && m.z > LOCK.z0 + .1 && abs(m.x) < LOCK.w + .2, b = !inn && P.inBurrow(m.x, m.z), z = inn && (!lock || W.air > .5) ? 'base' : b ? b.id : 'out'; W.inLock = lock; if (z !== W.zone || first) { const was = W.zone; W.zone = z; const h = z === 'base';
-    for (const q of [m.helmet, m.pack]) if (q) q.off = h; if (W.mover === W.feet && !W.jobs?.work) view(W); if (!first) { if (h) W.sound.play('snap'); W.tune(); if (z === 'tube' && !W.seen?.tube) { (W.seen ||= {}).tube = 1; W.ui.say('<b>A river of lava ran through here once.</b> It left the pipe behind.', 5);
+    for (const q of [m.helmet, m.pack]) if (q) q.off = h; if (W.mover === W.feet && !W.jobs?.work) view(W); if (!first) { if (h) W.sound.play('snap'); if (!W.who.n) W.tune(); if (z === 'tube' && !W.seen?.tube) { (W.seen ||= {}).tube = 1; W.ui.say('<b>A river of lava ran through here once.</b> It left the pipe behind.', 5);
     } if (z === 'cave' && !W.seen?.cave) { (W.seen ||= {}).cave = 1; W.ui.say('<b>No sunlight has ever been in here.</b>', 4); } } void was; }
-  const F = z === 'cave' ? [.055, .100, .155] : z === 'tube' ? [.095, .092, .100] : z === 'base' ? [.012, .010, .010] : [.004, .005, .009], k = ease(dt, 1.6), v = U.uFill.value; if (first) v.set(...F); else { v.x += (F[0] - v.x) * k; v.y += (F[1] - v.y) * k; v.z += (F[2] - v.z) * k; }
+  const F = z === 'cave' ? [.055, .100, .155] : z === 'tube' ? [.095, .092, .100] : z === 'base' ? [.012, .010, .010] : [.004, .005, .009], k = ease(dt, 1.6), v = W.fillV ||= U.uFill.value.clone(); if (first) v.set(...F); else { v.x += (F[0] - v.x) * k; v.y += (F[1] - v.y) * k; v.z += (F[2] - v.z) * k; } if (!W.who.n) U.uFill.value.copy(v);
 }
 const view = (W, o) => W.cam.set({ ...W.feet.camera, ...(W.zone === 'base' ? INDOOR : W.zone === 'cave' ? { ...W.def.camera.walk, dist: 3.6, side: .4 } : W.def.camera.walk), ...o });
 
@@ -95,7 +103,7 @@ const HV = new THREE.Vector3();
 function torch(W, dt) {
   const m = W.me, driving = W.mover === W.rover, c = W.rover, o = driving ? c : m, x = o.x, z = o.z, b = P.inBurrow(x, z), dark = W.zone === 'base' || W.film ? 0 : b && !(b.sky(b.find(x, z).s, b.find(x, z).d)) ? 1 : P.sunAt(x, z, o.y + 1.1) < .35 ? 1 : 0; W.dark = dark; W.flash = max(0, (W.flash || 0) - dt);
     const blink = driving && W.flash > 0, on = blink ? sin(W.flash * 26) > 0 ? 1 : 0 : dark, was = W.tor || 0; W.tor = was + (on - was) * ease(dt, blink ? 30 : on ? 7 : 4); if (on && was < .06 && W.tor >= .06 && W.zone !== 'base') W.sound.play('click');
-    W.lunar.lamp('rover').value += ((on && driving ? 1 : .05) - W.lunar.lamp('rover').value) * ease(dt, 8); const k = W.tor; if (k < .01 && !(W.film && W.jobs.flame > .02)) { W.lunar.torch(m, HV.set(0, 0, 1), [1, 1, 1], 0); return; }
+    if (!W.who.n) W.lunar.lamp('rover').value += ((on && driving ? 1 : .05) - W.lunar.lamp('rover').value) * ease(dt, 8); const k = W.tor; if (k < .01 && !(W.film && W.jobs.flame > .02)) { W.lunar.torch(m, HV.set(0, 0, 1), [1, 1, 1], 0); return; }
   if (W.film && W.jobs.flame > .02) { const p = W.jobs.ship.position; return W.lunar.torch({ x: p.x, y: p.y + .5, z: p.z }, HV.set(0, -1, 0), [1, .86, .62], 9 * W.jobs.flame, .80, .25, .0025); }
   if (driving) { const M = c.body.matrixWorld.elements, s = sin(c.ry + c.steer * .5), q = cos(c.ry + c.steer * .5); W.lunar.torch({ x: M[8] * 1.9 + M[4] * .4 + M[12], y: M[9] * 1.9 + M[5] * .4 + M[13], z: M[10] * 1.9 + M[6] * .4 + M[14] }, HV.set(s, -.05 - sin(c.pitch) * .9, q).normalize(), [1, .95, .84], 9.5 * k, .90, .66, .0042); return; }
   const y = W.cam.yaw + PI, d = max(-1.1, min(1.1, wrap(y - m.ry))), want = m.ry + d; W.aimY = W.aimY === undefined ? want : wrap(W.aimY + wrap(want - W.aimY) * ease(dt, 9)); const pt = max(-.6, min(.5, -W.cam.pitch * .8 + .02));

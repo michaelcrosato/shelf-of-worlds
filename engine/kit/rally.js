@@ -101,10 +101,12 @@ export class RallySet {
   }
   show(i, on) { this.on[i] = on; }
   // once a frame: wheels, lamps, glass and steering wheels are not drawn for cars too far off to see them on (the list is cut after the last near one)
-  trim() { const c = this.W.R.camera.position; let n = 0; for (let i = 0; i < this.n; i++) { const p = this.frames[i].position; if (Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < 130) n = i + 1; } this.wheels.count = n * 4; this.lamps.count = this.glass.count = this.hand.count = n; }
+  trim() { let n = 0; for (let i = 0; i < this.n; i++) if (this.off(i) < 130) n = i + 1; this.wheels.count = n * 4; this.lamps.count = this.glass.count = this.hand.count = n; }
+  // how far a car is from whoever is looking (the nearer one, when two play)
+  off(i) { const p = this.frames[i].position, E = this.W.R.pair?.eyes || [{ camera: this.W.R.camera }]; let d = 1e9; for (const e of E) { const c = e.camera.position; d = Math.min(d, Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z)); } return d; }
   // c: a Car (or null: standing on its springs)
   place(i, c, brake = 0) {
-    const f = this.frames[i], { m, a, b } = this, cam = this.W.R.camera.position, near = Math.hypot(f.position.x - cam.x, f.position.y - cam.y, f.position.z - cam.z) < (c?.parked ? 20 : 30); f.updateMatrixWorld(true); this.shells[i][0].visible = this.on[i] && near; this.shells[i][1].visible = this.on[i] && !near;
+    const f = this.frames[i], { m, a, b } = this, near = this.off(i) < (c?.parked ? 20 : 30); f.updateMatrixWorld(true); this.shells[i][0].visible = this.on[i] && near; this.shells[i][1].visible = this.on[i] && !near;
       const M = f.matrixWorld, off = !this.on[i], Z = a.makeScale(0, 0, 0), put = (q, k, x) => { (off ? Z : x).toArray(q.instanceMatrix.array, k * 16); q.instanceMatrix.needsUpdate = true; };
     for (let k = 0; k < 4; k++) { const w = c?.w[k], x = (k & 1 ? 1 : -1) * .765, z = AX[k >> 1], y = -(w ? w.hang : .246); m.makeRotationX(w?.roll || 0); if (x < 0) m.multiply(HALF); b.makeRotationY(w?.turn || 0); m.premultiply(b); m.setPosition(x, y, z); m.premultiply(M); put(this.wheels, i * 4 + k, m); }
     m.makeTranslation(0, -LIFT, 0).premultiply(M); put(this.lamps, i, m); put(this.glass, i, m); this.lt.array[i * 4 + 3] = 10 + brake * 235; this.lt.needsUpdate = true; b.makeRotationZ((c?.c.steer || 0) * 1.9); m.makeRotationX(PI + .42).multiply(b); m.setPosition(.35, .885 - LIFT, .335); m.premultiply(M); put(this.hand, i, m);

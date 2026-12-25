@@ -6,6 +6,9 @@ const { PI } = Math;
 const holding = (W, i, x, z, ry) => { const b = W.chain.pieces[i]; if (W.hands.b !== b) { if (W.hands.b) W.hands.free(); W.hands.take(b); } W.hands.lift = 1; W.off(x, z, ry); };
 const lit = W => { W.show.want = 1; W.show.open = 1; W.show.on = 1; W.light?.(1); };
 export default {
+  // two players (--two side): one with a block in their arms, one at the wheel; and both racers on the rug
+  two: W => { W.off(8, 22, 2.4); W.cam.snap(W.me, 2.4 + 2.7); const b = W.blocks[0]; W.loose.place(b, 9, 1, 21); W.hands.take(b); W.as(W.two, () => { W.drove = true; const c = W.car; W.board(c); c.put(-1, 27, 1.9, 1); c.vx = 6; c.vz = -2; W.cam.snap(W.me, 1.9 + Math.PI); W.input.value = k => k === 'go' ? .8 : 0; }); return { t: .7 }; },
+  race2: W => { for (const [p, x, z, v] of [[W.first, -8.5, 13, 9], [W.two, -5.8, 9.5, 10]]) W.as(p, () => { W.drove = true; const c = W.car; W.board(c); c.put(x, z, Math.PI, 1); c.vz = -v; c.fresh = true; W.cam.snap(W.me, 0); W.input.value = k => k === 'go' ? .9 : 0; }); return { t: .5 }; },
   start: { play: START },
   room: { eye: [-6, 5, 38], at: [6, 9, -20], fov: 62 },
   window: { eye: [4, 6, -6], at: [1, 20, -47], fov: 62 },

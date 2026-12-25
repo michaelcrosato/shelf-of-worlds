@@ -93,7 +93,7 @@ export class Car {
   bang(hard, x, z, what) { if (hard > this.hit) this.hit = hard; if (hard > 1.2 && this.t - (this.lastHit || -1) > .12) { this.lastHit = this.t; this.event('hit', hard, { x, z, what }); } else if (this.speed > 3) this.scrape = this.t; }
   // ---- a frame with these controls: { steer: -1 left .. 1 right, go, brake, hand: 0..1, aid: help in a slide }
   drive(dt, c) {
-    if (c) Object.assign(this.c, c); dt = min(dt, .1); const n = max(1, round(dt * 120)), h = dt / n; this.hit = 0; for (let i = 0; i < n; i++) { this.t += h; this.step(h); if (i % 2 || i === n - 1) this.walls(); } const w = this.w;
+    if (c) Object.assign(this.c, c); if (!(dt > 0)) return; /* paused: nothing may be divided by no time at all */ dt = min(dt, .1); const n = max(1, round(dt * 120)), h = dt / n; this.hit = 0; for (let i = 0; i < n; i++) { this.t += h; this.step(h); if (i % 2 || i === n - 1) this.walls(); } const w = this.w;
       for (const q of w) { const r = q.i > 1 && this.c.hand > .3 && q.on ? 0 : (this.v + (this.gear ? 1 : -1) * q.spin) / this.k.r; q.roll = ((q.roll || 0) + r * dt) % (2 * PI); }
     this.slip = max(w[2].slip, w[3].slip, w[0].slip * .7, w[1].slip * .7); this.on = w.reduce((a, q) => a + (q.on ? 1 : 0), 0); this.rough = w.reduce((a, q) => a + (q.on ? q.u.rough : 0), 0) / 4; this.wetness = max(w[0].wet, w[1].wet, w[2].wet, w[3].wet);
     if (this.c.go > .5 && !this.held && this.speed < .9 && !this.away) { if ((this.stuck = (this.stuck || 0) + dt) > 2.2) { this.stuck = 0; this.event('stuck'); } } else this.stuck = 0; // nose against a rock
@@ -126,7 +126,7 @@ export class Car {
     if (I.device === 'pad' && (weak > .05 || strong > .05)) I.rumble(strong, weak, 90); if (I.device === 'pad') { const lockd = this.c.brake > .5 && s > .3; I.trigger?.(lockd ? .55 : 0, this.w[2].spin + this.w[3].spin > 2.4 ? .45 : 0, 80); } }
   // ---- the camera: low and close, swings wide in a slide, draws back with speed, and looks where you are sliding to. Its distance button goes round: near, far, over the bonnet
   chase(cam, dt, t, look, zoom, as) {
-    const c = cam.c, I = this.I, moved = abs(look.x) + abs(look.y) > .0006, v = this.speed, port = c.aspect < 1; void as; void zoom; cam.t += dt; this.ph ??= cam.pitch;
+    const c = cam.c, I = this.I, moved = abs(look.x) + abs(look.y) > .0006, v = this.speed, port = cam.half ? clamp((1.3 - c.aspect) / .6, 0, 1) : c.aspect < 1 ? 1 : 0; void as; void zoom; cam.t += dt; this.ph ??= cam.pitch;
       if (this.cy === undefined || this.fresh || abs(wrap(cam.yaw - this.cy - (this.off || 0))) > .02) { this.cy = this.fresh ? wrap(this.ry + PI) : cam.yaw; this.off = 0; this.up = 0; this.hy = this.y; this.fresh = false; cam.fx = 1; } this.off = wrap((this.off || 0) - look.x); this.up = clamp((this.up || 0) + look.y, -.35, .9);
       this.idle = moved ? 0 : (this.idle ?? 9) + dt; if (this.idle > .9) { const e = ease(dt, min(4, .8 + v * .12)); this.off -= this.off * e; this.up -= this.up * e; }
     const way = v > 3 && this.v > -1 ? wrap(atan2(this.vx, this.vz) - this.ry) : 0, back = this.v < -1.2 && this.c.brake > .3 ? 1 : 0, aim = wrap(this.ry + clamp(way, -.9, .9) * .60 - this.wy * .06 + PI); if (!back || v > 5) this.cy = wrap(this.cy + wrap(aim - this.cy) * ease(dt, 2.6 + min(3.2, v * .22)));
@@ -135,13 +135,13 @@ export class Car {
       const n1 = sin(cam.t * 47) * .6 + sin(cam.t * 31 + 1) * .4, n2 = sin(cam.t * 53 + 2) * .6 + sin(cam.t * 29) * .4;
     if (bonnet) { const M = this.body.matrixWorld.elements, b = this.o.bonnet || [0, .62, .62], X = M[0] * b[0] + M[4] * b[1] + M[8] * b[2] + M[12], Y = M[1] * b[0] + M[5] * b[1] + M[9] * b[2] + M[13], Z = M[2] * b[0] + M[6] * b[1] + M[10] * b[2] + M[14], a = this.ry + clamp(way, -.5, .5) * .35 + this.off, p = -this.pitch * .75 - .035 - this.up;
       c.position.set(X, Y + n2 * shake * .6, Z); c.up.set(sin(this.roll) * -cos(this.ry) * .6, 1, sin(this.roll) * sin(this.ry) * .6).normalize(); c.lookAt(X + sin(a) * 10, Y + p * 10, Z + cos(a) * 10); cam.close = 9; cam.pitch = .1; }
-    else { const far = cam.zoom > 1.25 ? 1.45 : 1, D = (cam.dist + min(1.7, v * .048)) * far * (port ? 1.24 : 1), slope = clamp(-this.pitch * .55, -.22, .22), pt = clamp((cam.rest || .16) + (far > 1 ? .07 : 0) + this.up - slope * .75, cam.low, cam.high); cam.pitch += (pt - cam.pitch) * ease(dt, moved ? 20 : 4);
+    else { const far = cam.zoom > 1.25 ? 1.45 : 1, D = (cam.dist + min(1.7, v * .048)) * far * (1 + .24 * port), slope = clamp(-this.pitch * .55, -.22, .22), pt = clamp((cam.rest || .16) + (far > 1 ? .07 : 0) + this.up - slope * .75, cam.low, cam.high); cam.pitch += (pt - cam.pitch) * ease(dt, moved ? 20 : 4);
       this.hy += (this.y - this.hy) * ease(dt, 13); if (abs(this.hy - this.y) > 1.5) this.hy = this.y + clamp(this.hy - this.y, -1.5, 1.5);
       const cp = cos(cam.pitch), sp = sin(cam.pitch), sY = sin(cam.yaw), cY = cos(cam.yaw), lead = clamp(way, -.8, .8) * .9, tx = this.x + cos(this.ry) * lead * .5, tz = this.z - sin(this.ry) * lead * .5, ty = this.hy + cam.up * (far > 1 ? 1.25 : 1); let ex = tx + sY * cp * D, ey = ty + sp * D, ez = tz + cY * cp * D;
       const S = this.W.space, k = S.clear(this.x, ty, this.z, ex, ey, ez, .3), w2 = max(.16, k); cam.fx += (w2 - cam.fx) * (w2 < cam.fx ? 1 : ease(dt, 3)); const f = cam.fx; ex = this.x + (ex - this.x) * f; ey = ty + (ey - ty) * f; ez = this.z + (ez - this.z) * f; const g = S.floor(ex, ez, ey + .3) + .34; if (ey < g) ey = g;
-        ex += cY * n1 * shake; ez -= sY * n1 * shake; ey += n2 * shake; c.position.set(ex, ey, ez); c.up.set(0, 1, 0); const lx = tx - sY * cp * 4, ly = ty - sp * 3.2 + (port ? .15 : .18), lz = tz - cY * cp * 4; c.lookAt(lx, ly, lz); c.rotateZ(clamp(-this.wy * .012 * min(1, v / 14), -.03, .03));
+        ex += cY * n1 * shake; ez -= sY * n1 * shake; ey += n2 * shake; c.position.set(ex, ey, ez); c.up.set(0, 1, 0); const lx = tx - sY * cp * 4, ly = ty - sp * 3.2 + (.18 - .03 * port), lz = tz - cY * cp * 4; c.lookAt(lx, ly, lz); c.rotateZ(clamp(-this.wy * .012 * min(1, v / 14), -.03, .03));
         cam.close = hypot(ex - this.x, ey - this.y, ez - this.z); }
-    cam.kick += ((t.fast || 0) - cam.kick) * ease(dt, 3); const fov = (bonnet ? 66 : port ? cam.fov + 13 : cam.fov) + cam.kick * cam.wide; c.fov = fov; c.updateProjectionMatrix(); this.off0 = this.off;
+    cam.kick += ((t.fast || 0) - cam.kick) * ease(dt, 3); const fov = cam.fit((bonnet ? 66 : cam.fov + 13 * port) + cam.kick * cam.wide, cam.fov); c.fov = fov; c.updateProjectionMatrix(); this.off0 = this.off;
   }
 }
 // two cars that touch push each other fairly

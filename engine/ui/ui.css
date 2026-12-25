@@ -17,8 +17,8 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .btn.xb{width:1.75em;padding:0;color:#fff}.btn.xb0{background:#2f8f46}.btn.xb1{background:#b8393b}.btn.xb2{background:#2f66bd}.btn.xb3{background:#b98a12}
 
 /* while you play */
-#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .3s}
-#hud>*{position:absolute;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+#hud,#hud2{position:fixed;inset:0;pointer-events:none;transition:opacity .3s}
+#hud>*,#hud2>*{position:absolute;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 .goal{left:calc(var(--edge) + var(--l));top:calc(var(--edge)*.7 + var(--t));display:flex;gap:.6em;align-items:center;max-width:min(64vw,34rem);font-weight:600}
 .goal .pips{display:flex;gap:.32em;flex:none}.goal .pips i{width:.62em;height:.62em;border-radius:50%;box-shadow:inset 0 0 0 .13em var(--ink),0 0 .3em rgba(0,0,0,.4);transition:background .25s}.goal .pips i.on{background:var(--mark);box-shadow:0 0 .7em var(--mark)}
 .goal .line{transition:opacity .5s}.goal.still .line{opacity:0}
@@ -33,6 +33,13 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .row .state{font-size:1.05rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-device=touch] .hints,[data-device=touch] .prompt{display:none}[data-device=touch] .say{bottom:auto;top:calc(var(--t) + 4.2rem);font-size:1rem}
 
+/* two players: each one's words stay in their own half. The line between the halves is drawn with the picture */
+.two-side #hud{right:50%}.two-side #hud2{left:50%}.two-stack #hud{bottom:50%}.two-stack #hud2{top:50%}
+.two-side .say{max-width:min(36rem,calc(50vw - 2*var(--edge)))}.two-side{font-size:max(15px,min(1.16vw,2.4vh))}.two-side.big{font-size:max(17px,min(1.4vw,2.9vh))}.two-side .goal{max-width:38vw}
+.two-stack{font-size:max(15px,min(1.3vw,1.9vh))}.two-stack.big{font-size:max(17px,min(1.5vw,2.3vh))}.two-stack .say{bottom:calc(var(--edge) + 3.4rem)}
+.two-side .lens .lf,.two-stack .lens .lf{position:absolute;inset:calc(-1*max(9vmin,3.4rem)) calc(-1*max(11vmin,1.2rem))}
+.other{left:0;top:0;padding:.18em .5em;border-radius:.9em;background:var(--ink);color:var(--deep);font-weight:750;font-size:.86rem;line-height:1.25;white-space:pre;font-variant-numeric:tabular-nums;text-shadow:none!important}
+.note{position:fixed;left:50%;top:calc(var(--edge)*.6 + var(--t));transform:translate(-50%,-.6rem);display:block;max-width:calc(100vw - 2*var(--edge));padding:.55em 1em;border-radius:.7em;background:var(--ink);color:var(--deep);font-weight:560;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:6}.note.on{opacity:1;transform:translate(-50%,0)}
 /* a line on a rod, or how far a throw will go */
 .gauge{left:50%;bottom:calc(var(--edge) + 1.1rem + var(--b));transform:translateX(-50%);display:grid;gap:.5em;justify-items:center;font-size:1.2rem;font-weight:650;white-space:nowrap}.gauge .gt{display:flex;gap:1em;align-items:center;min-height:1.75em}.gauge .gt>span{display:flex;gap:.45em;align-items:center}.gauge .far{color:var(--soft);font-variant-numeric:tabular-nums}
 .gauge .gb{position:relative;width:min(20rem,56vw);height:.75rem;border-radius:.4rem;overflow:hidden;background:rgba(8,14,24,.55);box-shadow:0 0 0 2px rgba(255,255,255,.55)}.gauge .gb i{display:block;height:100%;width:0;background:var(--ink);border-radius:.4rem}.gauge .gb.line{background:linear-gradient(to right,rgba(8,14,24,.55) 82%,rgba(214,60,44,.75) 82%)}.gauge .gb.line i{background:#8fe3b4}.gauge.hot .gb.line i{background:#ff7a5c}.gauge.hot .gt b{color:#ffd65c}

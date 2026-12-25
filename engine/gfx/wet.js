@@ -21,7 +21,7 @@ export function wetGround(R, o) {
       float open=rainOpen(vP+vec3(0.,.02,0.));
       float big=vn(vP.xz*.42+3.7)*.6+vn(vP.xz*1.1)*.28+vn(vP.xz*2.9)*.12; float edge=smoothstep(uPud.z,uPud.w,abs(vP.x))*.10;
       float level=(big+edge)*uPud.x-uPud.y; float pud=smoothstep(-.05,.07,level-A.a*.62)*mix(.35,1.,open);
-      vec2 rip=vec2(0.); if(dist<17.){ rip=(ring(vP.xz*2.6,uTime*1.25).xy+ring(vP.xz*3.7+9.1,uTime*1.55+.4).xy)*open*smoothstep(17.,7.,dist); }
+      vec2 rip=vec2(0.); if(dist<17.){ rip=(ring(vP.xz*2.6,uTime*1.25).xy+ring(vP.xz*3.7+9.1,uTime*1.55+.4).xy)*open*smoothstep(17.,7.,dist)*smoothstep(.55,1.,uWet); }
       vec2 nm=(T.rg*2.-1.)*(1.-pud*.96); vec3 N=normalize(vec3(nm.x*.9,1.,nm.y*.9)); vec2 wob=rip*.10*(.25+pud); vec3 Nw=normalize(N+vec3(wob.x,0.,wob.y));
       #ifdef LM
       vec3 e=texture(uLM,vUv1).rgb; e=e*e*uLMRange; vec3 ef=texture(uLMF,vUv1).rgb; e+=ef*ef*uLMRange*uFin;

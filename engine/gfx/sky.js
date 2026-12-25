@@ -20,23 +20,29 @@ export function* makeSky(R, o) {
   const S = R.skyU; S.uZen.value.set(...o.zen); S.uHor.value.set(...o.hor); S.uGnd.value.set(...(o.gnd || o.hor)); S.uGlow.value.set(...(o.glow || [0, 0, 0])); S.uDisk.value.set(...(o.disk || [0, 0, 0]));
   S.uSkyK.value.set(...(o.k || [3.2, 6, 5, 9])); S.uStar.value.set(o.stars || 0, o.diskSize || .9998, o.moon || 0, R.quality.clouds > 1024 ? 26 : 16); S.uAur.value.set(o.aurora || 0, 0, ...(o.auroraAt || [0, 0]));
   const c = o.clouds; S.uCloudK.value.set(c ? 1 : 0, (c?.drift ?? .0006), c?.fade ?? 1, 0);
-  if (c) {
+  if (c) S.uClouds.value = yield* bakeClouds(R, o); else S.uClouds.value = R.blank;
+  skyTones(R, o, sun);
+}
+// the clouds of a sky, painted into a picture of their own, a strip at a time. own: the sky they belong to when it is not the one that shows (skies.js)
+export function* bakeClouds(R, o, own) {
+  const c = o.clouds, V3 = a => new THREE.Vector3(...a), v = a => ({ value: a }), K = own ? { uZen: v(V3(own.zen)), uHor: v(V3(own.hor)), uGnd: v(V3(own.gnd)), uGlow: v(V3(own.glow)), uDisk: v(V3(own.disk)), uSkyK: v(new THREE.Vector4(...own.k)), uStar: R.skyU.uStar, uAur: R.skyU.uAur, uClouds: v(R.blank), uCloudK: R.skyU.uCloudK, uSunDir: v(V3(own.sun)) } : { ...R.skyU, uSunDir: R.U.uSunDir };
+  {
     const W = R.quality.clouds, H = W >> 2, rt = R.own(new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }));
     const m = R.fsMaterial(COMMON + SKY + NOISE3 + /* glsl */`in vec2 vUv; out vec4 o; uniform vec4 uC,uD; uniform vec3 uLit,uDark;
       float dens(vec3 p,float lo){ float h=(p.y-1.1)/uD.x; if(h<0.||h>1.) return 0.; vec3 q=p*vec3(uC.z,uC.z*1.25,uC.z*uD.y)+uC.w; float a=n3(q)*.5+n3(q*2.03+3.1)*.25+n3(q*4.1+1.7)*.125; float b=lo>.5?.055:(n3(q*8.3)*.0625+n3(q*17.1)*.034+n3(q*34.)*.018); float big=n3(q*.27+9.)*.55+.45; float prof=smoothstep(0.,.10,h)*(1.-smoothstep(.25,1.,h)*.55); float d=(a+b)*big*1.32*prof-(1.-uC.x); return clamp(d*uC.y,0.,1.); }
       void main(){ float az=vUv.x*6.2831853; float y=vUv.y*vUv.y; float r=sqrt(max(0.,1.-y*y)); vec3 d=vec3(cos(az)*r,max(y,.004),sin(az)*r); float t0=1.1/d.y,t1=(1.1+uD.x)/d.y; t1=min(t1,t0+7.); vec3 L=normalize(vec3(uSunDir.x,max(uSunDir.y,.12),uSunDir.z)); float mu=dot(d,L); float ph=.55+.9*pow(clamp(mu*.5+.5,0.,1.),5.)+1.7*pow(clamp(mu,0.,1.),22.);
         if(t0>46.){ o=vec4(0.,0.,0.,1.); return; } const int N=44; float dt=(t1-t0)/float(N),j=ign(gl_FragCoord.xy); vec3 S=vec3(0.); float T=1.; for(int i=0;i<N;i++){ if(T<.02) break; vec3 p=d*(t0+(float(i)+j)*dt); float a=dens(p,0.); if(a<=0.) continue; float l=0.; for(int k=1;k<=5;k++) l+=dens(p+L*(.07*float(k*k)*.55+.03),step(2.5,float(k)))*(.05+.045*float(k)); float sh=exp(-l*7.)*.8+exp(-l*1.7)*.2; float pw=1.-exp(-a*6.); float hh=(p.y-1.1)/uD.x; vec3 c=uLit*sh*ph*mix(.6,1.,pw)+uDark*(.55+.6*hh); float e=exp(-a*dt*9.*uD.z); S+=T*(1.-e)*c; T*=e; }
-        float f=exp(-t0*.055*uD.w); S=mix(skyBase(d)*(1.-T),S,f); o=vec4(S,T); }`, { ...R.skyU, uSunDir: U.uSunDir, uN3: { value: noise3(R) }, uC: { value: new THREE.Vector4(c.cover ?? .5, c.sharp ?? 5, c.scale ?? .55, c.seed ?? 3.3) }, uD: { value: new THREE.Vector4(c.tall ?? 1.4, c.streak ?? 1, c.thick ?? 1, c.haze ?? 1) }, uLit: { value: V3(c.lit || [2.4, 2.3, 2.1]) }, uDark: { value: V3(c.dark || [.45, .55, .72]) } });
-    const r = R.renderer, strips = R.quality.strips || 12; r.setRenderTarget(rt); R.fsMesh.material = m; for (let i = 0; i < strips; i++) { rt.scissorTest = true; rt.scissor.set(0, Math.floor(H * i / strips), W, Math.ceil(H / strips) + 1); r.setRenderTarget(rt); r.render(R.fsScene, R.fsCam); yield; } rt.scissorTest = false; m.dispose(); S.uClouds.value = rt.texture;
-  } else S.uClouds.value = R.blank;
-  skyTones(R, o, sun);
+        float f=exp(-t0*.055*uD.w); S=mix(skyBase(d)*(1.-T),S,f); o=vec4(S,T); }`, { ...K, uN3: { value: noise3(R) }, uC: { value: new THREE.Vector4(c.cover ?? .5, c.sharp ?? 5, c.scale ?? .55, c.seed ?? 3.3) }, uD: { value: new THREE.Vector4(c.tall ?? 1.4, c.streak ?? 1, c.thick ?? 1, c.haze ?? 1) }, uLit: { value: V3(c.lit || [2.4, 2.3, 2.1]) }, uDark: { value: V3(c.dark || [.45, .55, .72]) } });
+    const r = R.renderer, strips = R.quality.strips || 12; for (let i = 0; i < strips; i++) { R.fsMesh.material = m; rt.scissorTest = true; rt.scissor.set(0, Math.floor(H * i / strips), W, Math.ceil(H / strips) + 1); r.setRenderTarget(rt); r.render(R.fsScene, R.fsCam); yield; } rt.scissorTest = false; m.uniforms.uN3.value.dispose(); m.dispose(); return rt.texture;
+  }
 }
 // what the sky gives to a surface facing up, toward the sun, and away from it
-function skyTones(R, o, sun) {
+function skyTones(R, o, sun) { const t = tones(o, sun), u = R.U; u.uSkyUp.value.set(...t[0]); u.uSkySide.value.set(...t[1]); u.uSkyBack.value.set(...t[2]); }
+export function tones(o, sun) {
   const k = o.k || [3.2, 6, 5, 9], g = o.glow || [0, 0, 0], c = o.clouds, cv = c ? Math.min(.8, (c.cover ?? .5) * .9) : 0, dk = c?.dark || [.45, .55, .72], lt = c?.lit || [2.4, 2.3, 2.1];
   const base = d => { const h = Math.max(d[1], 0), e = 1 - Math.exp(-h * k[0]), m = Math.max(0, d[0] * sun.x + d[1] * sun.y + d[2] * sun.z), l = Math.hypot(d[0], d[2]) || 1, sl = Math.hypot(sun.x, sun.z) || 1, az = Math.max(0, (d[0] * sun.x + d[2] * sun.z) / l / sl * .5 + .5), q = m ** k[1] * .55 + m ** (k[1] * 7) * .6 + az ** 4 * Math.exp(-h * k[2]) * .6; return [0, 1, 2].map(i => { const s = o.hor[i] + (o.zen[i] - o.hor[i]) * e + g[i] * q; return s * (1 - cv) + cv * (dk[i] * .8 + lt[i] * .28); }); };
   const E = N => { const s = [0, 0, 0]; let w = 0; for (let i = 0; i < 220; i++) { const y = (i + .5) / 220, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = [Math.cos(a) * r, y, Math.sin(a) * r], n = Math.max(0, d[0] * N[0] + d[1] * N[1] + d[2] * N[2]); if (n <= 0) continue; const b = base(d); w += n; for (let e = 0; e < 3; e++) s[e] += b[e] * n; } return s.map(v => v / w); };
-  const l = Math.hypot(sun.x, sun.z) || 1, u = R.U, gain = o.ambient ?? 1; u.uSkyUp.value.set(...E([0, 1, 0])).multiplyScalar(gain); u.uSkySide.value.set(...E([sun.x / l * .94, .34, sun.z / l * .94])).multiplyScalar(gain); u.uSkyBack.value.set(...E([-sun.x / l * .94, .34, -sun.z / l * .94])).multiplyScalar(gain);
+  const l = Math.hypot(sun.x, sun.z) || 1, gain = o.ambient ?? 1; return [[0, 1, 0], [sun.x / l * .94, .34, sun.z / l * .94], [-sun.x / l * .94, .34, -sun.z / l * .94]].map(N => E(N).map(v => v * gain));
 }
 export function skyDome(R) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));

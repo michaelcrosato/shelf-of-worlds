@@ -30,7 +30,7 @@ const geoOf = f => { const q = new Geo(101); f(q); return q.geometry(); }, unit 
 
 // ---- the hands
 export class Hands {
-  constructor(W) { this.W = W; this.b = null; this.turns = 0; this.t = 0; this.press = false; this.cool = 0; this.out = this.outline(); this.spot = W.spots.add({ x: 0, z: 0, y: 0, r: 3, tall: 3, when: () => !!this.can && W.mover === W.feet, label: () => 'Pick up ' + (this.can?.piece?.name || this.can?.name || 'it'), use: () => this.take(this.can) }); }
+  constructor(W) { this.W = W; this.b = null; this.turns = 0; this.t = 0; this.press = false; this.cool = 0; this.out = this.outline(); this.out.m.layers.set(1 + W.who.n); this.spot = W.spots.add({ x: 0, z: 0, y: 0, r: 3, tall: 3, when: () => W.hands === this && !!this.can && W.mover === W.feet, label: () => 'Pick up ' + (this.can?.piece?.name || this.can?.name || 'it'), use: () => this.take(this.can) }); }
   // soft lines round where things go: seven boxes, one for each gap in the chain and one for what you hold
   outline() { const n = this.n = 7, g = new THREE.InstancedBufferGeometry(), b = new THREE.BoxGeometry(1, 1, 1); g.setAttribute('position', b.attributes.position); g.setAttribute('normal', b.attributes.normal); g.setIndex(b.index);
     const P = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), S = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); P.setUsage(THREE.DynamicDrawUsage); S.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', P); g.setAttribute('aS', S); g.instanceCount = n;

@@ -29,6 +29,8 @@ export default {
   race: W => { W.race.start(); W.race.count = .02; const c = W.car, old = c.read, p = { skill: .97, wob: .3 }; c.read = dt => { Object.assign(c.c, pilot(c, p, dt)); }; for (let i = 0; i < 30 * 9.5; i++) W.step(1 / 30, true); c.read = old; return { t: .01 }; }, fans: W => { drive(AT.hair0 + 96, 1.6)(W); const c = W.car;
     return { eye: [c.x + 3, c.y + 1.2, c.z + 5], at: [c.x - 4, c.y + .4, c.z + 14], fov: 56, t: .01 };
     }, diner: walk(-3, 172, 3.0), lake: from(180, -8, 3, 300, 10), slot: from(395, 1, 1.5, 440, 6, 66), trestle: from(660, 5, 4, 800, 4), arch: from(790, 0, 1.6, 850, 9), ford: from(930, -5, 2, 985, 1), hair: from(1040, 0, 1.6, 1090, 5), top: from(1600, 3, 2, 1690, 4), down: from(1770, -4, 2.4, 1860, 0),
-  high: { eye: [-180, 150, 330], at: [60, 10, -40], fov: 60 }, high2: { eye: [330, 120, 250], at: [120, 10, -40], fov: 60 }
+  high: { eye: [-180, 150, 330], at: [60, 10, -40], fov: 60 }, high2: { eye: [330, 120, 250], at: [120, 10, -40], fov: 60 },
+  // two players (tools/look.mjs canyon --two side): side by side down the road, and each somewhere of their own
+  two: W => { for (const [p, d] of [[W.first, -1.7], [W.two, 1.7]]) W.as(p, () => { const [x, z, q] = P.side(330, d), c = W.car; if (W.mover !== c) W.board(c, true); c.put(x, z, q.ry); c.vx = Math.sin(q.ry) * 17; c.vz = Math.cos(q.ry) * 17; c.fresh = true; W.cam.snap(W.me, q.ry + Math.PI); W.input.value = k => k === 'go' ? .9 : 0; }); return { t: 1.1 }; },
+  race2: W => { for (const [p, s, d, v] of [[W.first, 1180, 0, 15], [W.two, 1168, 1.2, 17]]) W.as(p, () => { const [x, z, q] = P.side(s, d), c = W.car; if (W.mover !== c) W.board(c, true); c.put(x, z, q.ry); c.vx = Math.sin(q.ry + .3) * v; c.vz = Math.cos(q.ry + .3) * v; c.fresh = true; W.cam.snap(W.me, q.ry + Math.PI); W.input.value = k => k === 'go' ? .8 : 0; W.input.move.x = -.5; }); return { t: .8 }; }
 };
-void AT; void cos;

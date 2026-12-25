@@ -1,6 +1,8 @@
 import { startShift } from './bar.js';
 const PI = Math.PI;
 export default {
+  // two players (--two side): in the street, and by the canal
+  two: W => { W.off(0, 7, Math.PI); W.cam.snap(W.me); W.as(W.two, () => { W.off(-14.4, 1.2, -Math.PI / 2 - .5); W.cam.snap(W.me); }); return { t: .5 }; },
   cover: W => { if (W.mover !== W.feet) W.off(0, 6, PI); W.lit = true; W.fin = 1; W.light(1); W.off(-.15, 6.2, PI); return { eye: [.75, 1.35, 11.2], at: [-.45, 2.75, -4], fov: 50, t: 1 }; },
   start: { play: [0, 11.2, PI] },
   stalls: { eye: [1.6, 1.7, 3.6], at: [-3.6, 1.6, -3.2], fov: 56 },

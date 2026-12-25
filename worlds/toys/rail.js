@@ -61,7 +61,8 @@ function train(W) {
 export class Train {
   scheme = 'train'; camera = { dist: 9.2, up: 3.3, side: 0, lazy: 1.7, rest: .36, wide: 7, stiff: 6, high: 1.2, low: -.1, fov: 56 };
   constructor(W, cars, wheels, kin) { Object.assign(this, { W, cars, wheels, kin, s: 0, v: 0, thr: 0, brk: 0, roll: 0, auto: null, made: new Set(), puff: 0, p: CARS.map(() => ({ x: 0, y: 0, z: 0, ry: 0, rx: 0 })) }); this.m = new THREE.Matrix4(); this.w = new THREE.Matrix4(); }
-  enter() { this.W.me.act = 'drive'; this.W.me.seat = .52; this.W.me.speed = 0; this.auto = null; }
+  who = null; // whoever sits at the throttle
+  enter() { this.who = this.W.who; this.W.me.act = 'drive'; this.W.me.seat = .52; this.W.me.speed = 0; this.auto = null; }
   leave() { this.thr = this.brk = 0; const m = this.W.me; m.rx = m.rz = 0; m.act = ''; m.seat = undefined; }
   // a player at the throttle
   update(dt, I, cam) {
@@ -71,7 +72,8 @@ export class Train {
   }
   whistle() { const p = this.p[0], W = this.W; W.sound.play('whistle', { x: p.x, y: p.y, z: p.z }); for (let i = 0; i < 6; i++) W.puff(p.x + sin(p.ry) * 1.45, p.y + 3.4, p.z + cos(p.ry) * 1.45, .3, 1.6 + i * .3, [2.3, 2.3, 2.4], .5, 1.4); }
   // every frame, driven or not
-  tick(dt) {
+  tick(dt) { return this.W.as(this.who, () => this.tick1(dt)); }
+  tick1(dt) {
     const W = this.W, L = TRACK, mine = W.mover === this, q = L.at(this.s, this.q ||= {}), a = this.auto; let go = mine ? this.thr : 0, br = mine ? this.brk : 1;
       if (a) { let left = a.to - this.s; left = ((left % L.len) + L.len) % L.len; if (left > L.len - 1) left = 0; const want = min(a.v, Math.sqrt(2 * 5 * max(0, left - .05))); this.v += max(-9 * dt, min(4.5 * dt, want - this.v)); go = br = 0; if (left < .12) { this.v = 0; this.auto = null; a.done?.(); } }
     else { this.v += go * 5.2 * dt * (1 - max(0, this.v) / TOP); if (br > .1) { if (this.v > .05) this.v = max(0, this.v - 8.5 * br * dt); else if (mine) this.v = max(-3.6, this.v - 3.4 * br * dt); else this.v = min(0, this.v + 7 * dt); } else if (this.v < 0) this.v = min(0, this.v + 3 * dt);

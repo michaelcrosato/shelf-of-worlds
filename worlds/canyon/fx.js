@@ -9,7 +9,7 @@ export class Fx {
     this.sparks = new Sparks(W.R, { count: 90, size: .05, color: [1.4, .75, .22], gravity: 9, fade: 2.0 }); }
   // one car, every frame. mine: the player's own, which gets the most
   car(c, dt, mine) {
-    const { dust, marks } = this, v = c.speed, cam = this.W.R.camera.position, far = hypot(c.x - cam.x, c.z - cam.z), k = this.k * (mine ? 1 : .8) * (far > 260 ? 0 : far > 120 ? .5 : 1); c.acc ??= [0, 0, 0, 0]; const back = [-sin(c.ry), -cos(c.ry)];
+    const { dust, marks } = this, v = c.speed, far = this.W.afar(c.x, c.z), k = this.k * (mine ? 1 : .8) * (far > 260 ? 0 : far > 120 ? .5 : 1); c.acc ??= [0, 0, 0, 0]; const back = [-sin(c.ry), -cos(c.ry)];
     for (const w of c.w) {
       const rear = w.i > 1, u = w.u, ground = u.name; if (!w.on || v < .6 && w.spin < 1) { marks.lift(w); continue; } const slip = min(1.4, w.slip), wood = ground === 'wood';
       if (w.wet > .03) { marks.lift(w); c.drip = 5; const amt = min(1, v / 14) * min(1, w.wet * 4) * (rear ? .7 : 1.1); c.acc[w.i] += dt * v * 2.6 * k * amt;

@@ -25,6 +25,7 @@
 | `sounds(W)` | Loops and music |
 | `menu(W)` | Extra lines in the menu |
 | `forget(W)` | Clears what this world saved, for "Start this world again" |
+| `two`, `skies` | Whether two can share it, and its other hours and weathers. See below |
 
 ## Handy things on `W`
 
@@ -34,6 +35,46 @@
 - `new Quest(W, { items, words, after, take })` is a hunt, saved on the player's device.
 - `W.board(mover)` and `W.off(x, z)` get on and off things.
 - `W.ui.say('<b>Cook:</b> "..."')`, `W.sound.play('take')`, `W.input.rumble(.3)`, `W.after(2, () => ...)`.
+
+## Two players
+
+`two: 'free'` lets the second player do everything here, `two: 'walk'` lets them walk along and find things, and leaving it out keeps a world for one. The screen is shared by the engine: shadows, sky and lamps are drawn once, haze, water mirror and picture once for each half, one quality step lower.
+
+**The one idea to know:** `W.me`, `W.input`, `W.ui`, `W.cam`, `W.mover`, `W.feet`, `W.near`, `W.trial` belong to *whoever is playing just now*. The engine hands them over and calls the same code for the other player, so most of a world works for both without a change: prompts, spots, `use`, `on`, `step`, `W.after` and `W.each` all run as the player they belong to. Never keep one of these in a variable that outlives the frame. Read `W.me` again, or take a mover's own `me`.
+
+| Field | What it is |
+| --- | --- |
+| `mine: ['sled', 'seat']` | What else on `W` each player has of their own. They start as undefined for player two; `join` fills them |
+| `guest: { top, trim, ... }` | What player two wears, over `hero` |
+| `join(W)`, `leave(W)` | Called as player two: make their vehicle, and put away what they made or were holding |
+| `second(W, dt)` | Called as player two after `update`: the part of `update` that is about one person. Put that part in a function and call it from both |
+| `see(W)` | Called before each half is drawn, with `W.R.camera` in place: whatever picks by the camera (scatters, trees, grass, what is out of sight) |
+| `only: /boat|drill/` | With `'walk'`: labels of spots that stay player one's |
+
+- `W.everyone` is the people playing (one or two), `W.nearest(x, z)` the closer one, `W.of(person)` the player a person belongs to (or null), `W.afar(x, z)` how far a place is from the nearest camera. Walkers, animals and traffic should use these and not `W.me` or `W.R.camera`.
+- `W.as(player, () => ...)` does something as one of them, `W.all(() => ...)` once as each. `W.first`, `W.two` and `W.who` are the players; `W.who.n` is 0 or 1.
+- A `Trial` is raced together in a `free` world. `go(W)` is called for each; give it `beside: 2.2` (metres) or a function for where the second one starts. Each has gates, a clock and splits of their own, and only player one's time is kept.
+- Something only one of them should see (a line to aim along) goes on layer `1 + W.who.n`: `mesh.layers.set(1 + W.who.n)`.
+- `new Along(W, { on, group, seat, out })` from `play/along.js` gives player two a seat in what player one drives.
+- Try it: `node tests/two.mjs yourname`, `node tests/two.mjs yourname portrait`, and `node tools/look.mjs yourname --two side --shots a,b`, with views that use `W.as(W.two, () => ...)`.
+
+## Time and weather
+
+```js
+skies: {
+  day: { name: 'Hot afternoon', help: 'The sun still high.', set: { lamps: 0, rain: 0 } },     // the first is the world's own look
+  rain: { name: 'Summer shower', help: 'Warm rain, wet paths.', set: { rain: 1 }, look: { wet: 1, sunCol: [.95, .9, .78], sky: { ... }, haze: { ... }, grade: { ... } } }
+},
+weather(W, v, dt) { W.glows.set(v.lamps); W.rain.set(v.rain); W.sound.rate('shower', v.rain); }
+```
+
+The menu then has a page for it, and any of them comes in over about three seconds while people play. `look` says only what differs from `def.look`; `set` is a list of numbers of your own, handed to `weather` on their way. Changing the sun redraws the shadows and reflections by itself. `turned(W)` is called when the light has moved far enough for something of yours to be worked out again.
+
+- A world that writes to the sky or the sun itself every frame (`uSkyUp`, `uSunCol`, `skyU`) has to start from the values as they are now: take them in `weather(W, v, dt, S)` from `S.cur` (`up`, `side`, `back`, `sunCol`, `aurora`, ...).
+- Lamps of a light grid: `const light = useLighting(R, li)`, then `light.dim = v.lamps; light(W.fin)`, not more than about ten times a second. In a world of sun alone: `new Glows(R, lamps)` and `new Beams(R, cars)` from `gfx/lampglow.js`.
+- `shower(R)` in `gfx/weather.js` is rain by daylight, or sand on the wind with `lean`. `look.wet` makes paths shine and puddle. Leave `wind` as it is: what drifts with it would jump.
+- A story that changes the hour by itself keeps doing so. Give its sky `is(W)` and `pick(W)`, as the harbour does, so that there is one page and not two.
+- `node tests/skies.mjs yourname`, and `node tools/look.mjs yourname --sky rain,day --shots start,cover`. Look at every one of them.
 
 ## Before it is done
 

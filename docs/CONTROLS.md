@@ -12,7 +12,7 @@ The layout follows the owner's own standard: a big-screen, controller-first game
 6. **A finger that slides off cancels.** Jump acts as you press; use acts as you lift, and only if the finger stayed near.
 7. **Touch help stays on touch.** With "Helping hand" on, a phone pedals, throttles and sprints for you and swings the camera round. A controller or keyboard never gets that help.
 8. **The press that closes a menu does nothing else.**
-9. **Losing the controller pauses.** So does leaving the page or giving the pointer back.
+9. **Losing the controller pauses.** So does leaving the page or giving the pointer back. With two players a line says whose it was, and the game waits for that one.
 10. **Text is big enough for a sofa.** Type grows with the screen, and "Large" text is in the menu.
 
 ## Schemes
@@ -27,6 +27,19 @@ The layout follows the owner's own standard: a big-screen, controller-first game
 | Triangle / E | Use | Get off | Use | Get off | Use |
 | Create or touchpad / Tab | Show the way | Show the way | Show the way | Show the way | |
 | R3 / V | Camera distance | Camera distance | Camera distance | Camera distance | Camera distance |
+
+## Two players
+
+A second controller is noticed, and a line says so. Options or any face button on it joins as player two; so does "Two players" on the Game page, where one of the two may also hold the keyboard and mouse. The same page swaps who holds what, chooses how the screen is shared, and lets player two leave. By touch there is one player, and nothing is said about it.
+
+Each player has an `Input` of their own, with its own scheme, prompts, rumble and pictures of buttons:
+
+- `W.input` is always the input of whoever the code runs for. Do not reach past it: no `navigator.getGamepads()`, no key listeners of your own, no `app.input`.
+- `input.own` says what it listens to: `null` for everything (one player), `{ pad: 1 }` for one controller, `{ keys: true }` for keyboard and mouse. A player on a controller of their own never hears the keyboard, and the other way round.
+- `input.chip('use')` gives the right button for that player, so two people can see two different pictures for the same thing. Ask for it when the words are shown, not when the world opens.
+- In a menu both can steer. What pressed a button to open or close the menu does nothing else, on either device.
+- Actions are asked for as before: `pressed`, `held`, `value`, `move`, `look`. `eat('use')` takes a press from that player only.
+- `test`: `P.pad()` twice in `tests/page.mjs` gives two controllers: `P.pad()` and `P.pad({ index: 1 })`.
 
 ## Adding an action
 

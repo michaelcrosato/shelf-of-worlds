@@ -8,7 +8,10 @@ import { C, paint, wood, shade, pale, domino, reel, book, slope, stand, starShap
 const { sin, cos, PI, max, min, abs, hypot, exp, atan2 } = Math, clamp = (v, a, b) => max(a, min(b, v));
 const HUE = [C.coral, [.93, .46, .10], C.yellow, C.leaf, C.teal, C.sky, [.30, .24, .60], C.rose], BALL = .45, REEL = { r: .9, h: 1.5 }, BOX = [3.0, 1.5, 2.3], SPAN = PLANK[1] - PLANK[0];
 export class Chain {
-  constructor(W) { this.W = W; this.lines = []; this.state = 'ready'; this.t = 0; this.stage = 0; this.idle = 0; this.ends = 0; this.bell = 0; this.arm = 0; this.green = 0; this.eye = new THREE.Vector3(); this.look = new THREE.Vector3(); this.nudges = 0; }
+  // what each of two players sees of it is their own: whether the camera goes along, and where it is
+  get film1() { return this.W.film ||= { mine: false, watching: false, fresh: 0, eye: new THREE.Vector3(), look: new THREE.Vector3() }; }
+  get mine() { return this.film1.mine; } set mine(v) { this.film1.mine = v; } get watching() { return this.film1.watching; } set watching(v) { this.film1.watching = v; } get fresh() { return this.film1.fresh; } set fresh(v) { this.film1.fresh = v; } get eye() { return this.film1.eye; } get look() { return this.film1.look; }
+  constructor(W) { this.W = W; this.lines = []; this.state = 'ready'; this.t = 0; this.stage = 0; this.idle = 0; this.ends = 0; this.bell = 0; this.arm = 0; this.green = 0; this.nudges = 0; }
   // ---- setting it out
   build() {
     const W = this.W, L = W.loose, g = new Geo(91), S = W.space, ground = (x, z) => W.ground(x, z, 1); // steps under the end of the first line, and under the third
@@ -77,14 +80,14 @@ export class Chain {
     } this.see.turn(0, 0, -SEESAW.tilt); this.see.stop(); this.see.asleep = true; this.see.dirty = true; this.state = 'ready'; this.stage = 0; this.idle = 0; this.lies = 0; this.arm = 0; this.green = 0; this.wait = 0; if (k) W.sound.play('wind'); return k; }
   // ---- running
   fell(b) { return b.up < .80 || b.y < b.home[1] - .35; }
-  start() { const W = this.W, T = W.train; this.state = 'run'; this.stage = 0; this.idle = 0; this.t = 0; this.nudges = 0; this.front = 0; const f = this.lines[0][0]; this.at(f.x, f.y, f.z); if (W.mover === T) W.off(...W.train.p[0] ? [T.p[0].x + 2.4, T.p[0].z] : [0, 0]); const d = ((HALT - T.s) % TRACK.len + TRACK.len) % TRACK.len;
-    if (d > .3 && d < TRACK.len - .3) T.auto = { to: HALT, v: 16 }; this.watching = true; this.camIn(); W.show.want = 0; W.onChain?.('start'); }
+  start() { const W = this.W, T = W.train; this.state = 'run'; this.stage = 0; this.idle = 0; this.t = 0; this.nudges = 0; this.front = 0; const f = this.lines[0][0]; this.at(f.x, f.y, f.z); W.all(() => { if (W.mover === T) W.off(...W.train.p[0] ? [T.p[0].x + 2.4, T.p[0].z] : [0, 0]); }); const d = ((HALT - T.s) % TRACK.len + TRACK.len) % TRACK.len;
+    if (d > .3 && d < TRACK.len - .3) T.auto = { to: HALT, v: 16 }; W.all(() => { this.watching = true; this.camIn(); }); W.show.want = 0; W.onChain?.('start'); }
   knock(b, dir, k) { b.knock(sin(dir) * k * b.mass, 0, cos(dir) * k * b.mass, b.x, b.y + b.ay * .8, b.z); this.nudges++; }
   update(dt) {
     const W = this.W; if (this.pops) { for (const b of this.pops) { b.up0 += dt * 3.4; const u = clamp(b.up0, 0, 1); b.size = u <= 0 ? .001 : u >= 1 ? 1 : 1 + (u - 1) * (1 - u) * (1 - 3.2 * u) * 1.0; b.dirty = true; if (u >= 1) { b.size = 1; b.done = true; } else b.done = false;
       } if (this.pops.length && this.pops.some(b => b.done)) { this.tk = (this.tk || 0) + 1; if (this.tk % 3 === 0) W.sound.play('tick', { x: this.pops[0].x, y: 1, z: this.pops[0].z }); } this.pops = this.pops.filter(b => !b.done); if (!this.pops.length) this.pops = null; }
     const first = this.lines[0][0]; if (this.state === 'ready') { const down = this.down(); if (down) { if (this.fell(first) && !this.left) this.start(); else { this.state = 'mess'; this.lies = 0; this.first = this.fell(first); if (this.first) W.onChain?.('try'); } } }
-    else if (this.state === 'mess') { if (this.first && !this.left && !this.fell(this.lines[0][6])) { this.start(); return; } const busy = this.lines.flat().some(b => !b.asleep) || W.hold; this.lies = busy ? 0 : this.lies + dt; const me = W.me, near = this.lines.flat().some(b => this.fell(b) && hypot(b.x - me.x, b.z - me.z) < 1.6);
+    else if (this.state === 'mess') { if (this.first && !this.left && !this.fell(this.lines[0][6])) { this.start(); return; } const busy = this.lines.flat().some(b => !b.asleep) || W.held(); this.lies = busy ? 0 : this.lies + dt; const near = this.lines.flat().some(b => this.fell(b) && W.everyone.some(me => hypot(b.x - me.x, b.z - me.z) < 1.6));
       if (this.lies > (near ? 6 : 2.4)) { this.restore(); W.onChain?.('up'); } }
     else if (this.state === 'run') { this.t += dt; this.run(dt); } this.dress(dt);
   }
@@ -116,7 +119,7 @@ export class Chain {
         T.auto = { to: TRACK.near(-15.2, -7).s, v: 9.6 }; T.whistle(); } break; }
       case 6: { const p = W.train.p[0]; this.idle += dt; this.at(p.x, p.y + 1.4, p.z); if (this.fell(this.lines[3][0]) || !W.train.auto) this.next(7); break; }
       case 7: if (this.line(3, dt)) { this.next(8); this.idle = 0; S.play('snap', { x: -5, y: 1, z: -33 }); } break;
-      case 8: this.idle += dt; this.at(THEATRE.x, 5, THEATRE.z); if (this.idle > .45 && !this.opened) { this.opened = true; W.show.want = 1; S.play('curtain', { x: THEATRE.x, y: 5, z: THEATRE.z }); W.onChain?.('open'); } if (this.idle > 21) { this.opened = false; this.state = 'done'; this.ends++; this.camOut(); W.onChain?.('done'); } break; }
+      case 8: this.idle += dt; this.at(THEATRE.x, 5, THEATRE.z); if (this.idle > .45 && !this.opened) { this.opened = true; W.show.want = 1; S.play('curtain', { x: THEATRE.x, y: 5, z: THEATRE.z }); W.onChain?.('open'); } if (this.idle > 21) { this.opened = false; this.state = 'done'; this.ends++; W.all(() => this.camOut()); W.onChain?.('done'); } break; }
   }
   // the bell, the string and the signal follow what the seesaw does
   dress(dt) {
@@ -124,7 +127,7 @@ export class Chain {
       if (b.fitted) { b.turn(0, 0, sw); b.x = BELL.x + sin(sw) * .6; b.y = BELL.y - (1 - cos(sw)) * .5; b.keep(); } const up = clamp((s.R[3] + .24) / .48, 0, 1); this.arm += ((this.green > 0 ? 1 : 0) - this.arm) * (1 - exp(-dt * 5)); W.arm.rotation.z = -.05 + this.arm * .85; const t = W.eye.geometry.attributes.iTint, g = this.arm;
       t.array.set([Math.sqrt((1.6 * (1 - g) + .1) / 2), Math.sqrt((.08 + 1.3 * g) / 2), Math.sqrt((.05 + .5 * g) / 2), .5]); t.needsUpdate = true; W.string.set([[a.x, a.y, a.z], [BELL.x - 1.5, 9.5, BELL.z], [BELL.x, 9.1, BELL.z], [BELL.x, 8.3 + .1 * up, BELL.z], [BELL.x, 9.1, BELL.z], [BELL.x - 1.5, 9.55, BELL.z], [SIGNAL.x + .1, 6.3, SIGNAL.z + .2]]);
   }
-  // ---- the camera goes along with it. Moving, looking or jumping takes it back
+  // ---- the camera goes along with it. Moving, looking or jumping takes it back. Each player has a seat of their own (W.film)
   camIn() { const W = this.W, c = W.cam; if (c.update !== Object.getPrototypeOf(c).update && !this.mine) delete c.update; this.mine = true; this.eye.copy(W.R.camera.position); this.look.set(this.x ?? W.me.x, 1.5, this.z ?? W.me.z); this.fresh = 1.2; c.update = (dt, t, look, zoom, as) => this.film(dt, t, look, zoom, as); }
   camOut(jump) { const c = this.W.cam; if (!this.mine) return; this.mine = false; this.watching = false; delete c.update; c.yaw = this.W.me.ry + PI; c.fx = 1; c.idle = 0; void jump; }
   shot() {

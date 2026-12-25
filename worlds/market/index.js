@@ -1,6 +1,7 @@
 // Night market: rain, neon and noodles on one short street. It is built twice from the same plan (layout.js), once drawn in code (drawn.js)
 // and once modelled in Blender (modelled.js), and the menu swaps one for the other where you stand. A passage by the noodle bar leads to a canal landing
 // (landing.js) with things to touch (toys.js), and you can work a shift behind the counter (bar.js).
+import { COMMON } from '../../engine/gfx/glsl.js';
 import { THREE, wrap } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
@@ -28,12 +29,23 @@ export const world = {
   look: () => ({ light: 'grid', wet: 1, clear: NIGHT, far: 90, wind: [.3, .1, .2, 0], env: { clear: NIGHT, box: [[-6, -.02, -16.6], [6, 10, 17]] }, haze: { density: [.010, .010, .55, .8], color: [.0036, .0062, .0110], lamps: .40, noise: 1, reach: 46, sky: 1, beyond: [.050, .040, .085], beyondLow: [.10, .035, .05] } }),
   // the Blender version has files to fetch before it can be built
   async fetch(app, on) { return blender(app) ? fetchModels('worlds/market/assets/', on) : null; },
+  // two can play: the second one walks, talks and finds. The noodle bar and the machine have one place each, and that is player one's
+  two: 'walk', mine: ['seat'], only: /noodle bar|Bowl Tower|free stool/, guest: { top: [.86, .30, .10], scarf: 'long', accent: [.10, .52, .58], trim: [.95, .75, .30] },
+  join(W) { W.seat = null; W.ui.say('<b>Welcome to the night market.</b> The green glow is worth following.', 5); },
+  leave(W) { if (W.me.hold === 'umb') W.umb(0, 1); },
+  second(W) { take(W); }, see(W) { cull(W); shown(W); },
+  // two skies (engine/gfx/skies.js): the rain it came with, or a clear night with the moon over the gate
+  skies: {
+    rain: { name: 'Rain', help: 'It has rained here for as long as anybody can remember.', set: { rain: 1, clear: 0 } },
+    clear: { name: 'Clear night', help: 'The rain has stopped. The street is still wet, and there is a moon.', set: { rain: 0, clear: 1 }, look: { wet: .5, haze: { density: [.0042, .0048, .55, .5], color: [.0040, .0062, .0125], lamps: .26, noise: .5, beyond: [.010, .015, .040], beyondLow: [.030, .022, .050] }, grade: { exposure: 1.18, contrast: .40, lo: [-.004, .001, .014] } } }
+  },
+  weather(W, v) { W.wetK = v.rain; W.heavens ||= night(W); W.heavens.material.uniforms.uK.value = v.clear; W.heavens.visible = v.clear > .01; W.sound.rate('rain', v.rain); W.rainOn?.(); },
   *build(W) {
     const R = W.R, S = W.space, files = W.files; W.drawn = !files; yield 'Hanging the lamps'; const li = makeLighting(L); for (const f of li.build()) { void f; yield; } W.light = useLighting(R, li); solid(W);
     for (const s of L.solids) { const [x0, y0, z0, x1, y1, z1] = s.b, b = S.box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, { y0, y1 }); if (!s.walk) b.off = true; else if (y1 < 1.2 && !s.nl) S.deck((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, y1, { kind: y1 > .93 ? 'metal' : 'wood' }); }
     const g = files ? modelled(W, L, li, files) : drawn(W, L, li); let r; yield files ? 'Setting out the Blender models' : 'Drawing the stalls and signs'; while (!(r = g.next()).done) yield; const M = W.M = r.value; W.files = null; W.out = []; M.root.traverse(o => { if (o.isMesh && ![M.koi, M.train, M.fin, ...M.cells].includes(o)) W.out.push(o); }); W.cells = M.cells;
     yield 'Opening the way to the canal'; for (const _ of landing(W, L, li, M)) { void _; yield; }
-    yield 'Letting the rain in'; { const lid = new THREE.Mesh(new THREE.PlaneGeometry(XS - XE, 34).rotateX(-PI / 2).translate((XS + XE) / 2, 4.5, 0), W.mat({})); W.root.add(lid); lid.updateMatrixWorld(); rainMap(R, W.root, [XW - 2.8, -17.5, 37, 35], 4.55, [740, 700]); W.root.remove(lid); lid.geometry.dispose(); } R.rain = rain(R, { x0: XW - .2, x1: 6.4, y: -1 }); const n0 = L.stalls[0]; steam(R, [...[-4.36, -3.70, -2.69].map(z => [n0.x + .99, 1.2, z, .75]), [L.cart.x, 1.15, L.cart.z, .75], [L.kiosk.x, 1.25, L.kiosk.z, .55], [-1.9, .02, 6.9, 1.2], [3.1, .02, -6.6, 1.3], [-5.3, .4, -.05, 1]]); R.mirror({ y: 0, hide: [M.ground], clear: NIGHT, when: () => { cull(W); return true; } }); W.sparks = new Sparks(R, { count: 90, size: .05 });
+    yield 'Letting the rain in'; { const lid = new THREE.Mesh(new THREE.PlaneGeometry(XS - XE, 34).rotateX(-PI / 2).translate((XS + XE) / 2, 4.5, 0), W.mat({})); W.root.add(lid); lid.updateMatrixWorld(); rainMap(R, W.root, [XW - 2.8, -17.5, 37, 35], 4.55, [740, 700]); W.root.remove(lid); lid.geometry.dispose(); } R.rain = rain(R, { x0: XW - .2, x1: 6.4, y: -1 }); W.rainOn = () => { const f = R.rain, k = W.wetK ?? 1; f.visible = f.splash.visible = k > .01; f.splash.geometry.instanceCount = Math.round(420 * k); }; const n0 = L.stalls[0]; steam(R, [...[-4.36, -3.70, -2.69].map(z => [n0.x + .99, 1.2, z, .75]), [L.cart.x, 1.15, L.cart.z, .75], [L.kiosk.x, 1.25, L.kiosk.z, .55], [-1.9, .02, 6.9, 1.2], [3.1, .02, -6.6, 1.3], [-5.3, .4, -.05, 1]]); R.mirror({ y: 0, hide: [M.ground], clear: NIGHT, when: () => { cull(W); return true; } }); W.sparks = new Sparks(R, { count: 90, size: .05 });
     yield 'Opening the stalls'; people(W, M); setBar(W); W.out.push(W.M.root.children.at(-1)); toys(W); yield; const q = W.quest = new Quest(W, { items: L.cells.map(([x, z], i) => ({ x, z, y: 0, up: .8, where: WHERE[i] })), words: 'Five lamp cells rolled away in the rain', after: saved() ? 'The big sign is lit' : 'Take the cells to the noodle cook', take: it => { M.cells[it.i].visible = false; W.sparks.burst(it.x, .4, it.z, 26, 1); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = q.left(); W.ui.say(n ? `<b>A lamp cell</b> ${it.where}. ${n === 1 ? 'One more to find' : n + ' more to find'}.` : '<b>That\'s all five.</b> Take them to the cook at Low Tide.'); W.goal(); } });
     q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); return {};
   },
@@ -43,11 +55,11 @@ export const world = {
   spot: W => W.lit ? null : { x: L.cook[0], z: L.cook[1], y: 0, up: 1.9 },
   menu: W => [{ name: W.drawn ? 'See it built in Blender' : 'See it drawn in code', go: () => { W.app.set.market = W.drawn ? 'blender' : 'code'; W.app.saved(); W.app.reopen(); }, help: W.drawn ? 'This street is drawn by code alone. The other one was modelled, lit and animated in Blender from the same plan: a 7 MB download.' : 'This street was modelled in Blender. The other one is drawn by code alone, with no model or picture files.' }],
   update(W, dt) {
-    const t = W.t, me = W.me, M = W.M; W.bar.draw(dt); W.arcade.draw(); cull(W); moveLanding(W, dt); moveToys(W, dt); const [st, la] = W.see; for (const it of W.quest.items) { const o = M.cells[it.i]; o.visible = st && !it.got; if (it.got) continue; o.position.set(it.x, .10 + .04 * sin(t * 2 + it.i), it.z); o.rotation.y = t * .8 + it.i; if (hypot(it.x - me.x, it.z - me.z) < .85 && me.y < 1) W.quest.take(it); }
+    const t = W.t, me = W.me, M = W.M; W.bar.draw(dt); W.arcade.draw(); cull(W); moveLanding(W, dt); moveToys(W, dt); take(W); for (const it of W.quest.items) { const o = M.cells[it.i]; if (it.got) continue; o.position.set(it.x, .10 + .04 * sin(t * 2 + it.i), it.z); o.rotation.y = t * .8 + it.i; }
     if (W.lit && W.fin < 1) { W.fin = min(1, W.fin + dt / 2.6); if ((W.ft = (W.ft || 0) + dt) > .09 || W.fin === 1) { W.ft = 0; W.light(W.fin); } } W.party = max(0, (W.party || 0) - dt);
-    const koi = M.koi; koi.visible = st && W.fin > 0; M.fin.visible = st; if (koi.visible) { koi.material.uniforms.uOn.value = W.fin; const a = t * .22; koi.position.set(sin(a) * 2.6, 4.75 + .35 * sin(t * .5), -3.2 + cos(a) * 5.6); koi.rotation.set(.06 * sin(t * .5), atan2(cos(a) * 2.6, -sin(a) * 5.6), -.18); }
-    const T = (t + 14) % 26, run = T < 7.5; M.train.position.x = -48 + T * 15; M.train.visible = run && (st || la); if (run !== W.running) { W.running = run; if (run) W.sound.loop('train', 'engine', { x: 0, z: -18, k: .5, near: 9 }); else W.sound.drop('train'); }
-    folk(W, dt); W.sparks.update(dt);
+    const koi = M.koi; if (W.fin > 0) { koi.material.uniforms.uOn.value = W.fin; const a = t * .22; koi.position.set(sin(a) * 2.6, 4.75 + .35 * sin(t * .5), -3.2 + cos(a) * 5.6); koi.rotation.set(.06 * sin(t * .5), atan2(cos(a) * 2.6, -sin(a) * 5.6), -.18); }
+    const T = (t + 14) % 26, run = T < 7.5; M.train.position.x = -48 + T * 15; W.passing = run; if (run !== W.running) { W.running = run; if (run) W.sound.loop('train', 'engine', { x: 0, z: -18, k: .5, near: 9 }); else W.sound.drop('train'); }
+    shown(W); folk(W, dt); W.sparks.update(dt);
     if (W.seat && (W.input.steering || W.input.pressed('jump'))) { me.busy = false; me.act = ''; W.seat = null; W.off(W.stool[0] + 1, W.stool[1]); }
   },
   sounds(W) { const S = W.sound; S.loop('canal', 'canal', { x: -20, z: 0, k: .8, near: 6 }); S.loop('shrine', 'fire', { x: -28.8, z: -10, k: .25, near: 1.6 }); S.loop('rain', 'rain', { k: .9 }); S.loop('talk', 'crowd', { x: 0, z: -2, k: .55, near: 7 }); S.loop('pan', 'grill', { x: -4, z: -3, k: 1, near: 1.8 }); S.loop('fire', 'fire', { x: L.cart.x, z: L.cart.z, k: .6, near: 1.4 }); S.loop('sign', 'hum', { x: -4.6, z: 5.6, k: .5, near: 1.6 }); S.song(NEON, { k: .75 }); },
@@ -55,6 +67,18 @@ export const world = {
 };
 const NEON = drift({ bpm: 66, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], chords: [[0, 2, 4], [5, 7, 9], [3, 5, 7], [4, 6, 8]], hold: 2, mid: 'pluck', top: 'glass', k: .8, busy: .5 });
 const WHERE = ['by the rain barrel', 'behind the skewer cart', 'against the wall by the noodle stall', 'under the pipes past the fish tanks', 'at the far end, near the gate'];
+
+// what a pair of eyes can see of the things that move, and a lamp cell underfoot
+function shown(W) { const [st, la] = W.see, M = W.M; for (const it of W.quest.items) M.cells[it.i].visible = st && !it.got; M.koi.visible = st && W.fin > 0; M.fin.visible = st; M.train.visible = W.passing && (st || la); }
+function take(W) { const me = W.me; for (const it of W.quest.items) if (!it.got && hypot(it.x - me.x, it.z - me.z) < .85 && me.y < 1) W.quest.take(it); }
+
+// stars and a moon, seen up between the houses, in puddles and on the canal. It lies behind everything else
+function night(W) {
+  const g = new THREE.SphereGeometry(78, 48, 24), m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uK: { value: 0 }, uTime: W.R.U.uTime, uGain: W.R.U.uGain, uM: { value: new THREE.Vector3(-.17, .50, -.85).normalize() } }, vertexShader: 'out vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z),1.); }',
+    fragmentShader: COMMON + /* glsl */`in vec3 vD; uniform float uK,uGain; uniform vec3 uM; out vec4 o; void main(){ vec3 d=normalize(vD); if(d.y<0.) discard; vec3 c=vec3(.006,.012,.034)*(1.-d.y*.5)+vec3(.030,.030,.060)*exp(-d.y*5.); vec3 a=abs(d); vec2 q=(a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x:d.xy/a.z)*70.; vec2 i=floor(q),r=h22(i+(a.x>a.z?31.:0.)); float l=length(fract(q)-.15-.7*r); c+=pow(h21(i+7.),12.)*smoothstep(.15,0.,l)*1.6*(.7+.3*sin(uTime*(2.+5.*r.x)+r.y*40.));
+      float ang=acos(clamp(dot(d,uM),-1.,1.)),R=.052; c+=vec3(.16,.22,.36)*(.55*exp(-ang*9.)+.35*exp(-ang*3.)); if(ang<R*1.1){ vec3 t=normalize(cross(uM,vec3(0.,1.,0.))),b=cross(t,uM); vec2 p=vec2(dot(d,t),dot(d,b))/R; float s=length(p),mar=fbm(p*2.3+4.)*.5+fbm(p*6.+9.)*.25; c=mix(c,vec3(2.6,2.75,2.9)*(.45+.85*mar)*(1.-.35*s*s),smoothstep(1.,.94,s)); } o=vec4(c*smoothstep(.02,.24,d.y)*uK*uGain,0.); }` });
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 60; q.visible = false; q.userData.noRain = true; W.root.add(q); return q;
+}
 
 // ---- the people. The crowd keeps where everyone is and what they do; in the Blender version its own bodies stay hidden and the Blender ones follow
 function people(W, M) {
@@ -66,10 +90,10 @@ function people(W, M) {
 function folk(W, dt) {
   const me = W.me, t = W.t, S = W.space, A = W.R.U.uActors.value; me.ghost = !W.drawn || !!me.unseen; const list = [];
   for (const a of W.cast) {
-    const { n, p } = a, d = hypot(me.x - p.x, me.z - p.z); if (n.path) { const q = n.path[a.seg], dx = q[0] - p.x, dz = q[1] - p.z; if (hypot(dx, dz) < .25) a.seg = (a.seg + 1) % n.path.length; const near = hypot(me.x - p.x - sin(p.ry) * .5, me.z - p.z - cos(p.ry) * .5) < .75; p.speed += ((near || W.party > 0 ? 0 : n.speed) - p.speed) * (1 - exp(-5 * dt)); p.ry = wrap(p.ry + wrap(atan2(dx, dz) - p.ry) * (1 - exp(-3.5 * dt))); p.x += sin(p.ry) * p.speed * dt; p.z += cos(p.ry) * p.speed * dt; p.self = true; S.push(p, .26); p.self = false; p.phase += dt * (1.5 + p.speed * 2.15) * min(1, p.speed * 1.6); }
+    const { n, p } = a, me = W.nearest(p.x, p.z), d = hypot(me.x - p.x, me.z - p.z); if (n.path) { const q = n.path[a.seg], dx = q[0] - p.x, dz = q[1] - p.z; if (hypot(dx, dz) < .25) a.seg = (a.seg + 1) % n.path.length; const near = hypot(me.x - p.x - sin(p.ry) * .5, me.z - p.z - cos(p.ry) * .5) < .75; p.speed += ((near || W.party > 0 ? 0 : n.speed) - p.speed) * (1 - exp(-5 * dt)); p.ry = wrap(p.ry + wrap(atan2(dx, dz) - p.ry) * (1 - exp(-3.5 * dt))); p.x += sin(p.ry) * p.speed * dt; p.z += cos(p.ry) * p.speed * dt; p.self = true; S.push(p, .26); p.self = false; p.phase += dt * (1.5 + p.speed * 2.15) * min(1, p.speed * 1.6); }
     const to = wrap(atan2(me.x - p.x, me.z - p.z) - p.ry), look = d < 2.6 && !n.path && abs(to) < 1.5 ? max(-1.1, min(1.1, to)) : 0; p.look += (look - p.look) * (1 - exp(-4 * dt)); p.happy = W.party > 0 && !n.umb && n.act !== 'sit' ? min(1, W.party) : 0; if (n.act !== 'sit' && d < 12 && p.visible) list.push([d, p]);
   } for (const p of [...W.shore, ...W.bar.people.map(g => g.p)]) { const d = hypot(me.x - p.x, me.z - p.z); if (p.visible && d < 12 && p.act !== 'sit' && p.act !== 'bench') list.push([d, p]); }
-  me.lookx = (me.lookx || 0) + ((W.party > 0 ? .5 : 0) - (me.lookx || 0)) * (1 - exp(-4 * dt)); list.sort((a, b) => a[0] - b[0]); A[0].set(me.x, me.y, me.z, me.y < .3 ? 1 : 0); for (let i = 1; i < 10; i++) { const q = list[i - 1]; if (q) A[i].set(q[1].x, 0, q[1].z, 1); else A[i].set(0, -99, 0, 0); }
+  for (const o of W.everyone) if (o !== me && o.y < .3) list.push([0, o]); me.lookx = (me.lookx || 0) + ((W.party > 0 ? .5 : 0) - (me.lookx || 0)) * (1 - exp(-4 * dt)); list.sort((a, b) => a[0] - b[0]); A[0].set(me.x, me.y, me.z, me.y < .3 ? 1 : 0); for (let i = 1; i < 10; i++) { const q = list[i - 1]; if (q) A[i].set(q[1].x, 0, q[1].z, 1); else A[i].set(0, -99, 0, 0); }
   if (W.rigs) { const show = (r, p, n) => { r.obj.visible = p.visible && !p.unseen; r.obj.position.set(p.x, p.y, p.z); r.obj.rotation.set(p.rx, p.ry, p.rz); r.update({ t: t + p.id * 3.3, id: p.id, speed: p.speed, phase: p.phase, turn: p.turn, turnRate: (p.turn || 0) * 9, look: p.look, lookx: p.lookx, act: p.speed > .1 ? '' : n ? p.rest ? 'look' : n.act : p.act === 'bench' ? 'sit' : p.act === 'work' ? 'work' : '', umb: n ? !!n.umb : p.hold === 'umb', happy: p.happy }, dt); }; show(W.rigs.me, me); W.cast.forEach((a, i) => show(W.rigs.cast[i], a.p, a.n)); }
 }
 

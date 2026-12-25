@@ -29,12 +29,18 @@ export class Clouds {
   *open() {
     const R = this.R, L = this.o, N = R.quality.tex > 256 ? 1024 : 512, mk = (n, mip) => R.own(new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: !!mip }));
     const a = mk(N), b = mk(N, 1); b.texture.anisotropy = Math.min(4, R.renderer.capabilities.getMaxAnisotropy()); const m1 = R.fsMaterial(COMMON + HEAPS + 'in vec2 vUv; out vec4 o; void main(){ o=vec4(hills(vUv),0.,0.,1.); }'); R.pass(m1, a); m1.dispose(); yield;
-    // slope of the hills, and how much sun gets past the ones in front: r height, g b slope (in heights a tile), a sun
-    const s = R.U.uSunDir.value, l = Math.hypot(s.x, s.z) || 1; const m2 = R.fsMaterial(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec4 uS; uniform float uPx; float h(vec2 u){ return textureLod(uT,u,0.).r; }
-      void main(){ float y=h(vUv),e=uPx; vec2 g=vec2(h(vUv+vec2(e,0.))-h(vUv-vec2(e,0.)),h(vUv+vec2(0.,e))-h(vUv-vec2(0.,e)))/(2.*e); float v=1.; float j=.6+.4*h21(vUv*931.); for(int i=1;i<=30;i++){ float t=(float(i)-1.+j)/30.; t=t*t*uS.w+uPx*1.5; float q=h(vUv+uS.xy*t); v=min(v,1.-(q-(y+t*uS.z))/(.045+t*.40)); } o=vec4(y,g,clamp(v,0.,1.)); }`, { uT: { value: a.texture }, uPx: { value: 1 / N }, uS: { value: new THREE.Vector4(s.x / l, s.z / l, s.y / l * L.tile / L.height, .20) } }); R.pass(m2, b); m2.dispose(); this.u.uHeap.value = b.texture; yield;
+    this.hill = a; this.lee = b; this.shade(); yield;
     this.u.uPn.value = lumps(R); yield;
     if (!this.mesh) this.sheet();
   }
+  // again after the sun has moved (skies.js)
+  shade() {
+    const R = this.R, L = this.o, a = this.hill, b = this.lee, N = a.width;
+    // slope of the hills, and how much sun gets past the ones in front: r height, g b slope (in heights a tile), a sun
+    const s = R.U.uSunDir.value, l = Math.hypot(s.x, s.z) || 1; const m2 = R.fsMaterial(COMMON + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec4 uS; uniform float uPx; float h(vec2 u){ return textureLod(uT,u,0.).r; }
+      void main(){ float y=h(vUv),e=uPx; vec2 g=vec2(h(vUv+vec2(e,0.))-h(vUv-vec2(e,0.)),h(vUv+vec2(0.,e))-h(vUv-vec2(0.,e)))/(2.*e); float v=1.; float j=.6+.4*h21(vUv*931.); for(int i=1;i<=30;i++){ float t=(float(i)-1.+j)/30.; t=t*t*uS.w+uPx*1.5; float q=h(vUv+uS.xy*t); v=min(v,1.-(q-(y+t*uS.z))/(.045+t*.40)); } o=vec4(y,g,clamp(v,0.,1.)); }`, { uT: { value: a.texture }, uPx: { value: 1 / N }, uS: { value: new THREE.Vector4(s.x / l, s.z / l, s.y / l * L.tile / L.height, .20) } }); R.pass(m2, b); m2.dispose(); this.u.uHeap.value = b.texture;
+  }
+  paint(v) { const u = this.u; for (const [k, q] of [['lit', 'uLit'], ['glow', 'uGlw'], ['shade', 'uShd'], ['deep', 'uDeep'], ['tlit', 'uTLit'], ['tdark', 'uTDark']]) if (v[k]) u[q].value.set(...v[k]); }
   // the sheet: rings round the camera, the far ones first, so that soft edges lie over what is behind them
   sheet() {
     const R = this.R, L = this.o, S = R.quality.lod < .7 ? 112 : R.quality.lod < .9 ? 152 : 208, k = 1 + 2 * Math.PI / S * 1.25, r = [0, 5]; while (r.at(-1) < L.reach) r.push(r.at(-1) * k + 1.2); const M = r.length, P = new Float32Array(M * S * 3), I = []; for (let j = 0; j < M; j++) for (let i = 0; i < S; i++) { const a = (i + (j % 2) * .5) / S * 2 * Math.PI, q = (j * S + i) * 3; P[q] = Math.cos(a) * r[j]; P[q + 1] = Math.max(6, r[j] * 2 * Math.PI / S); P[q + 2] = Math.sin(a) * r[j]; }

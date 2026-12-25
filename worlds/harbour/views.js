@@ -5,6 +5,8 @@ const PI = Math.PI;
 // the same place once the lamp is lit: k how far the evening has come, home: whether the boats are in
 const dusk = (v, k = 1, home = true) => W => { W.lit = true; W.still = true; W.gold = false; W.n = 0; W.quest.items.forEach(i => { i.got = true; i.b.on = true; i.b.k = 1; }); W.quest.done = true; if (home) W.fleet.forEach(dock); W.e = k; W.light.evening(k, W, true); W.glow?.(k); return v; };
 const V = {
+  // two players (--two side): one at the wheel of the launch, the other on the bench behind
+  two: W => { W.board(W.boat, true); Object.assign(W.boat, { x: -46, z: 34, ry: -2.2, v: 5 }); W.boat.rest?.(); W.cam.snap(W.me, W.boat.ry + PI); W.as(W.two, () => { W.board(W.along); W.cam.snap(W.me, W.boat.ry + PI - .7); }); return { t: .6 }; },
   cover: { eye: [.7, 3.9, 12.6], at: [-26, 4.9, -5.2], fov: 47 },
   start: { play: [12.5, 1, -PI / 2 - .14] },
   back: { eye: [-24, 3.2, -4], at: [14, 5, 1], fov: 56 },

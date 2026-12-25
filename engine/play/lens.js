@@ -7,7 +7,7 @@
 // grab(R, w, h, cap): the picture on the screen now as a small jpeg address, no longer than cap letters, or '' where the browser says no.
 const { max, min, exp } = Math;
 export function grab(R, w = 216, h = 144, cap = 9000) {
-  try { R.render(0); const s = R.renderer.domElement, c = document.createElement('canvas'), sw = s.width, sh = s.height, k = min(sw / w, sh / h) * .92; if (c.constructor !== s.constructor) return ''; /* a stand in for a screen */ c.width = w; c.height = h; c.getContext('2d').drawImage(s, (sw - w * k) / 2, (sh - h * k) / 2, w * k, h * k, 0, 0, w, h); for (let q = .74; q > .12; q -= .1) { const d = c.toDataURL('image/jpeg', q); if (d.length <= cap && /^data:image\/jpeg/.test(d)) return d; } } catch { /* no picture then, the log still keeps the name */ } return '';
+  try { R.render(0); const s = R.renderer.domElement, c = document.createElement('canvas'), P = R.pair, B = P ? P.box[P.eyes[1].camera === R.camera ? 1 : 0] : null, sw = B ? B[2] : s.width, sh = B ? B[3] : s.height, k = min(sw / w, sh / h) * .92, x0 = B ? B[0] : 0, y0 = B ? s.height - B[1] - B[3] : 0; /* with two playing, only their half */ if (c.constructor !== s.constructor) return ''; /* a stand in for a screen */ c.width = w; c.height = h; c.getContext('2d').drawImage(s, x0 + (sw - w * k) / 2, y0 + (sh - h * k) / 2, w * k, h * k, 0, 0, w, h); for (let q = .74; q > .12; q -= .1) { const d = c.toDataURL('image/jpeg', q); if (d.length <= cap && /^data:image\/jpeg/.test(d)) return d; } } catch { /* no picture then, the log still keeps the name */ } return '';
 }
 export class Lens {
   scheme = 'lens'; hides = true; camera = { dist: .04, up: .12, side: 0, lazy: 0, rest: 0, low: -1.35, high: 1.35, wide: 0, free: true, fov: 50, stiff: 14 };

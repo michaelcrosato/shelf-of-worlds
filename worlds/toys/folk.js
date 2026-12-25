@@ -100,7 +100,7 @@ function bits(W) {
 
 // ---- every frame
 export function moveFolk(W, dt) {
-  const me = W.me, t = W.t, near = (x, z) => hypot(x - me.x, z - me.z); for (const r of W.robots) { const d = near(r.x, r.z); r.t += ((d < 7 ? 1 : 0) - r.t) * min(1, dt * 2); const to = atan2(me.x - r.x, me.z - r.z) - r.ry, w = atan2(sin(to), cos(to)); r.m.rotation.set(.14 * max(0, sin(t * 3.1 + r.x)) * r.t, r.ry + max(-.9, min(.9, w)) * r.t, 0, 'YXZ');
+  const t = W.t, near = (x, z) => { const me = W.nearest(x, z); return hypot(x - me.x, z - me.z); }; for (const r of W.robots) { const me = W.nearest(r.x, r.z), d = near(r.x, r.z); r.t += ((d < 7 ? 1 : 0) - r.t) * min(1, dt * 2); const to = atan2(me.x - r.x, me.z - r.z) - r.ry, w = atan2(sin(to), cos(to)); r.m.rotation.set(.14 * max(0, sin(t * 3.1 + r.x)) * r.t, r.ry + max(-.9, min(.9, w)) * r.t, 0, 'YXZ');
     if (r.t > .5 && !r.hi) { r.hi = true; W.sound.play('tick', { x: r.x, y: 3, z: r.z }); W.sound.play('beep', { x: r.x, y: 3, z: r.z, f: 520, k: .4 }); } if (d > 12) r.hi = false; }
   // the frog works its spring down, one hop at a time
   const f = W.frog; if (f.wound > 0) { f.hop += dt * 1.55; f.key.rotation.z -= dt * 5;

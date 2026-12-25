@@ -28,6 +28,8 @@ function setIn(W) { const L = held(W); L.forEach((it, k) => { it.fly = -.35 * k 
 function wake(W) { W.awake = true; W.quest.o.after = 'The mosaic is awake'; W.goal(); W.sound.play('done'); W.sound.play('light'); W.input.rumble(.6, .9, 500); W.under.sound(PLAZA.x, PLAZA.y, PLAZA.z); W.after(.6, () => W.ui.say('<b>The mosaic wakes.</b> Light runs out through the old stones.', 6)); W.after(8, () => { W.life.whale.near = true; W.sound.play('whale', { k: 1 }); W.ui.say('<b>Listen.</b> Somebody very big has come to look.', 7); }); }
 export function sayHello(W) { if (W.awake) { W.life.whale.near = true; return; } const n = held(W).length; W.ui.say(n === 6 ? '<b>You have all six stones.</b> The round floor in the ruins is waiting for them.' : '<b>Six stones are missing</b> from an old mosaic at the foot of the reef. They still glow. Send out a ring of light and they answer it.', 10); }
 
+// a stone within reach is taken, whoever reaches it
+export function reach(W) { const m = W.me; for (const it of W.quest.items) if (!it.got && hypot(it.pos.x - m.x, it.pos.y - m.y - .95, it.pos.z - m.z) < 1.75) W.quest.take(it); }
 export function storyStep(W, dt) {
   const t = W.t, me = W.me, Q = W.quest, c = { x: me.x, y: me.y + .95, z: me.z }, L = W.lamps ||= [], H = held(W), m = M, S = W.stones, tint = S.geometry.attributes.iTint; L.length = 0;
   if (W.ping === 6) { W.under.sound(c.x, c.y, c.z); W.sound.play('chime', { f: 294 }); W.input.rumble(.1, .3, 60); for (const it of Q.items) if (!it.got) it.ring = hypot(it.x - c.x, it.y - c.y, it.z - c.z) / 17; }

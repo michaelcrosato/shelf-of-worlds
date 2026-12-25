@@ -31,9 +31,9 @@ export class Fleet {
   pose(c) { const p = this.at(c.lane, c.s), n = this.at(c.lane, min(c.lane.len, c.s + .5)), b = this.at(c.lane, max(0, c.s - .5)); c.x = p[0]; c.z = p[1]; c.ry = atan2(n[0] - b[0], n[1] - b[1]); this.set(c); }
   set(c) { this.e.set(c.nod, c.ry, c.roll); this.m.compose(this.v.set(c.x, c.y, c.z), this.q.setFromEuler(this.e), this.one).toArray(this.M, c.i * 16); }
   update(dt) {
-    this.t += dt; const me = this.W.me; for (const L of this.lanes) { L.cars.sort((a, b) => b.s - a.s); L.cars.forEach((c, i) => {
+    this.t += dt; for (const L of this.lanes) { L.cars.sort((a, b) => b.s - a.s); L.cars.forEach((c, i) => {
       const k = c.k; let gap = 1e3; const f = i ? L.cars[i - 1] : L.cars.at(-1); if (f !== c) { let d = f.s - c.s; if (d <= 0) d += L.len; gap = d - (f.k.len + k.len) / 2 - 1.7; } for (const st of L.stops || []) { const d = st.s - c.s - k.len / 2; if (d > -1 && d < 40 && !st.go(c, d, dt) && d > c.v * c.v / 16 - 1.5) gap = min(gap, d); }
-      const fx = sin(c.ry), fz = cos(c.ry), dx = me.x - c.x, dz = me.z - c.z, a0 = dx * fx + dz * fz, b0 = abs(dx * fz - dz * fx); if (a0 > 0 && a0 < 16 && b0 < k.wide / 2 + .55 && me.y < 1) { gap = min(gap, a0 - k.len / 2 - 1.3); if (c.v < 2.5 && !c.honk) { c.honk = 5; this.W.on?.('horn', c); } } if (c.honk) c.honk = max(0, c.honk - dt);
+      const me = this.W.nearest(c.x, c.z), fx = sin(c.ry), fz = cos(c.ry), dx = me.x - c.x, dz = me.z - c.z, a0 = dx * fx + dz * fz, b0 = abs(dx * fz - dz * fx); if (a0 > 0 && a0 < 16 && b0 < k.wide / 2 + .55 && me.y < 1) { gap = min(gap, a0 - k.len / 2 - 1.3); if (c.v < 2.5 && !c.honk) { c.honk = 5; this.W.on?.('horn', c); } } if (c.honk) c.honk = max(0, c.honk - dt);
       const want = gap <= 0 ? 0 : min(L.speed * c.pace, sqrt(2 * 4.2 * gap) * .8), a = max(-9, min(2.4, (want - c.v) * 3)); if (c.v > 5 && a < -5.5 && !c.squeal) { c.squeal = 4; this.o.squeal?.(c); } if (c.squeal) c.squeal = max(0, c.squeal - dt); c.v = max(0, c.v + a * dt); c.brake += ((a < -.6 || c.v < .3 ? 1 : 0) - c.brake) * min(1, dt * 12); c.nod += (max(-1, min(1, -a * .12)) * .035 - c.nod) * min(1, dt * 6); c.s += c.v * dt; if (c.s >= L.len) c.s -= L.len; c.spin += c.v * dt / k.r; this.C[c.i * 4 + 3] = c.seed + (c.brake > .5 ? 128 : 0); this.pose(c); }); }
   }
   // sort them for drawing. Called once a frame, after the camera has moved

@@ -34,5 +34,8 @@ export default {
   dock: W => foot(W, { play: [73, -36.2, Math.PI, .05] }),
   log: { eye: [LOG[0] + 1.6, .5, LOG[1] + 3.8], at: [LOG[0], -.4, LOG[1]], fov: 42 },
   swing: { eye: [PLAY[0] - 1, 1.8, PLAY[1] + 1.4], at: [PLAY[0] - 4.2, 1.2, PLAY[1] - 1.5], fov: 48 },
-  fetch: W => { foot(W); W.off(33, 9, Math.PI); const s = W.stray; s.x = 32.2; s.z = 6.6; s.friend = 90; W.fetch.state = 'ground'; W.fetch.m.visible = true; Object.assign(W.fetch, { x: 32.6, z: 7.6, y: W.space.floor(32.6, 7.6, 9) + .055, chase: false }); s.y = W.space.floor(s.x, s.z, 9); return { play: [33, 9, Math.PI], t: 1.2 }; }
+  fetch: W => { foot(W); W.off(33, 9, Math.PI); const s = W.stray; s.x = 32.2; s.z = 6.6; s.friend = 90; W.fetch.state = 'ground'; W.fetch.m.visible = true; Object.assign(W.fetch, { x: 32.6, z: 7.6, y: W.space.floor(32.6, 7.6, 9) + .055, chase: false }); s.y = W.space.floor(s.x, s.z, 9); return { play: [33, 9, Math.PI], t: 1.2 }; },
+  // two players (tools/look.mjs park --two side --shots two,race2): one on foot by the lawn, one out on the bike; and both on bikes
+  two: W => { foot(W, {}); W.off(14, 41, 1.2); W.cam.snap(W.me, 1.2 + 2.7); W.as(W.two, () => { W.board(W.bike, true); Object.assign(W.bike, { x: 20, z: 36, ry: 2.4, v: 5, y: .3 }); W.input.value = k => k === 'go' ? 1 : 0; W.cam.snap(W.me, 2.4 + 2.6); }); return { t: .7 }; },
+  race2: W => { for (const [p, d] of [[W.first, 0], [W.two, 2.2]]) W.as(p, () => { W.board(W.bike, true); Object.assign(W.bike, { x: 49 + d, z: -8 + d, ry: 3.5, v: 7, y: W.space.floor(49, -8, 5) }); W.input.value = k => k === 'go' ? 1 : 0; W.cam.snap(W.me, 3.5 + 2.9); }); return { t: .6 }; }
 };

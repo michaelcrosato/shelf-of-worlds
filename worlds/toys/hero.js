@@ -4,7 +4,9 @@ import { Geo, curve } from '../../engine/gfx/geo.js';
 import { Body } from '../../engine/gfx/people.js';
 import * as THREE from 'three';
 const { sin, cos, PI, max, min } = Math;
+// the second player's figure: the same carving, painted by somebody else. apron: 0 only gives it a body of its own
 export const LOOK = { body: 'coat', legs: 'pants', shoe: 'boot', hair: 'short', hero: 1, scarf: 'long', toy: 'explorer', skin: [.86, .58, .36], accent: [.86, .30, .10], glow: [.9, .6, .2], glowPower: 0 };
+export const TWIN = { ...LOOK, apron: 0, hat: undefined, bag: undefined, top: [.86, .34, .10], trim: [.12, .30, .52], pants: [.52, .30, .12], accent: [.95, .72, .12], hairc: [.42, .17, .05], skin: [.62, .36, .20] };
 export function explorer() {
   const b = new Body(), part = (bone, f) => { const g = new Geo(7); f(g); b.add(g, bone);
     }, beech = { l: 'beech', c: [1, .84, .62], u: 1.6, r: -.10 }, coat = { l: 'plastic', c: [.045, .33, .35], u: 1.2, r: -.14 }, dark = { l: 'plastic', c: [.10, .085, .14], u: 1.2, r: -.10 }, boot = { l: 'plastic', c: [.40, .16, .06], u: 1.2, r: -.16 }, brass = { l: 'plastic', c: [.95, .62, .20], m: .75, r: -.2 },
@@ -47,7 +49,9 @@ export function explorer() {
     } b.add(q, (x, y) => y > 1.30 ? ['chest', 'tail1', min(1, (1.385 - y) / .085)] : y > 1.14 ? ['tail1', 'tail2', (1.30 - y) / .16] : ['tail2', 'tail3', min(1, (1.14 - y) / .14)]); return b;
 }
 // hand the wooden body to the crowd under the name it will look for, then ask for the person
-export function carve(W, at) {
-  const C = W.crowd, o = LOOK, key = [o.body, o.legs, o.shoe, o.hair, o.hat, o.bag, o.scarf, o.hero, o.apron, o.stripe, o.gloves, o.beard, 0].join(), g = explorer().geometry(1), m = new THREE.Mesh(g, W.R.surface(W.tex, { crowd: C.u, bump: .7, rim: .35, side: THREE.DoubleSide })); m.frustumCulled = false;
-    W.R.add(m, { actor: true, cast: true, parent: C.group }); m.userData.noRain = true; C.bodies.set(key, { g, m, list: [], tris: g.index.count / 3 }); const p = C.person({ ...o, at }); return p;
+// the figure put where the crowd looks for bodies, once for each player so that each can be hidden on their own (see TWIN)
+function figure(W, o, g) {
+  const C = W.crowd, key = [o.body, o.legs, o.shoe, o.hair, o.hat, o.bag, o.scarf, o.hero, o.apron, o.stripe, o.gloves, o.beard, 0].join(), m = new THREE.Mesh(g, W.R.surface(W.tex, { crowd: C.u, bump: .7, rim: .35, side: THREE.DoubleSide })); m.frustumCulled = false;
+    W.R.add(m, { actor: true, cast: true, parent: C.group }); m.userData.noRain = true; C.bodies.set(key, { g, m, list: [], tris: g.index.count / 3 }); return g;
 }
+export function carve(W, at) { const C = W.crowd, o = LOOK; figure(W, o, explorer().geometry(1)); figure(W, TWIN, explorer().geometry(1)); return C.person({ ...o, at }); }

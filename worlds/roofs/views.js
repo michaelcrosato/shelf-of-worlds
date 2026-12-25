@@ -1,0 +1,22 @@
+// Viewpoints for tools/look.mjs and for the picture the first screen shows
+export default {
+  start: { play: [-29.2, 107.2, Math.PI + .30] },
+  over: { eye: [-20, 34, 150], at: [-30, -6, 0], fov: 62 },
+  edge: { play: [-31.4, 88.4, Math.PI + .05] },
+  north: { eye: [-36, 11, -100], at: [-90, 6, -260], fov: 60 },
+  alley: { eye: [16, 7, 82], at: [15.6, -10, 40], fov: 62 },
+  cover: { play: [29.4, 114.6, Math.PI + .30], eye: [33.0, 10.7, 120.6], at: [28.6, 13.7, 101], fov: 62, t: 1.2 },
+  cinema: { eye: [-2, 4.4, -98], at: [6, 5, -126], fov: 62 },
+  hall: { eye: [-14, 8, 26], at: [4, 0, 0], fov: 62 },
+  clock: { eye: [-78, 12, -70], at: [-112, 24, -108], fov: 62 },
+  party: { eye: [44, 8.4, 4], at: [30, 3, 20], fov: 60 },
+  garden: { eye: [-58.6, 2.4, 73], at: [-76, -.6, 58], fov: 58 },
+  station: { eye: [45.4, 4.6, 91], at: [53, -1.6, 62], fov: 60 },
+  crane: { eye: [-34, 9, 4], at: [-74, 10, -10], fov: 60 },
+  table: { eye: [-7.6, 3.9, 34.6], at: [-6.2, 3.0, 29.6], fov: 50 },
+  scope: { eye: [117.6, 11.2, -107.6], at: [123, 10, -113], fov: 56 },
+  sax: { eye: [-140.8, 3.2, -1.4], at: [-147, 1.9, -5], fov: 56 },
+  painter: { eye: [-141.6, 2.0, 90.8], at: [-147.2, 1.2, 87.2], fov: 54 },
+  post: { eye: [-23.4, 3.4, 97.4], at: [-36, 1.6, 107], fov: 60 },
+  mid: { play: [-4, 60, Math.PI] },
+};
