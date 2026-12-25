@@ -18,7 +18,7 @@ import { hair, HAIRS, FARHAIR } from './hair.js';
 import { top, bareArms, legs, shoes, hat, beard, scarf, bag, HATCUT } from './wardrobe.js';
 import { form, notice, small, pieces } from './motion.js';
 import { poseBody } from './poses.js';
-const PI = Math.PI, { sin, cos, max, min, abs, hypot } = Math;
+const PI = Math.PI, { sin, cos, max, min, abs, hypot, sqrt, exp } = Math;
 export { BONES, B, PART, HAIRS };
 
 // ---- distance shapes
@@ -150,7 +150,7 @@ export class Crowd {
     this.t0 += dt; this.frame = (this.frame || 0) + 1; const c = cam.position, a = this.a, { m, q, e, v } = this, f = cam.getWorldDirection(this.fw ||= new THREE.Vector3()); for (const b of this.bodies.values()) { b.list.length = 0; b.list.cast = 0; } for (const t of this.things.values()) t.count = 0; const me = this.me ||= this.people.find(p => p.o.hero), c2 = cam2?.position, f2 = cam2?.getWorldDirection(this.fw2 ||= new THREE.Vector3()), too = this.guest;
     for (const p of this.people) {
       if (!p.visible || p.ghost) continue; const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; let d = hypot(dx, dy, dz), behind = d > 9 && dx * f.x + dz * f.z < -4; if (c2) { const ex = p.x - c2.x, ez = p.z - c2.z, e = hypot(ex, p.y - c2.y, ez); behind &&= e > 9 && ex * f2.x + ez * f2.z < -4; d = min(d, e); } if (d > (this.o.reach || 130) || behind && d > 30) continue; const n = d < 10 * lod ? 0 : d < 25 * lod ? 1 : d < 60 * lod ? 2 : 3, hero = p.o.hero;
-        { const L = p.lods[n].list; if (d < 27) { L.unshift(p.row); L.cast = (L.cast || 0) + 1; } else L.push(p.row); } p.dist = d; const far = n > 1 && !hero, turned = p.far !== far; p.far = far;
+        { const L = p.lods[n].list; if (d < 27) { L.unshift(p.row); L.cast = (L.cast || 0) + 1; } else L.push(p.row); } p.dist = d; if (!hero) this.thin(p, me, c, cam2, d, dt); const far = n > 1 && !hero, turned = p.far !== far; p.far = far;
       const every = hero || d < 16 ? 1 : d < 40 ? 2 : 4; p.wait = (p.wait || 0) + dt; if ((this.frame + p.row) % every && p.done && !turned) { this.holdThings(p); continue; } const step = p.wait; p.wait = 0; p.done = true; if (p.fm.of !== p.size || p.fm.id !== p.id) this.paint(p, p.worn);
       e.set(p.rx, p.ry, p.rz); q.setFromEuler(e); v.setScalar(p.size * p.fm.high); m.compose(this.pv ||= new THREE.Vector3(), q, v); const E = m.elements; let r = p.root; const py = p.pivot || 0; // turn about the pivot (the hips when swimming)
       r[0] = E[0]; r[1] = E[4]; r[2] = E[8]; r[4] = E[1]; r[5] = E[5]; r[6] = E[9]; r[8] = E[2]; r[9] = E[6]; r[10] = E[10]; r[3] = p.x - E[4] * py; r[7] = p.y + py - E[5] * py; r[11] = p.z - E[6] * py;
@@ -163,7 +163,15 @@ export class Crowd {
     for (const b of this.bodies.values()) { if (!b.g) continue; const r = b.g.attributes.aRow, L = b.list; for (let i = 0; i < L.length; i++) r.array[i] = L[i]; r.needsUpdate = true; b.g.instanceCount = L.length; b.m.visible = L.length > 0; b.m.userData.casting = L.cast; b.m.userData.total = L.length; }
     for (const t of this.things.values()) { t.instanceMatrix.needsUpdate = true; t.visible = t.count > 0; } this.t.needsUpdate = true;
   }
-  holdThings(p) { const { m } = this; for (const it of p.items) { const t = this.things.get(it.thing); if (!t || it.off || t.count >= t.instanceMatrix.count) continue; const w = p.rig.w, s = B[it.bone] * 12, E = m.elements; E[0] = w[s]; E[4] = w[s + 1]; E[8] = w[s + 2]; E[12] = w[s + 3]; E[1] = w[s + 4]; E[5] = w[s + 5];
+  // nobody stands in the way of the player: whoever is between the camera and them, or right up against the camera, thins out to a screen of dots
+  thin(p, me, c, cam2, d, dt) {
+    let want = 0; if (d < 9 && !cam2 && me && me.visible && !me.ghost && !this.o.solid) {
+      const ax = me.x - c.x, az = me.z - c.z, L = ax * ax + az * az, bx = p.x - c.x, bz = p.z - c.z, k = L > .04 ? (bx * ax + bz * az) / L : 0, off = abs(bx * az - bz * ax) / (sqrt(L) || 1), high = c.y - p.y - 1.8 * p.size;
+      if (k > -.1 && k * sqrt(L) < sqrt(L) - .45 && off < .62 && high < .9) want = .88; else if (d < 2.4 && hypot(bx, bz) < .75 && high < .3) want = .94;
+    }
+    const was = p.thin || 0; if (was === want) return; const now = abs(want - was) < .02 ? want : was + (want - was) * (1 - exp(-dt * 9)); p.thin = now; this.a[(p.row * COLS + 63) * 4] = now;
+  }
+  holdThings(p) { if (p.thin > .5) return; const { m } = this; for (const it of p.items) { const t = this.things.get(it.thing); if (!t || it.off || t.count >= t.instanceMatrix.count) continue; const w = p.rig.w, s = B[it.bone] * 12, E = m.elements; E[0] = w[s]; E[4] = w[s + 1]; E[8] = w[s + 2]; E[12] = w[s + 3]; E[1] = w[s + 4]; E[5] = w[s + 5];
     E[9] = w[s + 6]; E[13] = w[s + 7]; E[2] = w[s + 8]; E[6] = w[s + 9]; E[10] = w[s + 10]; E[14] = w[s + 11]; E[3] = E[7] = E[11] = 0; E[15] = 1; if (!it.m || it.live) it.m = new THREE.Matrix4().compose(new THREE.Vector3(...(it.at || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(it.turn || [0, 0, 0]))),
     new THREE.Vector3().setScalar(it.size || 1)); m.multiply(it.m); m.toArray(t.instanceMatrix.array, t.count++ * 16); } }
 }

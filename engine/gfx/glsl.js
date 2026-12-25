@@ -90,7 +90,7 @@ in vec2 uv1; out vec2 vUv1;
 in vec3 aLit,aLitF; out vec3 vLit,vLitF;
 #endif
 #ifdef CROWD
-in vec4 aBone,aWeight; in float aRow; uniform highp sampler2D uPose; in float aPart;
+in vec4 aBone,aWeight; in float aRow; uniform highp sampler2D uPose; in float aPart; flat out float vThin;
 #endif
 #if defined(TINT)
 in vec4 iTint;
@@ -136,7 +136,7 @@ void main(){
   #ifdef CROWD
     int row=int(aRow+.5); mat4 B=mat4(0.); vec4 wt=aWeight/max(dot(aWeight,vec4(1.)),1e-3); for(int i=0;i<4;i++){ float w=wt[i]; if(w<=0.) continue; int x=int(aBone[i]*255.+.5)*3; vec4 a=texelFetch(uPose,ivec2(x,row),0),b=texelFetch(uPose,ivec2(x+1,row),0),c=texelFetch(uPose,ivec2(x+2,row),0); B+=w*mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.); }
     p=(B*vec4(p,1.)).xyz; n=mat3(B)*n; if(aPart>.5){ vec4 q=texelFetch(uPose,ivec2(63+int(aPart+.5),row),0); vCol.rgb*=q.rgb; vFx.x+=q.a; }
-    vec4 w=vec4(p,1.); vN=n;
+    vec4 w=vec4(p,1.); vN=n; vThin=texelFetch(uPose,ivec2(63,row),0).x;
   #else
     mat4 M=modelMatrix;
     #ifdef USE_INSTANCING
@@ -165,6 +165,9 @@ void main(){
 
 export const SURF_FRAG = /* glsl */`
 in vec3 vP,vN; in vec2 vUv; in vec4 vCol; flat in float vLayer; in vec3 vFx; in float vRel; out vec4 outC;
+#ifdef CROWD
+flat in float vThin; // somebody who stands between you and the camera is drawn as a fine screen of dots
+#endif
 uniform sampler2DArray uAlb,uNrm; uniform samplerCube uEnv; uniform float uEnvOn,uGain,uBump,uRim,uFin; uniform vec3 uTint; uniform vec4 uBoxA,uBoxB; uniform vec3 uBoxC;
 #ifdef CUT
 uniform sampler2D uLeaf;
@@ -198,6 +201,9 @@ ${FACADE_FRAG}
 #endif
 vec3 boxed(vec3 p, vec3 r){ if(uBoxA.w<.5) return r; r+=vec3(lessThan(abs(r),vec3(1e-3)))*2e-3; vec3 a=(uBoxA.xyz-p)/r,b=(uBoxB.xyz-p)/r; vec3 m=max(a,b); float t=min(min(m.x,m.y),m.z); return p+r*max(t,.01)-uBoxC; }
 void main(){
+  #ifdef CROWD
+  if(vThin>.01){ ivec2 q=ivec2(gl_FragCoord.xy)&3; int k=((q.x^q.y)&1)*8+(q.y&1)*4+(((q.x^q.y)>>1)&1)*2+((q.y>>1)&1); if((float(k)+.5)/16.<vThin) discard; }
+  #endif
   float nl=length(vN); vec3 N=nl>1e-4?vN/nl:vec3(0.,1.,0.);
   #ifndef LEAF
   if(!gl_FrontFacing) N=-N;
