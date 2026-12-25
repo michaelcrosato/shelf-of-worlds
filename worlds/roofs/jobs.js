@@ -30,25 +30,29 @@ export function jobs(W) {
   // the story the menu and the marker know: where the next one is, or where this one goes
   W.quest = new Quest(W, {
     title: 'Six parcels', words: 'Six parcels to bring round over the roofs', after: 'Every parcel is home. The night is yours.',
-    items: W.rounds.map(r => ({ get x() { return W.job ? r.g.x : r.h.x; }, get z() { return W.job ? r.g.z : r.h.z; }, get y() { return W.job ? r.g.y : r.y; }, when: () => !W.job || W.job.r === r })),
+    items: W.rounds.map(r => ({ get x() { return W.job ? r.g.x : r.h.x; }, get z() { return W.job ? r.g.z : r.h.z; }, get y() { return W.job ? r.g.y : r.y; }, when: () => W.job ? W.job.r === r : !r.out })),
     take: () => W.goal(), reset: () => { W.job = null; }, finish: () => W.after(9, () => W.ui.say('<b>That was the last of them.</b> Seven weather vanes are stuck fast up here, and the long run to the clock is open. Both are under <b>To do</b> in the menu.', 9))
   });
   for (const r of W.rounds) {
-    W.spots.add({ x: r.h.x, z: r.h.z, y: r.y, r: 2.3, when: () => !W.job && !W.trial?.on, label: () => W.quest.items[r.i].got ? 'Take this round again' : 'Take the parcel', use: () => take(W, r) });
+    W.spots.add({ x: r.h.x, z: r.h.z, y: r.y, r: 2.3, when: () => !W.job && !r.out && !W.trial?.on, label: () => W.quest.items[r.i].got ? 'Take this round again' : 'Take the parcel', use: () => take(W, r) });
     W.spots.add({ x: r.g.x, z: r.g.z, y: r.g.y, r: 3.4, tall: 3, when: () => W.job?.r === r, label: 'Hand it over', use: () => give(W, r) });
   }
+  // two couriers: a parcel goes from hand to hand, and the clock runs on
+  const mate = () => W.two && (W.who === W.two ? W.first : W.two), them = () => mate()?.kept.me; W.spots.add({ get x() { return them()?.x ?? 1e5; }, get z() { return them()?.z ?? 1e5; }, get y() { return them()?.y ?? 0; }, r: 2.4, tall: 2, when: () => !!mate()?.kept.job && !W.job && !W.trial?.on, label: 'Take the parcel from them', use: () => pass(W, mate()) });
   vaneSpots(W); talk(W); W.best = read('chain', 0);
 }
+const empty = W => { W.job = null; W.trail.off(); W.trail.mark(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); };
+function load(W, j) { const me = W.me; W.job = j; j.r.out = true; W.input.rumble(.3, .4, 120); me.items = me.items.filter(i => i.thing !== 'box'); me.items.push({ thing: 'box', bone: 'chest', at: [0, .06, -.36], turn: [0, 0, 0], size: 1 }); W.trail.set(j.r.line); W.trail.mark(j.r.g, [1, .55, .20]); }
+function pass(W, from) { const j = from.kept.job; W.as(from, () => { empty(W); W.ui.clock(null); W.input.rumble(.2, .4, 90); W.ui.say('<b>They have it now.</b> Run ahead and show them the way.', 4); }); load(W, j); W.sound.play('take'); W.ui.say(`<b>Yours now.</b> ${j.r.tell.what} for ${j.r.tell.who}. It goes to ${j.r.tell.where}.`, 5); W.goal(); }
 export function take(W, r) {
-  const me = W.me; W.job = { r, t: 0, falls: 0, moves: 0, clean: 0, there: 0 }; r.m.visible = false; W.sound.play('take'); W.input.rumble(.3, .4, 120); me.items = me.items.filter(i => i.thing !== 'box'); me.items.push({ thing: 'box', bone: 'chest', at: [0, .06, -.36], turn: [0, 0, 0], size: 1 });
-  W.trail.set(r.line); W.trail.mark(r.g, [1, .55, .20]); W.goal(); const T = r.tell; W.ui.say(`<b>${T.what} for ${T.who}.</b> ${T.to}`, 7);
+  load(W, { r, t: 0, falls: 0, moves: 0, clean: 0, there: 0 }); r.m.visible = false; W.sound.play('take'); W.goal(); const T = r.tell; W.ui.say(`<b>${T.what} for ${T.who}.</b> ${T.to}`, 7);
 }
-export function drop(W, quiet) { const j = W.job; if (!j) return; j.r.m.visible = true; W.job = null; W.trail.off(); W.trail.mark(null); W.ui.clock(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); if (!quiet) W.ui.say('The parcel is back where you found it.', 3); }
+export function drop(W, quiet) { const j = W.job; if (!j) return; j.r.m.visible = true; j.r.out = false; W.job = null; W.trail.off(); W.trail.mark(null); W.ui.clock(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); if (!quiet) W.ui.say('The parcel is back where you found it.', 3); }
 // how good it was, one to five: time first, falls take one each, a clean run gives one back
 export const stars = j => max(1, min(5, 5 - Math.ceil(max(0, j.t / j.r.tell.par - 1) / .28) - j.falls + (j.clean >= 4 ? 1 : 0)));
 const COIN = ['', 'a kind word and one coin', 'two coins', 'three coins', 'four coins', 'five coins, all they had in their pocket'];
 function give(W, r) {
-  const j = W.job, n = stars(j), q = W.quest.items[r.i], old = W.tips[r.id]; W.job = null; W.trail.off(); W.trail.mark(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); W.after(20, () => { r.m.visible = true; });
+  const j = W.job, n = stars(j), q = W.quest.items[r.i], old = W.tips[r.id]; W.job = null; W.trail.off(); W.trail.mark(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); W.after(20, () => { if (!r.out) return; r.out = false; r.m.visible = true; });
   const better = !old || n > old.n || n === old.n && j.t < old.t; if (better) { W.tips[r.id] = { n, t: round(j.t * 10) / 10 }; keep('tips', W.tips); } W.sound.play('tip', { n }); W.after(.35, () => W.sound.play('take')); W.input.rumble(.5, .7, 220);
   W.ui.clock({ time: clock(j.t), big: false, of: `Tip ${n} of 5`, gap: old && better ? 'Best yet' : '', ahead: true, medal: n > 4 ? 0 : n > 3 ? 1 : n > 2 ? 2 : -1, name: '', over: false }); W.after(6, () => { if (!W.job && !W.trial) W.ui.clock(null); });
   W.ui.say(r.tell.done, 8); W.after(8.2, () => { if (!W.job && !W.trial?.on) W.ui.say(`The tip is <b>${COIN[n]}</b>${j.falls ? '. Without a fall it is more' : n < 5 ? '. Quicker and smoother gives more' : ''}.`, 5); }); scene(W, r.id); if (q.got) W.goal(); else W.quest.take(q);
@@ -126,14 +130,18 @@ export const chainBest = (W, n) => { if (n <= (W.best || 0) || n < 3) return fal
 export const seen = v => v === undefined ? read('seen', 0) : keep('seen', v);
 
 // every frame: the clock of a round, being nearly there, the strokes of the tower
-export function moveJobs(W, dt) {
+// the parcel one of them carries, and the light over the next
+export function jobStep(W, dt) {
   const j = W.job, me = W.me; if (j) {
     const d = hypot(j.r.g.x - me.x, j.r.g.z - me.z), there = d < 4.4 && Math.abs(me.y - j.r.g.y) < 2.4; if (there && !j.there) { j.there = 1; W.sound.play('gate', { f: 880 }); W.input.rumble(.3, .4, 100); } if (!j.there) j.t += dt;
     W.ui.clock({ time: clock(j.t), big: false, of: `Tip ${stars(j)} of 5`, gap: '', ahead: true, medal: '', name: '', over: false });
   }
   // with empty hands, a cool light stands over the nearest parcel, and a gold one over the nearest vane once they are all home
   else { const n = W.trial?.on ? null : W.quest.done ? spot(W) : W.quest.nearest(me)?.it, key = n ? n.x + ' ' + n.z : ''; if (key !== W.marked2 && (W.markT = (W.markT || 0) - dt) < 0) { W.marked2 = key; W.markT = 1.5; W.trail.mark(n && { x: n.x, y: n.y, z: n.z }, W.quest.done ? [1, .72, .26] : [.30, .78, 1], .42, W.quest.done ? 18 : 10); } } if (j) W.marked2 = null;
-  if (W.seek > 0) W.seek -= dt; W.trail.update(dt); for (const r of W.rounds) if (r.m.visible) { r.m.position.y = r.y + .05 + .04 * sin(W.t * 2 + r.i); r.m.rotation.y += dt * .5; }
+  if (W.seek > 0) W.seek -= dt; W.trail.update(dt);
+}
+export function moveJobs(W, dt) {
+  for (const r of W.rounds) if (r.m.visible) { r.m.position.y = r.y + .05 + .04 * sin(W.t * 2 + r.i); r.m.rotation.y += dt * .5; }
   if (W.strike > 0 && (W.struck -= dt) <= 0) { W.strike--; W.struck = 2.6; W.sound.play('stroke', { k: .6 }); W.input.rumble(.5, .1, 500); }
 }
 void cos; void LAST; void TRAIN;

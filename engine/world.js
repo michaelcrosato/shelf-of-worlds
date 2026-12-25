@@ -28,7 +28,7 @@ export class World {
     const { R, def } = this, look = def.look(R); this.look = look; R.begin(look); R.later = []; R.soon = []; R.mirror(null); const root = this.root = R.root = new THREE.Group(); root.matrixAutoUpdate = false; R.scene.add(root); yield [.03, 'Mixing the colours'];
     useSurfaces(def.surfaces); this.tex = surfaceTextures(R, R.quality.tex); yield [.10]; if (def.leaves) this.sheet = leafSheet(R, def.leaves, R.quality.tex > 256 ? 1024 : 512); yield [.14]; if (look.sky) { const g = makeSky(R, look.sky); if (!g.next().done) R.soon.push(g); yield [.16, 'Painting the sky']; }
     this.map = def.map || null; this.space = new Space({ height: this.map?.height, bounds: def.bounds, kind: def.ground }); this.spots = new Spots(this); this.crowd = new Crowd(R, this.tex, (def.people || 8) + (def.two ? 1 : 0), def.crowd || {}); const g = def.build(this); let r, f = .18; while (!(r = g.next()).done) { f += (.86 - f) * .10; yield [f, r.value]; yield* this.owed(f); } this.state = r.value || {}; yield* this.owed(f);
-    this.hero ||= {}; const at = def.start; if (!this.me) this.me = this.crowd.person({ hero: 1, ...HERO, ...def.hero, at: { x: at[0], z: at[1], ry: at[2] || 0, y: at[3] ?? this.space.floor(at[0], at[1]) } }); this.me.self = true; this.feet ||= new Walk(this.me, this, def.walk); this.cam = new Follow(R.camera, this.space, {}); this.board(def.first?.(this) || this.feet, true); this.cam.snap(this.me, at[4]);
+    this.hero ||= {}; const at = def.start; if (!this.me) this.me = this.crowd.person({ hero: 1, ...HERO, ...def.hero, ...(this.app.gold ? GOLD : {}), at: { x: at[0], z: at[1], ry: at[2] || 0, y: at[3] ?? this.space.floor(at[0], at[1]) } }); this.me.self = true; this.feet ||= new Walk(this.me, this, def.walk); this.cam = new Follow(R.camera, this.space, {}); this.board(def.first?.(this) || this.feet, true); this.cam.snap(this.me, at[4]);
     yield [.86, 'Letting the light in']; yield* this.settle(.88); const W = { root, map: this.map }; if (this.map) R.setMap(W); R.makeShadows(W); this.crowd.update(.016, R.camera); R.collectMirror(); const env = def.env || [at[0], 3, at[1]]; yield [.92]; if (this.map && look.sky) for (const w of bakeSkyVis(R, W)) yield [.94, , w]; for (const _ of R.envSteps(env, look.env)) { void _; yield [.95]; } def.ready?.(this); yield* this.owed(.96); yield* this.settle(.97); R.later = R.soon = null; rest(); if (def.skies) this.skies = new Skies(this, def.skies); yield [.98, 'Opening the gate'];
     this.sound.clear(); def.sounds?.(this); this.goal();
   }
@@ -84,13 +84,13 @@ export class World {
   step(dt, playing) {
     this.t += dt; const R = this.R; for (let i = this.tasks.length - 1; i >= 0; i--) { const k = this.tasks[i]; if (k.on ? this.as(k.who, () => k.f(dt)) : (k.t -= dt) <= 0) { this.tasks.splice(i, 1); if (!k.on) this.as(k.who, k.f); } }
     this.def.before?.(this, dt); this.turn(dt, playing); const two = this.two; if (two) this.as(two, () => this.turn(dt, playing)); this.def.update?.(this, dt); if (two) { this.as(two, () => this.def.second?.(this, dt)); return this.both(dt, playing); }
-    const { me, cam } = this; R.focus = { x: me.x, y: me.y, z: me.z }; me.visible = !(cam.close < .75 && this.mover === this.feet) && !this.mover.hides; this.crowd.update(dt, R.camera, R.quality.lod); this.look.follow?.(this, dt); this.ui.way(this.waymark(dt, playing)); this.listen(dt);
+    const { me, cam } = this; R.focus = { x: me.x, y: me.y, z: me.z }; me.visible = !this.unseen && !(cam.close < .75 && this.mover === this.feet) && !this.mover.hides; this.crowd.update(dt, R.camera, R.quality.lod); this.look.follow?.(this, dt); this.ui.way(this.waymark(dt, playing)); this.listen(dt);
   }
   listen(dt, b) { const ear = c => ({ x: c.c.position.x, y: c.c.position.y, z: c.c.position.z, yaw: c.yaw }), S = this.app.sound; try { S.update(dt, ear(this.cam), b && ear(b)); } catch (e) { S.fault(e); } }
   // the end of a frame for two: each looks out of their own eyes, and the crowd is made ready for both
   both(dt, playing) {
-    const two = this.two, R = this.R; for (const p of [this.first, two]) this.as(p, () => { const { me, cam } = this; R.focus = { x: me.x, y: me.y, z: me.z }; me.visible = !this.mover.hides; me.lods[0].m.layers.set(cam.close < .75 && this.mover === this.feet ? 2 - p.n : 0); this.look.follow?.(this, dt); this.ui.way(this.waymark(dt, playing)); this.ui.other(playing ? this.mate() : null); });
-    this.crowd.update(dt, R.camera, R.quality.lod, R.pair.eyes[1].camera); this.listen(dt, two.kept.cam);
+    const two = this.two, R = this.R; for (const p of [this.first, two]) this.as(p, () => { const { me, cam } = this; R.focus = { x: me.x, y: me.y, z: me.z }; me.visible = !this.unseen && !this.mover.hides; me.lods[0].m.layers.set(cam.close < .75 && this.mover === this.feet ? 2 - p.n : 0); this.look.follow?.(this, dt); this.ui.way(this.waymark(dt, playing)); this.ui.other(playing ? this.mate() : null); });
+    this.crowd.update(dt, R.camera, R.quality.lod, R.pair?.eyes[1].camera); this.listen(dt, two.kept.cam);
   }
   // one player's turn: their controls, how they move, their camera, what is in reach of them
   turn(dt, playing) {
@@ -105,6 +105,8 @@ export class World {
   close() { this.part(); this.live = false; this.ui.clock(null); this.def.close?.(this); this.sound.clear(); this.ui.prompt('use', ''); this.ui.hush(); this.ui.way(null); }
 }
 export const HERO = { body: 'hoodie', legs: 'pants', shoe: 'sneaker', hair: 'short', bag: 'satchel', top: [.08, .46, .42], trim: [.9, .55, .15], pants: [.13, .12, .20], hairc: [.10, .055, .06], skin: [.62, .38, .26] };
+// a thread of gold on your clothes, once every stamp is in the passport
+const GOLD = { trim: [1, .70, .16] };
 // what makes the second player somebody else at a glance. A world can say more with def.guest
 const GUEST = { hair: 'curly', top: [.92, .46, .12], trim: [.12, .30, .52], accent: [.16, .42, .74], hairc: [.05, .035, .03], skin: [.36, .20, .13] };
 export { wrap, THREE };

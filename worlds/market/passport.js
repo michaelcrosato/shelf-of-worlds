@@ -1,0 +1,4 @@
+// This world's page in the passport: its stamp, and what has been done here. A small file of its own, so that the world need not load for it.
+// Read engine/ui/stamps.js for how a stamp is written, and engine/ui/passport.js for what s can do
+export const stamp = { shape: 'round', ink: '#a3245c', ring: 'NIGHT MARKET', art: [['M-40 4H40C38 27 22 39 0 39S-38 27-40 4Z', 'f'], ['M-15 38H15V45H-15Z', 'f'], ['M-28 17q7-8 14 0t14 0t14 0t14 0', ['k', 3]], ['M-33 2c4-13 15-13 19 0M-16 2c4-15 17-15 21 0M3 2c4-13 16-13 20 0', 3.4], ['M10 0L40-36M20 0L48-30', 3.8], ['M-24-17c-7-8 7-13 0-21M-8-20c-7-8 7-13 0-21', 3]] };
+export const passport = s => { const q = s.story(5); return { done: q.got === 5 && !!s('lit'), lines: [{ ...q, name: 'The big sign' }, s.best('A shift at the noodle bar', s('shift')?.best, v => `best ${v}`, s('shift')?.done), s.best('Bowl Tower', s('stack'), v => `${v} high`)] }; };

@@ -60,7 +60,7 @@ const swap = (f, a, b) => { if (!f.includes(a)) throw new Error('light.js: the s
 // called for every surface as it is made. o.facade: the city's walls; o.wet: roofs that hold water; o.crowd: people
 export function dress(m, o) {
   let f = m.fragmentShader; Object.assign(m.uniforms, { uNight: UN.uNight, uWv: UN.uWv, uWc: UN.uWc, uBrk: UN.uBrk }); let head = HEAD; if (o.facade !== undefined) f = swap(f, FACADE_MAIN, CITY); if (!o.crowd) { m.uniforms.uBody = UN.uBody; head += BLOB; } if (o.wet) { Object.assign(m.uniforms, { uSg: UN.uSg, uSgP: UN.uSgP, uSgU: UN.uSgU, uSgC: UN.uSgC }); head += SIGNS; }
-  f = swap(f, 'void main(){\n  float nl', head + 'void main(){\n  float nl'); f = f.includes('e=volE(vP,Nb);') ? swap(f, 'e=volE(vP,Nb);', 'e=wave(volE(vP,Nb),vP);') : f; const glow = o.facade !== undefined ? 'col+=wave(glo,vP);' : 'col+=wave(vCol.rgb*A.rgb*vFx.x,vP);'; f = o.cut ? swap(f, 'col+=alb*vFx.x;', 'col+=wave(alb*vFx.x,vP);') : swap(f, 'col+=vCol.rgb*A.rgb*vFx.x;', glow);
+  f = swap(f, 'void main(){', head + 'void main(){'); f = f.includes('e=volE(vP,Nb);') ? swap(f, 'e=volE(vP,Nb);', 'e=wave(volE(vP,Nb),vP);') : f; const glow = o.facade !== undefined ? 'col+=wave(glo,vP);' : 'col+=wave(vCol.rgb*A.rgb*vFx.x,vP);'; f = o.cut ? swap(f, 'col+=alb*vFx.x;', 'col+=wave(alb*vFx.x,vP);') : swap(f, 'col+=vCol.rgb*A.rgb*vFx.x;', glow);
   if (!o.crowd) { f = swap(f, 'e*=vCol.a; col+=dif*e; amb=lum(dif*e);', 'float bl=blob(vP,N); e*=vCol.a*bl; col+=dif*e; amb=lum(dif*e);'); f = f.includes('e*=vCol.a; vec3 H=normalize(ld+V);') ? swap(f, 'e*=vCol.a; vec3 H=normalize(ld+V);', 'e*=vCol.a*mix(1.,blob(vP,N),.6); vec3 H=normalize(ld+V);') : f; }
   if (o.wet) { f = swap(f, 'vec3 F0=mix(vec3(.04),alb,metal);', WET + 'vec3 F0=mix(vec3(.04),alb,metal);'); f = swap(f, 'vec3 env=textureLod(uEnv,', 'if(rough<.5&&N.y>.9) col+=F*wave(signs(vP,R,rough),vP)*1.1;\n  vec3 env=textureLod(uEnv,'); }
   m.fragmentShader = f;
@@ -97,7 +97,7 @@ export function mirrorSigns(W, list) {
 
 // ---- the hours. k: 0 dusk, 1 night
 export class Evening {
-  constructor(W) { this.W = W; this.t = 0; this.len = 1200; this.k = -1; const U = W.R.U; this.base = { up: U.uSkyUp.value.clone(), side: U.uSkySide.value.clone(), back: U.uSkyBack.value.clone() }; this.hz = W.R.mHaze.uniforms; this.h0 = { c: this.hz.uHzCol.value.clone(), s: this.hz.uHzSun.value.clone() }; this.ring = -1; this.set(0); }
+  constructor(W) { this.W = W; this.t = 0; this.len = 1200; this.k = -1; const U = W.R.U; this.base = { up: U.uSkyUp.value.clone(), side: U.uSkySide.value.clone(), back: U.uSkyBack.value.clone() }; this.hz = W.R.mHaze.uniforms; this.h0 = { c: this.hz.uHzCol.value.clone(), s: this.hz.uHzSun.value.clone() }; this.ring = -1; this.set(0); this.k = -1; }
   // seconds since the evening began: down to night in ten minutes, a while there, and back
   at() { const u = (this.t % this.len) / this.len; return sm(.5 - .5 * Math.cos(u * 2 * PI)); }
   set(k) {
@@ -107,7 +107,8 @@ export class Evening {
       U.uEnvOn.value = 1 - .55 * k; const z = 1 - .58 * k; this.hz.uHzCol.value.copy(this.h0.c).multiplyScalar(z); this.hz.uHzSun.value.set(this.h0.s.x * (1 - .85 * k), this.h0.s.y * (1 - .85 * k), this.h0.s.z * (1 - .85 * k), this.h0.s.w);
   }
   update(dt) {
-    this.t += dt; if (this.hold === undefined) this.set(this.at()); else this.set(this.hold); const W = this.W, B = UN.uBody.value, me = W.me, c = W.R.camera.position, L = W.crowd.people; B[0].set(me.x, me.y, me.z, me.visible === false ? 0 : 1); this.n = (this.n || 0) + 1;
+    // the evening goes its own slow way; under another sky it waits, and only the windows are told how late it is
+    const own = !(this.W.other > 0); if (own) this.t += dt; if (own) this.set(this.hold ?? this.at()); const W = this.W, B = UN.uBody.value, me = W.me, c = W.R.camera.position, L = W.crowd.people; B[0].set(me.x, me.y, me.z, me.visible === false ? 0 : 1); this.n = (this.n || 0) + 1;
       if (this.n % 10 === 1) { this.near = L.filter(p => p !== me && p.visible && !p.ghost).map(p => [hypot(p.x - c.x, p.z - c.z, p.y - c.y), p]).filter(q => q[0] < 40).sort((a, b) => a[0] - b[0]).slice(0, NU - 1).map(q => q[1]); } for (let i = 1; i < NU; i++) { const p = this.near?.[i - 1]; if (p) B[i].set(p.x, p.y, p.z, 1); else B[i].set(0, -999, 0, 0); }
     // the wave: one ring goes out from the clock, and half a minute later another brings the colours back
     if (this.ring >= 0) { this.ring += dt; const r1 = this.ring * 46, r2 = max(-1, (this.ring - 9.5) * 46); UN.uWv.value.set(CLOCK.x, CLOCK.z, r1, r2); if (r2 > 900) { this.ring = -1; UN.uWv.value.z = UN.uWv.value.w = -1; } }

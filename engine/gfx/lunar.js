@@ -21,11 +21,11 @@ export class Lunar {
       { vec2 tp=p.xz-vec2(${T.a}),tu=vec2(${T.u}); float al=dot(tp,tu),ac=-tp.x*tu.y+tp.y*tu.x; if(al>${T.from}&&al<${T.to}&&abs(ac)<14.&&hg.a-hg.r>2.&&p.y<hg.a-.4){ vec2 q=tp+uSunDir.xz*(hg.a-p.y)/uSunDir.y; float e=length(vec2((dot(q,tu)-${T.hole[0]})/${T.hole[1]},(-q.x*tu.y+q.y*tu.x)/${T.hole[2]})); s*=mix(1.,smoothstep(1.16,.84,e),smoothstep(2.,3.4,hg.a-hg.r)*smoothstep(-.4,-1.4,p.y-hg.a)); } }` : ''} } }
     #endif
     return s; }`);
-    f = swap(f, 'void main(){\n  float nl=', `uniform vec4 uTorP,uTorD,uTorC;
+    f = swap(f, 'void main(){', `uniform vec4 uTorP,uTorD,uTorC;
     #ifdef LAND
     uniform sampler2D uRelief;
     #endif
-    void main(){ float landLit=1.;\n  float nl=`);
+    void main(){ float landLit=1.;`);
     f = swap(f, TEX, `
     #ifdef LAND
       float dd=length(cameraPosition-vP); vec2 mu=mapUV(vP.xz); vec4 rl=texture(uRelief,mu); vec2 rn=rl.rg*2.-1.; float inm=step(max(abs(mu.x-.5),abs(mu.y-.5)),.4995); N=normalize(mix(N,vec3(rn.x,sqrt(max(.02,1.-dot(rn,rn))),rn.y),inm)); landLit=mix(vCol.a,rl.a,inm);

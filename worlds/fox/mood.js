@@ -1,0 +1,24 @@
+// The light of each season, mixed by where you stand: the sun's colour, the mist, the shadows' tint. And what the nose does: colours fall away, and only scents are bright.
+import { season, SEASON_GLSL } from './plan.js';
+const { max, min, exp } = Math, mix4 = (w, k) => { const a = M.map(m => m[k]); return typeof a[0] === 'number' ? a.reduce((s, v, i) => s + v * w[i], 0) : a[0].map((_, e) => a.reduce((s, v, i) => s + v[e] * w[i], 0)); };
+export const SUN0 = [4.5, 2.95, 1.42], HZ0 = [.0040, .015, .40, 0], HC0 = [.40, .34, .28], HS0 = [.95, .58, .25, .66];
+const M = [ // spring, summer, autumn, winter
+  { sun: [3.9, 3.30, 2.05], hz: [.0030, .0070, .34], hc: [.30, .38, .35], hs: [.46, .44, .26], ex: 1.05, sat: 1.08, sk: [.90, 1.05, 1.08], lo: [-.004, .004, .008], hi: [.006, .008, -.010] },
+  { sun: [4.0, 3.15, 1.75], hz: [.0024, .0050, .30], hc: [.30, .35, .30], hs: [.50, .40, .20], ex: .94, sk: [.95, 1.0, 1.0], sat: 1.12, lo: [-.004, .003, .004], hi: [.014, .008, -.014] },
+  { sun: [4.1, 2.62, 1.28], hz: [.0050, .0270, .44], hc: [.47, .43, .42], hs: [.86, .53, .26], ex: .95, sat: 1.0, sk: [.86, .92, 1.22], lo: [-.001, -.001, .010], hi: [.022, .004, -.018] },
+  { sun: [3.3, 2.25, 1.55], hz: [.0036, .0090, .30], hc: [.26, .33, .50], hs: [.52, .40, .33], ex: .74, sat: 1.10, sk: [.68, .87, 1.30], lo: [-.008, .001, .018], hi: [.012, .002, -.004] }];
+export const DRESS = (m, o) => {
+  // snow settles where it is winter: on logs, stones, roofs and boughs, and blown against one side of every trunk. Glints only in the snow
+  const f = s => { m.fragmentShader = m.fragmentShader.replace('void main(){', SEASON_GLSL + '\nvoid main(){'); s && (m.fragmentShader = s(m.fragmentShader)); };
+  // leaves and stalks right in front of the eye thin out to nothing, so that the fox is never lost behind a bough
+  if (o.cut) m.fragmentShader = m.fragmentShader.replace('void main(){', `void main(){ { float nd=length(cameraPosition-vP); if(nd<${o.sway?.[2] === 3 ? '2.3' : '1.3'}&&ign(gl_FragCoord.xy)>smoothstep(${o.sway?.[2] === 3 ? '1.2,2.3' : '.5,1.3'},nd)) discard; }`);
+  if (o.snow) f(s => s.replace('float sn=uSnow*', 'float sn=season(vP.xz).w*')); else if (o.terrain) f(s => s.replace('k*=clamp(sp.x+sp.y*.45,0.,1.);', 'k*=sp.w;').replace('vec3 g=lawn(vP.xz,lk)*(', 'vec4 sq=season(vP.xz); vec3 g=lawn(vP.xz,lk)*(sq.x*vec3(1.0,1.18,.72)+sq.y*vec3(.98,1.04,.66)+sq.z*vec3(1.35,.88,.42)+sq.w*vec3(1.05,1.0,1.0))*(').replace('Aa[0].rgb=sqrt(max(g,0.)); }','Aa[0].rgb=sqrt(max(g,0.)); { float n1=vn(vP.xz*.37),n2=vn(vP.xz*1.6+3.),fd=smoothstep(6.,34.,dt); vec3 lt=mix(vec3(1.10,.76,.52),vec3(1.04,.92,.66),n1)*(.84+.22*n2)*mix(vec3(1.),vec3(1.0,.84,.68),fd); Aa[1].rgb*=mix(vec3(1.),lt,sq.z); } }'));
+  else if (o.sway && (o.leaf ? o.sway[2] === 3 : !o.cut)) f(s => s.replace('vec3 F0=mix(vec3(.04),alb,metal);', o.leaf ? '{ float sn=season(vP.xz).w*smoothstep(.34,.80,N.y+(vn(vP.xz*2.3)-.5)*.8); alb=mix(alb,vec3(.78,.84,.94),sn*.86); } vec3 F0=mix(vec3(.04),alb,metal);' : '{ float sn=season(vP.xz).w*smoothstep(.30,.62,dot(N,normalize(vec3(.62,.42,.62)))+(vn(vec2(vP.x+vP.z,vP.y)*5.)-.5)*.62); alb=mix(alb,vec3(.78,.84,.94),sn*.9); } vec3 F0=mix(vec3(.04),alb,metal);').replace('col+=uSunCol*s*(dif*wrap*.75+tr*(', o.leaf ? 'col+=uSunCol*s*(dif*wrap*.75+tr*(1.-.7*season(vP.xz).w)*(' : 'col+=uSunCol*s*(dif*wrap*.75+tr*('));
+};
+// each frame, for each pair of eyes. nose: 0..1, dusk: how far the night has come (then the seasons' own colours matter less)
+export function mood(W, me, nose, dusk) {
+  const R = W.R, U = R.U, z = R.mHaze.uniforms, c = W.skies?.cur; if (!c) return; const w = me.sw ||= season(me.x, me.z), q = season(me.x, me.z), k = 1 - exp(-W.dt0 * 1.6); for (let i = 0; i < 4; i++) w[i] += (q[i] - w[i]) * k; const d = 1 - dusk * .75, r = (a, b, e) => a * (1 + (b / e - 1) * d);
+  const s = mix4(w, 'sun'), h = mix4(w, 'hz'), hc = mix4(w, 'hc'), hs = mix4(w, 'hs'), lo = mix4(w, 'lo'), hi = mix4(w, 'hi'); for (const [u, k2] of [['uSkyUp', 'up'], ['uSkySide', 'side'], ['uSkyBack', 'back']]) { const v = c[k2], m = mix4(w, 'sk'); U[u].value.set(v[0] * (1 + (m[0] - 1) * d), v[1] * (1 + (m[1] - 1) * d), v[2] * (1 + (m[2] - 1) * d)); } U.uSunCol.value.set(...c.sunCol.map((v, i) => r(v, s[i], SUN0[i]))); z.uHz.value.set(...[0, 1, 2].map(i => r(c.hz[i], h[i], HZ0[i])), 0); z.uHzCol.value.set(...c.hzCol.map((v, i) => r(v, hc[i], HC0[i]) * (1 - .25 * nose))); z.uHzSun.value.set(...[0, 1, 2].map(i => r(c.hzSun[i], hs[i], HS0[i]) * (1 - .45 * nose)), c.hzSun[3]);
+  const g = c.grade; R.setGrade({ ...g, exposure: g.exposure * (1 + (mix4(w, 'ex') - 1) * d) * (1 - .30 * nose), saturation: g.saturation * (1 + (mix4(w, 'sat') / 1.1 - 1) * d) * (1 - .90 * nose), contrast: g.contrast + .12 * nose, vignette: g.vignette + .75 * nose, lo: g.lo.map((v, i) => v + lo[i] * d + [.002, .004, .014][i] * nose), hi: g.hi.map((v, i) => v + hi[i] * d * (1 - nose)) });
+}
+void max; void min;

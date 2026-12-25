@@ -58,6 +58,15 @@
 - `new Along(W, { on, group, seat, out })` from `play/along.js` gives player two a seat in what player one drives.
 - Try it: `node tests/two.mjs yourname`, `node tests/two.mjs yourname portrait`, and `node tools/look.mjs yourname --two side --shots a,b`, with views that use `W.as(W.two, () => ...)`.
 
+## Photo mode and the passport
+
+Both work in a new world without anything from you. Two small things make them better:
+
+- `worlds/<id>/passport.js`, a light file of its own, because the passport reads it without opening the world. `export const stamp = { shape, ink, ring, art }` is the stamp (how to write one is at the top of `engine/ui/stamps.js`), and `export const passport = s => ({ done, lines })` says when it is earned and what stands on the page. `s('key')` reads `pw:<id>:key`; `s.story(5)`, `s.run(name, trialId, medals)`, `s.part(name, got, of)`, `s.best(name, value, v => words)` and `s.tick(name, yes)` each make a line. Copy a neighbour's, and add a line for it in `worlds/passports.js`. Without the file a world gets a plain star and what is known of every world.
+- `photo: { poses: [{ name }, { name, on(W, me, dt), off(W) }] }` on the world, when the player is no person (the usual poses need `engine/gfx/people.js`). `W.unseen` is true while they want to be out of the picture; `W.me.visible` already follows it.
+
+While a picture is taken `update` runs with `dt` at 0 (or very small) and nobody's hands on the controls, so divide by nothing that comes from `dt`. `node tests/photo.mjs pad yourname` and `node tests/passport.mjs` check them.
+
 ## Time and weather
 
 ```js

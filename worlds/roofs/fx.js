@@ -17,7 +17,7 @@ export function air(W) {
     steam(R, S, { sun: 1, per: 8, rise: .8, dens: .30, drift: 1.7, color: [.95, .95, 1] }); const D = []; for (const [x, z] of [[-50, 60], [-50, -10], [-46, -80], [52, 20], [0, -43], [-90, 41], [80, -43], [30, 41]]) D.push([x, STREET + .2, z, 7]); steam(R, D, { sun: 1, per: 8, rise: .6, dens: .34, drift: .6, color: [1.5, 1.0, .7] });
   W.dust = new Dust(R, { count: 160 }); W.sparks = new Sparks(R, { count: 120, size: .035, gravity: 6, fade: 1.6 }); motes(R, { count: 160, size: .007, box: 18, fall: .02, wind: .5, sway: .4, color: [1, .9, .8], alpha: .5, sunK: 0, lamps: .8 });
     W.swifts = new Flock(R, birdGeo('swift'), W.mat({ wag: [.5, 30, 0, 0], side: 2 }), { count: 16, home: [-40, 26, -10], range: [150, 14, 150], speed: 13, near: 2.4, turn: 1.6, roam: .10, size: 1.5 });
-    W.pigeons = new Pigeons(W, [[-75, 113.4, 1.6], [-34, 103, 1.4], [-6, 113, 1.4], [10, 40 - 8, 1.2], [-24, -20, 1.4], [70, 100, 1.4], [-138, 20, 1.6], [-108, -56, 1.4], [6, -106, 1.6], [-30, -66 + 12, 1.3]], 44, { reach: 80 });
+    W.pigeons = new Pigeons(W, [[-75, 113.4, 1.6], [-34, 103, 1.4], [-6, 113, 1.4], [10, 40 - 8, 1.2], [-24, -20, 1.4], [70, 100, 1.4], [-138, 20, 1.6], [-108, -56, 1.4], [6, -106, 1.6], [-30, -66 + 12, 1.3], ...(W.roosts || []).slice(0, 7)], 44 + 4 * min(7, (W.roosts || []).length), { reach: 80 });
 }
 // paint on the roofs, left by whoever ran here before you: arrows where the way goes over an edge
 export function marks(W) {
@@ -71,7 +71,7 @@ export function vanes(W) {
       g.set(G); g.push(0, .52, -.02).extrude(SHAPE[v.shape], .04).pop(); g.push(0, .10, 0).box(1.7, .035, .035, 0).pop(); g.push(.95, .10, 0, 0, 0, -PI / 2).lathe([[.09, -.12], [.001, .14]], 4, { keep: 1 }).pop(); g.push(-.86, .10, 0).box(.18, .22, .02, 0).pop(); const m = W.add(g, { actor: true, cast: false });
       m.position.set(v.x, y + 1.5, v.z); m.rotation.y = i * 1.7; W.space.post(v.x, v.z, .12, { y0: y, y1: y + 1.6 }).slick = 1; W.lamps.push({ p: [v.x, y + 2.4, v.z], c: [1, .74, .36], i: 2.4, reach: 6 }); return { ...v, y, i, m, spin: 0, a: i * 1.7, got: false }; });
 }
-export function moveVanes(W, dt) { const c = W.R.camera.position; for (const v of W.vanes) { v.spin += ((v.got ? 1.3 + .7 * sin(W.t * .23 + v.i) : 0) - v.spin) * (1 - exp(-dt * (v.spin > 3 ? .5 : .8))); v.a += dt * v.spin + (v.got ? 0 : .03 * sin(W.t * .7 + v.i * 2) * dt); v.m.rotation.y = v.a; v.m.visible = hypot(v.x - c.x, v.z - c.z) < 170; } }
+export function moveVanes(W, dt) { for (const v of W.vanes) { v.spin += ((v.got ? 1.3 + .7 * sin(W.t * .23 + v.i) : 0) - v.spin) * (1 - exp(-dt * (v.spin > 3 ? .5 : .8))); v.a += dt * v.spin + (v.got ? 0 : .03 * sin(W.t * .7 + v.i * 2) * dt); v.m.rotation.y = v.a; v.m.visible = W.afar(v.x, v.z) < 170; } }
 
 // ---- what catches you: a line of sheets, a shop's awning, a window cleaner's cradle. Each is put where it is needed, a moment before you are
 export function catchers(W) {

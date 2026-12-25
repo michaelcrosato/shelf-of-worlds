@@ -19,4 +19,8 @@ export default {
   painter: { eye: [-141.6, 2.0, 90.8], at: [-147.2, 1.2, 87.2], fov: 54 },
   post: { eye: [-23.4, 3.4, 97.4], at: [-36, 1.6, 107], fov: 60 },
   mid: { play: [-4, 60, Math.PI] },
+  felt1: { play: [-36, 74, Math.PI - .5] },
+  felt2: { play: [-24, -8, Math.PI + .3] },
+  felt3: { play: [-6, -58, Math.PI - .2] },
+  felt4: { play: [36, 60, Math.PI + .5] },
 };

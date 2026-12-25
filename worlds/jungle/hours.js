@@ -1,0 +1,24 @@
+// The other hours of the jungle: noon rain that drums on the leaves and swells the falls, and a blue night with glowing moss and fireflies between the trees.
+import { THREE } from '../../engine/world.js';
+import { shower } from '../../engine/gfx/weather.js';
+import { shade, SWELL } from './water.js';
+import { GLOWN } from './light.js';
+export const HOURS = {
+  dawn: { name: 'Dawn mist', help: 'Low gold sun through the leaves, and mist in every hollow.', set: { rain: 0, night: 0, swell: 0, beam: 1 } },
+  rain: { name: 'Noon rain', help: 'It drums on a million leaves, and the falls come down twice as wide.', set: { rain: 1, swell: 1, beam: .55 }, look: { wet: 1, sky: { zen: [.13, .21, .23], hor: [.40, .53, .49], gnd: [.085, .145, .110], glow: [.22, .26, .17], disk: [0, 0, 0], k: [2.2, 5, 4, 9], ambient: 1.10, clouds: { cover: .74, tall: 1.7, thick: 1.4, lit: [1.10, 1.24, 1.15], dark: [.34, .43, .41], seed: 2.2 } }, sunCol: [1.00, 1.12, .88], fill: [.014, .038, .034], haze: { density: [.0040, .0130, .065, 0], color: [.115, .180, .165], sun: [.16, .19, .13, .60], sky: .30 }, grade: { exposure: .80, contrast: .62, saturation: 1.20, bloomMix: .08, vignette: .60, lo: [-.006, .006, .008], hi: [.002, .012, -.004] } } },
+  night: { name: 'Blue night', help: 'The moss glows where you would not look by day, and the fireflies are out.', set: { night: 1, beam: .8 }, look: { sky: { zen: [.0085, .026, .064], hor: [.046, .108, .165], gnd: [.016, .040, .046], glow: [.08, .15, .22], disk: [5.0, 6.0, 7.0], k: [2.8, 7, 5, 9], stars: 2.0, moon: 1, ambient: 1.65, clouds: { cover: .30, lit: [.26, .39, .56], dark: [.022, .044, .084] } }, sunCol: [.46, .74, 1.08], fill: [.008, .024, .038], haze: { density: [.0046, .0200, .080, 0], color: [.020, .052, .084], sun: [.085, .150, .220, .60], sky: .34 }, grade: { exposure: 1.18, contrast: .42, saturation: 1.14, bloomMix: .13, bloomAdd: .075, vignette: .70, lo: [-.004, .003, .018], hi: [-.004, .006, .010] } } }
+};
+// fireflies out of doors: a few hundred, always round about whoever looks, low over the ground
+function flies(W) {
+  const n = 380, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4); let s = 77; for (let i = 0; i < a.length; i++) { s = s * 16807 % 2147483647; a[i] = s / 2147483647; } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; const K = { value: 0 };
+  const m = shade(W.R, 'in vec4 aR; uniform float uK; out vec2 vQ; out float vB; void main(){ vec2 S=vec2(44.); vec2 c=cameraPosition.xz-vec2(viewMatrix[0][2],viewMatrix[2][2])*13.; float t=uTime*.30+aR.w*60.; vec2 q=aR.xz*S+vec2(sin(t*1.3+aR.x*9.),cos(t*1.1+aR.z*31.))*1.5; q=mod(q-c+S*.5,S)+c-S*.5; float gy=max(groundY(q),0.); vec3 p=vec3(q.x,gy+.35+aR.y*aR.y*4.6+.35*sin(t*2.1+aR.y*20.),q.y); float on=smoothstep(.25,1.,sin(uTime*(.6+.8*aR.w)+aR.x*90.)); vB=on*uK*smoothstep(22.,15.,length(q-c)); vec4 v=viewMatrix*vec4(p,1.); float d=-v.z; v.xy+=position.xy*(.085+.0032*d)*(.7+.6*aR.y); vQ=position.xy; gl_Position=vB>.004&&d>.4?projectionMatrix*v:vec4(2.,2.,2.,1.); }',
+    'in vec2 vQ; in float vB; out vec4 o; uniform float uGain; void main(){ float r=length(vQ); if(r>1.) discard; o=vec4(vec3(.62,1.,.22)*vB*uGain*(3.4*smoothstep(.34,.0,r)+.34*pow(1.-r,2.)),0.); }', { uK: K }, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 22; q.userData.noMirror = true; W.R.fx.add(q); return { q, K };
+}
+export function weather(W, v) {
+  W.rain ||= shower(W.R, { count: 2400, color: [1.25, 1.4, 1.3] }); W.lights ||= flies(W); W.rain.set(v.rain); W.lights.K.value = v.night; W.lights.q.visible = v.night > .01; GLOWN.value = v.night; SWELL.value = v.swell; if (W.mists) W.mists.material.uniforms.uThin.value = 1 - .58 * v.rain - .30 * v.night; W.night = v.night; W.raining = v.rain; if (W.sound.sc) W.sound.sc.wet = v.rain; W.sound.rate?.('shower', v.rain);
+  // the sun in the mirrors is the moon by night, and what there is of it in the rain
+  const n = v.night, r = v.rain; W.ray = { k: v.beam, c: [1 - .58 * n - .22 * r, 1 - .22 * n - .06 * r, 1 + 1.35 * n + .10 * r] }; if (W.court) W.court.dirty = 1;
+}
+// the beams take their colour from the hour
+export function tinted(W) { const B = W.beams, was = { shaft: B.shaft, patch: B.patch, glow: B.glow }, c3 = (c = [1, .8, .5]) => c.map((v, i) => v * W.ray.c[i]); W.ray ||= { k: 1, c: [1, 1, 1] }; B.shaft = (a, b, o = {}) => was.shaft.call(B, a, b, { ...o, c: c3(o.c), k: (o.k ?? 1) * W.ray.k }); B.patch = (p, n, o = {}) => was.patch.call(B, p, n, { ...o, c: c3(o.c), k: (o.k ?? 1) * W.ray.k }); B.glow = (x, y, z, r, c, k = 1) => was.glow.call(B, x, y, z, r, c3(c), k * W.ray.k); }

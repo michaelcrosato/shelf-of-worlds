@@ -1,0 +1,26 @@
+// Places to stand for a picture (see tools/look.mjs)
+import { DEN, EARTH, SNOWBED, HAY, RINGSTONES, height } from './plan.js';
+const PI = Math.PI;
+/* let some seconds go by, moving along a way at a speed, so that legs, tail and leaves are caught in the act */
+const go = (W, x, z, ry, v = 0, s = 1.2, o = {}) => { const m = m1 = W.me; W.input.chip ||= () => ''; W.input.rumble ||= () => { }; const X = x - Math.sin(ry) * v * s, Z = z - Math.cos(ry) * v * s; Object.assign(m, { x: X, z: Z, ry }); m.y = W.space.floor(X, Z, 9); m.was = null; Object.assign(m.want, { sit: 0, lie: 0, creep: 0, dive: 0, dig: 0 }, o.want); W.feet.still = 0; if (!o.each) W.feet.nose = 0; for (let i = 0; i < s * 60; i++) { m.speed = v; m.x += Math.sin(ry) * v / 60; m.z += Math.cos(ry) * v / 60; m.y = W.space.floor(m.x, m.z, m.y + .2); m.dx = Math.sin(ry) * v / 60; m.dz = Math.cos(ry) * v / 60; W.turn = () => { }; o.each?.(i / 60); W.cam.snap(m, o.yaw ?? ry + PI + .4); W.step(1 / 60, true); delete W.turn; } return m; };
+const cam = (m, a, d, h, up = .3, fov = 44) => ({ eye: [m.x + Math.sin(m.ry + a) * d, m.y + h, m.z + Math.cos(m.ry + a) * d], at: [m.x, m.y + up, m.z], fov, t: .001 });
+let m1 = {};
+const with4 = W => W.life.cubs.forEach((c, i) => { c.visible = true; c.s = 'follow'; c.who = W.me; c.side = i % 2 ? 1 : -1; for (const k in c.want) c.want[k] = 0; c.x = W.me.x + (i % 2 ? .8 : -.8); c.z = W.me.z + 1 + i * .5; c.was = null; });
+const cover = (W, x, z, ry = 1.25) => { with4(W); const [A, Q, C, D] = W.life.cubs; C.visible = D.visible = false; const m = go(W, x, z, ry, 1.3, 2.8, { yaw: 2.6 + PI, each: () => { W.feet.nose = 0; const f = Math.sin(m1.ry), c = Math.cos(m1.ry), put = (b, d, s) => { b.s = 'home'; b.go = null; b.x = m1.x - f * d + c * s; b.z = m1.z - c * d - f * s; b.ry = m1.ry; b.y = W.space.floor(b.x, b.z, m1.y + .5); b.speed = 1.3; b.want.sit = b.want.lie = 0; b.dx = m1.dx; b.dz = m1.dz; }; put(A, .98, .10); put(Q, -.42, .52); A.look = .2; Q.look = 1.0; m1.look = -.35; } }); return { eye: [m.x - .55, m.y + .36, m.z + 2.05], at: [m.x + .02, m.y + .50, m.z - 1.2], fov: 50, t: .001 }; };
+export default {
+  start: { play: [0, -18.5, PI, undefined, .42] },
+  cover: W => cover(W, 35.6, -49.5),
+  path: { play: [0, -36, PI] }, brook: { play: [1.4, -80, PI] }, border: { play: [35, -44, .9] }, winter: { play: [64, 3, PI / 2] }, barn: { play: [92, -8, 1.95] }, spring: { play: [-2, 40, 0] }, pond: { play: [-5.6, 72.5, .1] }, summer: { play: [-50, 6, -PI / 2] }, meadow: { play: [-72, 6, -.2] }, hill: { play: [3, 20, PI] }, fall: { play: [-84, 17, -2.4] },
+  over: { eye: [70, 60, 90], at: [0, 0, 0], fov: 60 },
+  g1: W => cam(go(W, -2, -46, PI, 8, 1.40), 1.65, 2.2, .45, .32, 34), g2: W => cam(go(W, -2, -46, PI, 8, 1.48), 1.65, 2.2, .45, .32, 34), g3: W => cam(go(W, -2, -46, PI, 8, 1.56), 1.65, 2.2, .45, .32, 34), g4: W => cam(go(W, -2, -46, PI, 8, 1.64), 1.65, 2.2, .45, .32, 34),
+  gallop: W => cam(go(W, -2, -46, PI, 8, 1.4), 2.2, 2.6, .55), leaves: W => cam(go(W, 1, -62, -PI / 2, 7.4, 1.3), 1.2, 2.4, .4), snowrun: W => cam(go(W, 56, 6.5, -.5, 7.6, 1.3), 2.1, 2.4, .5), cubs: W => { with4(W); return cam(go(W, 2, -30, PI, 1.6, 3), .5, 3, .8, .25); },
+  catkin: W => { const m = go(W, 2.6, 88.6, .2); return cam(m, PI + .5, 2.3, .8, .3); }, barley: W => cam(go(W, HAY.x + 4.4, HAY.z + 3.6, -1.6), PI - .6, 2.3, .8, .3), russet: W => cam(go(W, EARTH.x + .2, EARTH.z + 1.6, PI, 0, 1.2, { want: { dig: 1 } }), PI - .7, 2.8, .9, .3), rime: W => cam(go(W, SNOWBED.x + 1.0, SNOWBED.z + .8, -2.2), PI - .6, 2.6, .9, .2),
+  badger: W => { const b = W.life.friends[0]; return cam(go(W, b.x + 1.6, b.z + .6, -1.6), PI - .5, 2.8, .8, .3); }, deer: W => { const b = W.life.friends[1]; return cam(go(W, b.x + 4.5, b.z + 1, -1.7), PI - .35, 3.2, .9, .6); }, hare: W => { const b = W.life.friends[2]; return cam(go(W, b.x + 2.4, b.z + .6, -1.6), PI - .5, 2.8, .7, .3); }, dog: W => { const b = W.life.dog; return cam(go(W, b.x + 5, b.z + 3.5, -2.1, .7, 1.5, { want: { creep: 1 } }), PI - .25, 2.6, .7, .3); },
+  nose: W => { const m = go(W, 0, -38, PI, 0, 2, { each: () => { W.feet.nose = 1; } }); W.feet.nose = 1; W.life.see(); return cam(m, PI + .35, 2.4, .85, .35, 54); },
+  den: W => { W.quest.items.forEach(i => { i.got = true; }); W.quest.done = true; W.life.cubs.forEach(c => W.life.place(c)); return cam(go(W, 1.4, -8.2, .1), PI - .35, 3.2, 1.0, .45, 54); },
+  sleep: W => { const m = go(W, SNOWBED.x + .52, SNOWBED.z + .2, .3, 0, 3, { want: { lie: 1 } }); return cam(m, 2.4, 1.5, .8, .12); },
+night: W => { W.quest.items.forEach(i => { i.got = true; }); W.quest.done = true; W.life.cubs.forEach(c => W.life.place(c)); W.life.finale(); W.skies.finish(); const m = go(W, .8, -7.2, .1, 0, 9, { want: { sit: 1 } }); return { eye: [m.x + .3, m.y + 1.0, m.z - 3.4], at: [m.x - .5, m.y + .55, m.z + 3], fov: 66, t: .001 }; },
+  lantern: { play: [94, -6.5, 2.3] }, bridge: { eye: [-3.2, 2.6, -84.6], at: [1.2, 1.7, -89], fov: 60 },
+  owl: W => { const s = RINGSTONES[7], d = Math.hypot(s.x, s.z), m = go(W, s.x * .72, s.z * .72, Math.atan2(s.x, s.z), 0, 2); return cam(m, PI - .7, 2.3, .7, .9, 50); }, magpie: W => cam(go(W, 101.4, -21.4, 2.3, 0, 2), PI - .6, 2.5, .8, .6, 46)
+};
+void DEN; void RINGSTONES; void height;

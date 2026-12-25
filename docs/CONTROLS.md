@@ -29,6 +29,24 @@ The layout follows the owner's own standard: a big-screen, controller-first game
 | Create or touchpad / Tab | Show the way | Show the way | Show the way | Show the way | |
 | R3 / V | Camera distance | Camera distance | Camera distance | Camera distance | Camera distance |
 
+## Taking a picture
+
+In every world: "Take a picture" in the menu, up on the direction pad, or T. Time stands still and the camera flies free, up to 12 m from you.
+
+| | Controller | Keys and mouse | Touch |
+| --- | --- | --- | --- |
+| Fly, look | Left stick, right stick | W A S D, mouse | Left thumb, right thumb |
+| Up, down | Direction pad up, down | E, Q | Two round buttons |
+| Closer, wider | R2, L2 | R, F, wheel | Two fingers |
+| Lean the camera | L1, R1 | Z, X | On the sheet |
+| Sharp here | Square | C | Tap the picture |
+| Another light | Direction pad left, right | G, H | On the sheet |
+| The sheet of choices | Triangle | T | Round button |
+| Take it | Cross | Space or click | Big round button |
+| Put it away | Circle | Esc | Round button in the corner |
+
+The passport opens from the first screen (Square, X, or its button) and from the menu of every world. Left and right turn its pages, down goes to the pictures.
+
 ## Two players
 
 A second controller is noticed, and a line says so. Options or any face button on it joins as player two; so does "Two players" on the Game page, where one of the two may also hold the keyboard and mouse. The same page swaps who holds what, chooses how the screen is shared, and lets player two leave. By touch there is one player, and nothing is said about it.

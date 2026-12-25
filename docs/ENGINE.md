@@ -59,6 +59,12 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `ui/` | First screen, menus, prompts and messages |
 | `kit/` | Ready-made houses, cars, bikes, animals and street furniture |
 
+### Pictures and the passport
+
+- `play/snap.js`: the free camera, its nine lights, soft focus, frames, poses and the shutter. The picture is drawn at twice the screen (4.6 million dots at most on a phone, 8.8 elsewhere) and copied in the same task, because the 3D canvas is wiped once it has been shown. `R.optic` is the one hook it needs in the renderer: a pass between the picture and its glow.
+- `ui/darkroom.js`: what the player sees of it. `ui/album.js`: three dozen small copies in this browser, the oldest out first; where storage is refused they last until the page is closed. A file is offered only where a page may hand one out.
+- `ui/passport.js` and `ui/stamps.js`: the book, drawn on a 2D canvas with real buttons over it, its words written out for a screen reader. With every stamp in, `app.gold` puts a gold trim on the player everywhere.
+
 ## Budget
 
 Shadows counted, on a phone held sideways:

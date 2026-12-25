@@ -2,6 +2,7 @@
 // Shapes only; plan.js says where, and gives the collision world the same sizes. Each adds the light it sheds to W.lamps.
 import { Geo, curve, sag, random } from '../../engine/gfx/geo.js';
 import { tank as tankShape } from '../../engine/kit/build.js';
+import { nooks } from './nooks.js';
 import { START, ITEMS, ROOFS, ROUNDS, RUN, BEAMS, BRIDGES, ZIPS, POLES, STREET, KERB, roofAt, BEDS, PLACES, VANES } from './plan.js';
 const { sin, cos, max, min, abs, hypot, floor, round, PI, atan2 } = Math;
 export const ZINC = { l: 'panel', c: [.52, .56, .62], u: .8, r: -.05 }, IRON = { l: 'plastic', c: [.055, .06, .07], r: .05 }, STEEL = { l: 'plastic', c: [.42, .45, .50], m: .75, r: .05 }, BRICKS = [[.52, .20, .13], [.40, .18, .13], [.36, .17, .20]], WOOD = { l: 'wood', c: [.58, .37, .23], u: .6 }, WARM = [1, .60, .27], BULB = [1.9, 1.02, .34];
@@ -134,7 +135,9 @@ function* clutter(W, g) {
     if ([1, 0, 0, 1, 0][k % 5] || r.id === 'cm1' || r.id === 'cs3') { for (let t = 0; t < 12; t++) { const a = rnd() * PI, L = 4.6, p = spot(r, 2.6, 6); if (!p) break; const A = [p[0] - cos(a) * L / 2, p[1] - sin(a) * L / 2], B = [p[0] + cos(a) * L / 2, p[1] + sin(a) * L / 2];
           if (!clear(...A, .5) || !clear(...B, .5) || roofAt(...A) !== r || roofAt(...B) !== r) continue; W.linen.push({ a: A, b: B, y: y + 2.0, L, seed: k }); g.set({ ...STEEL }); for (const e of [A, B]) { g.push(e[0], y, e[1], -a).block(.06, 2.06, .06).pop(); g.push(e[0], y + 2.02, e[1], -a).box(.05, .05, .9, 0).pop(); } break; } }
     if (k % 4 === 0) yield;
-  } void S; void KERB; void floor;
+  }
+  // and then what fills the quiet stretches, with a chance of its own so that what stood there stays where it was
+  { const own = random(808), used = [], free = (r, m, tries = 10) => { for (let i = 0; i < tries; i++) { const x = r.x0 + m + own() * (r.w - 2 * m), z = r.z0 + m + own() * (r.d - 2 * m); if (clear(x, z, m * .8) && used.every(q => hypot(q[0] - x, q[1] - z) > q[2] + m)) { used.push([x, z, m]); return [x, z]; } } return null; }; let k = 0; for (const r of ROOFS) { if (r.id === 'atr' || r.id === 'half') continue; nooks(W, g, r, k++, free, own); if (k % 6 === 0) yield; } } void S; void KERB; void floor;
 }
 export function pot(g, x, y, z, s = 1, rnd = Math.random) { const c = [[.62, .28, .16], [.50, .46, .40], [.16, .30, .36]][floor(rnd() * 3)]; g.push(x, y, z, rnd() * 6, 0, 0, s); g.set({ l: 'plastic', c, r: .35 }); g.lathe([[.13, 0], [.17, .24], [.19, .24], [.19, .30], [.16, .30], [.15, .26]], 10, { keep: 1 });
   const k = floor(rnd() * 4), n = k === 0 ? 11 : 9; for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd(), l = (k === 0 ? .62 : .40) * (.7 + .5 * rnd()), b = k === 0 ? .22 : .5, v = .7 + .6 * rnd(); g.set({ l: 'fabric', c: [[.10, .26, .08], [.14, .30, .10], [.08, .22, .12], [.20, .30, .08]][k].map(q => q * v), u: 2 });

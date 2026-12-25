@@ -46,6 +46,7 @@ Made for a controller first, with a keyboard and mouse and a phone each getting 
 - `engine/` is the shared part: graphics (`gfx`), movement and collisions (`play`), controls (`input`), sound (`audio`), menus (`ui`) and a kit of ready-made things such as houses, cars and street lamps (`kit`). [docs/ENGINE.md](docs/ENGINE.md) says what each piece does.
 - `worlds/` has one folder for each world, and `worlds/list.js` puts them on the first screen.
 - `worlds/_starter/` is the smallest world that works. [docs/NEW-WORLD.md](docs/NEW-WORLD.md) shows how to turn a copy of it into a new one.
+- **Pictures and a passport.** In every world you can stop time, fly the camera and keep a picture. The passport on the first screen has a page and a stamp for each world.
 - `tools/` takes pictures of a world without a browser. `tests/` plays every world with a pretend controller, keyboard and phone. `blender/` holds the scripts behind the Blender market.
 - [docs/CREDITS.md](docs/CREDITS.md) lists everything here that somebody else made.
 

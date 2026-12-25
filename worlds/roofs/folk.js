@@ -69,10 +69,10 @@ function cats(W, c, u) {
 
 // everyone who has something to do, every frame
 export function moveFolk(W, dt) {
-  const me = W.me, t = W.t; for (const s of W.catsets) s.update(dt);
-  for (const c of W.kitty) { const d = hypot(c.x - me.x, c.z - me.z), a = atan2(me.x - c.x, me.z - c.z) - c.ry; c.near = d < 6; const want = c.near ? Math.max(-1.2, min(1.2, atan2(sin(a), cos(a)))) : 0; c.look += (want - c.look) * (1 - exp(-dt * 5)); if (c.pat > 0) c.pat -= dt; c.nod = c.pat > 0 ? -.25 : 0; }
+  const t = W.t; for (const s of W.catsets) s.update(dt);
+  for (const c of W.kitty) { const me = W.nearest(c.x, c.z), d = hypot(c.x - me.x, c.z - me.z), a = atan2(me.x - c.x, me.z - c.z) - c.ry; c.near = d < 6; const want = c.near ? Math.max(-1.2, min(1.2, atan2(sin(a), cos(a)))) : 0; c.look += (want - c.look) * (1 - exp(-dt * 5)); if (c.pat > 0) c.pat -= dt; c.nod = c.pat > 0 ? -.25 : 0; }
   // the ones by themselves turn to you when you come up, then go back to it
-  for (const q of W.mind) { const p = q.p, d = hypot(p.x - me.x, p.z - me.z), near = d < 5.5 && Math.abs(p.y - me.y) < 3 && !(p === W.folk.sax && W.playing); let r = near ? atan2(me.x - p.x, me.z - p.z) : q.ry; r = atan2(sin(r - p.ry), cos(r - p.ry)); p.ry += r * (1 - exp(-dt * 4));
+  for (const q of W.mind) { const p = q.p, me = W.nearest(p.x, p.z), d = hypot(p.x - me.x, p.z - me.z), near = d < 5.5 && Math.abs(p.y - me.y) < 3 && !(p === W.folk.sax && W.playing); let r = near ? atan2(me.x - p.x, me.z - p.z) : q.ry; r = atan2(sin(r - p.ry), cos(r - p.ry)); p.ry += r * (1 - exp(-dt * 4));
       if (p === W.folk.sax && W.playing) p.act = 'sax'; else if (!p.busyT) p.act = near ? (q.act === 'work' || q.act === 'lean' ? 'talk' : q.act) : q.act; }
 }
 void THREE;
