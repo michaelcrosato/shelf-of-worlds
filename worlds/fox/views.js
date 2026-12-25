@@ -1,10 +1,12 @@
 // Places to stand for a picture (see tools/look.mjs)
-import { DEN, EARTH, SNOWBED, HAY, RINGSTONES, height } from './plan.js';
+import { WATER, DEN, EARTH, SNOWBED, HAY, RINGSTONES, height } from './plan.js';
 const PI = Math.PI;
 /* let some seconds go by, moving along a way at a speed, so that legs, tail and leaves are caught in the act */
 const go = (W, x, z, ry, v = 0, s = 1.2, o = {}) => { const m = m1 = W.me; W.input.chip ||= () => ''; W.input.rumble ||= () => { }; const X = x - Math.sin(ry) * v * s, Z = z - Math.cos(ry) * v * s; Object.assign(m, { x: X, z: Z, ry }); m.y = W.space.floor(X, Z, 9); m.was = null; Object.assign(m.want, { sit: 0, lie: 0, creep: 0, dive: 0, dig: 0 }, o.want); W.feet.still = 0; if (!o.each) W.feet.nose = 0; for (let i = 0; i < s * 60; i++) { m.speed = v; m.x += Math.sin(ry) * v / 60; m.z += Math.cos(ry) * v / 60; m.y = W.space.floor(m.x, m.z, m.y + .2); m.dx = Math.sin(ry) * v / 60; m.dz = Math.cos(ry) * v / 60; W.turn = () => { }; o.each?.(i / 60); W.cam.snap(m, o.yaw ?? ry + PI + .4); W.step(1 / 60, true); delete W.turn; } return m; };
 const cam = (m, a, d, h, up = .3, fov = 44) => ({ eye: [m.x + Math.sin(m.ry + a) * d, m.y + h, m.z + Math.cos(m.ry + a) * d], at: [m.x, m.y + up, m.z], fov, t: .001 });
 let m1 = {};
+// a close look at the fullest clump of a kind of flower
+const bloom = (W, k) => { const L = W.bloom[k], n = p => L.reduce((s, q) => s + (Math.hypot(p.x - q.x, p.z - q.z) < 2.2), 0), b = L.reduce((a, p) => { const c = n(p); return c > a[1] ? [p, c] : a; }, [L[0], 0])[0]; const m = go(W, b.x + 1.5, b.z + .2, -1.9, 0, 1.2); return { eye: [b.x + 1.5, m.y + .85, b.z + 2.3], at: [b.x + .1, m.y + .32, b.z - .3], fov: 50, t: .001 }; };
 const with4 = W => W.life.cubs.forEach((c, i) => { c.visible = true; c.s = 'follow'; c.who = W.me; c.side = i % 2 ? 1 : -1; for (const k in c.want) c.want[k] = 0; c.x = W.me.x + (i % 2 ? .8 : -.8); c.z = W.me.z + 1 + i * .5; c.was = null; });
 const cover = (W, x, z, ry = 1.25) => { with4(W); const [A, Q, C, D] = W.life.cubs; C.visible = D.visible = false; const m = go(W, x, z, ry, 1.3, 2.8, { yaw: 2.6 + PI, each: () => { W.feet.nose = 0; const f = Math.sin(m1.ry), c = Math.cos(m1.ry), put = (b, d, s) => { b.s = 'home'; b.go = null; b.x = m1.x - f * d + c * s; b.z = m1.z - c * d - f * s; b.ry = m1.ry; b.y = W.space.floor(b.x, b.z, m1.y + .5); b.speed = 1.3; b.want.sit = b.want.lie = 0; b.dx = m1.dx; b.dz = m1.dz; }; put(A, .98, .10); put(Q, -.42, .52); A.look = .2; Q.look = 1.0; m1.look = -.35; } }); return { eye: [m.x - .55, m.y + .36, m.z + 2.05], at: [m.x + .02, m.y + .50, m.z - 1.2], fov: 50, t: .001 }; };
 export default {
@@ -20,6 +22,7 @@ export default {
   den: W => { W.quest.items.forEach(i => { i.got = true; }); W.quest.done = true; W.life.cubs.forEach(c => W.life.place(c)); return cam(go(W, 1.4, -8.2, .1), PI - .35, 3.2, 1.0, .45, 54); },
   sleep: W => { const m = go(W, SNOWBED.x + .52, SNOWBED.z + .2, .3, 0, 3, { want: { lie: 1 } }); return cam(m, 2.4, 1.5, .8, .12); },
 night: W => { W.quest.items.forEach(i => { i.got = true; }); W.quest.done = true; W.life.cubs.forEach(c => W.life.place(c)); W.life.finale(); W.skies.finish(); const m = go(W, .8, -7.2, .1, 0, 9, { want: { sit: 1 } }); return { eye: [m.x + .3, m.y + 1.0, m.z - 3.4], at: [m.x - .5, m.y + .55, m.z + 3], fov: 66, t: .001 }; },
+bells: W => bloom(W, 'bells'), posies: W => bloom(W, 'posies'), gloves: W => bloom(W, 'gloves'), bank: W => { go(W, -5.5, -85.2, -2.0); const i = WATER.findIndex(p => p[2] && Math.hypot(p[0] + 10, p[1] + 88) < 1.4), p = WATER[i], q = WATER[i + 4]; return { eye: [p[0], p[2] + .85, p[1]], at: [q[0] * 1.0, q[2] - .1, q[1] + 1.4], fov: 56, t: .001 }; }, bank2: W => cam(go(W, -5.5, -85.2, -2.0), 2.7, 2.6, 1.0, .2, 50),
   lantern: { play: [94, -6.5, 2.3] }, bridge: { eye: [-3.2, 2.6, -84.6], at: [1.2, 1.7, -89], fov: 60 },
   owl: W => { const s = RINGSTONES[7], d = Math.hypot(s.x, s.z), m = go(W, s.x * .72, s.z * .72, Math.atan2(s.x, s.z), 0, 2); return cam(m, PI - .7, 2.3, .7, .9, 50); }, magpie: W => cam(go(W, 101.4, -21.4, 2.3, 0, 2), PI - .6, 2.5, .8, .6, 46)
 };
