@@ -22,6 +22,8 @@ export class Renderer {
     this.canvas = canvas; this.quality = { ...QUALITY[o.quality || 'high'] }; this.time = 0; this.scale = 1; this.owned = new Set(); this.shared = new Set(); this.lite = false;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, context: o.context, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false; r.shadowMap.enabled = false; this.maxSamples = o.samples ?? r.capabilities.maxSamples;
+    // some phones smooth ordinary pictures but not the wide-range ones used here: ask for no more than both kinds of buffer allow
+    try { const g = r.getContext(); for (const f of [g.RGBA16F, g.DEPTH_COMPONENT24]) { const n = g.getInternalformatParameter(g.RENDERBUFFER, f, g.SAMPLES); if (n) this.maxSamples = Math.min(this.maxSamples, Math.max(0, ...n)); } g.getError(); } catch { /* keep what the card said */ }
     this.camera = new THREE.PerspectiveCamera(52, 1, .12, 900); this.mirrorCam = new THREE.PerspectiveCamera(); this.mirrorCam.matrixAutoUpdate = true;
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.fsMesh = new THREE.Mesh(tri, null); this.fsMesh.frustumCulled = false; this.fsScene = new THREE.Scene(); this.fsScene.add(this.fsMesh); this.fsCam = new THREE.Camera();
     const px = (a, f = THREE.RGBAFormat) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1, f); t.needsUpdate = true; return t; }; this.blank = px([0, 0, 0, 255]); this.black = px([0, 0, 0, 0]); this.white = px([255, 255, 255, 255]);
