@@ -1,0 +1,9 @@
+// The packed copy that goes out (tools/release.mjs): its own first script starts it, every world opens, is played for a moment and is left again.
+// Run: BLANK=1 node tests/packed.mjs [the page's folder] [world ...]
+import fs from 'fs'; import path from 'path'; import { openPage, ok, end } from './page.mjs';
+const dir = process.argv[2] || 'out/52in1/games/shelf-of-worlds', only = process.argv.slice(3), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), first = html.match(/<script type="module" src="([^"]+)"/)[1], P = await openPage({ packed: path.join(dir, first), w: 800, h: 450 }), { app } = P;
+ok(app?.R && P.all('#pick .card, #pick button').length >= 11, 'the first screen shows the worlds', P.$('#pick')?.textContent.slice(0, 80)); const a = P.pad(); P.tap(a, 1);
+for (const m of html.matchAll(/(?:href|src)="(?!data:|https?:)([^"]+)"/g)) ok(fs.existsSync(path.join(dir, m[1])), 'the page names a file that is there', m[1]);
+let playing = 0; P.win.addEventListener('52in1:playing', () => playing++); globalThis.fetch = async u => { const f = path.join(dir, String(u)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('', { status: 404 }); };
+for (const w of app.worlds) { if (only.length && !only.includes(w.id)) continue; for (const f of [w.picture, w.picture.replace('picture', 'small')]) ok(fs.existsSync(path.join(dir, f)), `${w.id}: its picture`, f); const n = playing, W = await P.open(w.id), x = W.me.x, z = W.me.z; ok(playing === n + 1, `${w.id}: says when play begins`); a.axes[1] = -1; P.run(1.2, false); a.axes[1] = 0; P.run(.3, true); ok(Math.hypot(W.me.x - x, W.me.z - z) > .3 || W.me.y !== 0, `${w.id}: moves`); P.tap(a, 9); ok(app.state === 'pause', `${w.id}: the menu opens`, app.state); P.tap(a, 1); P.run(.1); app.leave(); }
+ok(!P.errs.length, 'no errors', P.errs.join(' | ').slice(0, 300)); end('the packed copy');

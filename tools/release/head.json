@@ -1,0 +1,16 @@
+{
+  "name": "A Shelf of Worlds",
+  "tagline": "Eleven small worlds on one engine",
+  "description": "Eleven small 3D worlds to walk, sled, sail, dive, glide and drive through, from a rainy night market to a moon base. Drawn in code on one shared engine, with timed runs and two players on one screen.",
+  "color": "#2f7f8f",
+  "catalogue": 1,
+  "type": "Tech demo",
+  "genre": "Tech Demo",
+  "tags": "3d, third-person, exploration, vehicles, physics, procedural, cozy, versus, touch, gamepad",
+  "controls": "WASD or left stick to move; mouse or right stick to look; Shift or R2 to sprint; Space or Cross to jump; E or Triangle to use; Esc or Options for the menu",
+  "harness": "Claude Code",
+  "session": 0,
+  "players": "1-2",
+  "multiplayer": "split-screen versus 2, split-screen other 2",
+  "play-start": 1
+}

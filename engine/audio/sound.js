@@ -42,7 +42,7 @@ export class Sound {
   volumes() { const st = this.st; if (this.duck && st.paused && this.ready) st.hear = this.c.currentTime + 2.4; st.paused = !!this.duck; this.mix(); }
   mix(slow = .1) {
     if (!this.ready) return; const S = this.set, st = this.st, sc = this.sc, t = this.c.currentTime, v = (n, k) => n.gain.setTargetAtTime(k, t, slow), curve = (x, d) => (max(0, fin(x) ? x : d) / d) ** 1.6, held = st.paused && !(st.hear > t), shut = st.closed ? 0 : 1, R = ROOMS[sc.room] || ROOMS.open, f = curve(S.fx, .9), fx = f * dbk(sc.fx) * (held ? 0 : 1) * shut, m = curve(S.music, .7) * dbk(sc.music) * shut * (held ? .28 : 1);
-    v(this.out, S.mute || this.hush ? 0 : curve(S.volume, .8)); v(this.air, curve(S.air, .8) * dbk(sc.air) * (held ? 0 : 1) * shut); v(this.fx, fx); v(this.sys, f); v(this.mus, m); v(this.sendF, R.fx * fx); v(this.sendM, R.mus);
+    const hub = globalThis.AIHubSettings, hf = hub?.effects ?? 1, hm = hub?.music ?? 1; /* on a site that has its own sound settings, both count */ v(this.out, S.mute || this.hush ? 0 : curve(S.volume, .8)); v(this.air, curve(S.air, .8) * dbk(sc.air) * (held ? 0 : 1) * shut * hf); v(this.fx, fx * hf); v(this.sys, f * hf); v(this.mus, m * hm); v(this.sendF, R.fx * fx * hf); v(this.sendM, R.mus);
   }
   // a broken note must never stop the picture: say so once, and go on without the tune
   fault(e) { if (this.strict) throw e; if (!this.said) { this.said = true; console.error(e); } this.cur = null; }
