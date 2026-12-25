@@ -2,7 +2,7 @@
   "name": "playable-worlds",
   "private": true,
   "type": "module",
-  "description": "Five small 3D worlds to play in a browser, all on one shared engine.",
+  "description": "Small 3D worlds to play in a browser, all on one shared engine.",
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node tests/run.mjs",

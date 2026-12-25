@@ -1,14 +1,20 @@
 # Playable worlds
 
-Five small 3D worlds you can walk, ride, sail, sled and swim through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
+Nine small 3D worlds you can walk, ride, sail, sled, swim, glide and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
 
 | World | What you do there | How it was made |
 | --- | --- | --- |
-| **Night market** | Find five lamp cells in the rain and light the noodle cook's big sign | The first test, moved onto the shared engine. Built twice from one plan: drawn in code, and modelled in Blender. Swap them in the menu |
-| **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, and bring a band back its sheet music | Drawn in code |
-| **Reef dive** | Swim freely over coral, through a cave and down to drowned ruins, and wake an old mosaic | Drawn in code |
-| **Harbour at golden hour** | Take a launch out to light the channel buoys, climb the lighthouse, and see the fleet home at dusk | Drawn in code |
-| **Snow village** | Ride a sled run, skate a pond, and find five lost lanterns for the big tree under the northern lights | Drawn in code |
+| **Night market** | Cook a shift at the noodle bar, wander down to the canal, and find five lamp cells in the rain to light the big sign | Built twice from one plan: drawn in code, and modelled in Blender. Swap between them in its menu |
+| **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, throw a ball for the dog, and bring a band back its sheet music | Drawn in code |
+| **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, and wake an old mosaic | Drawn in code |
+| **Harbour at golden hour** | Take a launch out, fish, follow dolphins to the island, climb the lighthouse, and dance on the quay after dark | Drawn in code |
+| **Snow village** | Ride a sled run, win a snowball fight, build a snowman, and find five lost lanterns for the big tree | Drawn in code |
+| **Sky islands** | Glide the morning post between seven islands above the clouds | Drawn in code |
+| **Canyon rally** | Slide a small car round a desert loop, against the clock or three rivals | Drawn in code |
+| **Toy room** | As tall as a pencil: drive the train, stack, knock down, and mend the great domino chain | Drawn in code |
+| **Moon base** | Bound about in low gravity, drive the rover, and bring the lights back on | Drawn in code |
+
+Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did.
 
 "Drawn in code" means there are no model or picture files at all: every wall, tree, face, wave and sound is worked out by the scripts when the world opens. The Blender market is the one that downloads models (about 7 MB).
 

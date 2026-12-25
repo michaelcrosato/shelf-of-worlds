@@ -29,10 +29,12 @@ The page watches its own frame rate and draws a little softer or sharper to stay
 | `gfx/people.js`, `figure.js`, `hair.js`, `wardrobe.js`, `motion.js`, `poses.js` | A crowd with one drawing call for each kind of outfit. Bodies, heads and hands are carved from simple forms, with eighteen kinds of hair and a wardrobe. Faces blink, look about, smile and talk. Poses are pure maths: walk, run, sit, row, skate, play the trumpet |
 | `gfx/rooms.js` | Rooms behind windows, worked out in the shader: homes, shops, car seats. One flat pane each |
 | `gfx/clouds.js`, `dust.js`, `turf.js`, `grove.js`, `extras.js`, `batch.js` | Clouds to fly through, dust and tyre marks, near grass, trees and far crowds that cost little, copies culled by view |
+| `gfx/lunar.js`, `prints.js` | Airless light with a torch, a starry sky with the Earth; foot prints, tracks and thrown dust |
 | `gfx/foliage.js` | Trees that grow from rules, grass that bends round you, scattered rocks and plants, painted ground |
 | `gfx/water.js`, `wet.js`, `weather.js` | Lakes, a sea with real waves that boats ride, wet streets, rain, snow, steam, fire, sparks, flocks of birds and fish |
 | `play/space.js` | What is solid and what can be stood on |
 | `play/move.js`, `glide.js`, `car.js` | Ways of getting about: on foot, bike, boat, sled, swimming, a wing, a car with real tyres |
+| `play/low.js`, `fish.js`, `lens.js` | Low gravity walking, a rod and a fight with a fish, a camera you look through and a log of its pictures |
 | `play/loose.js` | Loose things with weight: boxes and balls that push, stack, topple and sleep |
 | `play/trial.js` | Timed runs: gates, a clock, medals, a ghost of your best |
 | `play/camera.js` | A camera that follows, keeps out of walls, and swings back behind you when left alone |
