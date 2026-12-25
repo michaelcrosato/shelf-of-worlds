@@ -11,7 +11,7 @@ const { sin, cos, max, min, abs, hypot, atan2, exp, PI } = Math, ease = (dt, k) 
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), X = new THREE.Vector3(1, 0, 0);
 
 export class Glide {
-  scheme = 'glide'; camera = { dist: 8.4, up: 1.7, side: 0, lazy: 1.9, rest: .15, wide: 17, free: true, low: -1.2, high: 1.25, fov: 56 };
+  scheme = 'glide'; holds = true; camera = { dist: 8.4, up: 1.7, side: 0, lazy: 1.9, rest: .15, wide: 17, free: true, low: -1.2, high: 1.25, fov: 56 };
   constructor(me, W, o = {}) { this.me = me; this.W = W; this.o = { solid: () => 99, air: () => [0, 0, 0, 0], sea: -1e9, top: 150, ...o }; this.x = this.y = this.z = this.ry = this.pitch = this.roll = 0; this.v = 0; this.open = 0; this.legs = 0; this.vx = this.vy = this.vz = 0; this.wx = this.wy = this.wz = 0; this.sx = this.sy = 0; this.mush = 0; this.clear = 99; this.river = 0; }
   // take off from wherever you are, as fast as you are going
   start(o = {}) { const m = this.me; this.x = o.x ?? m.x; this.y = o.y ?? m.y + .95; this.z = o.z ?? m.z; this.ry = o.ry ?? m.ry; const h = o.v ?? hypot(this.vx = o.vx ?? 0, this.vz = o.vz ?? 0); this.v = max(o.min ?? 13, min(30, h * .9 + max(0, -(o.vy ?? 0)) * .55)); this.pitch = o.pitch ?? -.14; this.vy = max(-9, o.vy ?? 0); this.vx = sin(this.ry) * this.v; this.vz = cos(this.ry) * this.v; this.sx = this.sy = this.roll = 0; this.open = o.open ?? 0; this.legs = 0; this.gust = null; this.t = 0; this.fresh = !!o.run; }

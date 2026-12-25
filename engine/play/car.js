@@ -16,7 +16,7 @@ export const SPEC = {
   gears: [11, 18.5, 26, 33, 41], shift: .20, lock: .62, peak: .185, tail: .70, rear: .66, loose: .42, swing: 4.2 // where each gear runs out, seconds a change takes, most steering, slip where grip is best, how much is left in a full slide, share of the push at the back, how much side grip the back keeps under full power, how hard power swings the back out on loose ground
 };
 export class Car {
-  scheme = 'car'; camera = { dist: 5.4, up: 1.05, side: 0, rest: .16, low: -.12, high: 1.1, fov: 58, wide: 13 }; act = 'drive';
+  scheme = 'car'; holds = true; camera = { dist: 5.4, up: 1.05, side: 0, rest: .16, low: -.12, high: 1.1, fov: 58, wide: 13 }; act = 'drive';
   constructor(me, W, o = {}) {
     this.me = me; this.W = W; this.o = o; this.k = { ...SPEC, ...o.spec }; this.body = o.body; this.c = { steer: 0, go: 0, brake: 0, hand: 0 };
       this.w = [0, 1, 2, 3].map(i => ({ i, x: (i & 1 ? 1 : -1) * this.k.track, z: this.k.axle[i >> 1], c: 0, on: false, slip: 0, spin: 0, turn: 0, y: 0, wx: 0, wy: 0, wz: 0, u: { ...ROAD }, wet: 0, load: 0 }));

@@ -27,6 +27,10 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 .say{left:50%;bottom:calc(var(--edge) + 4.6rem + var(--b));transform:translateX(-50%);width:max-content;max-width:min(40rem,calc(100vw - 2*var(--edge)));padding:.7em 1.05em;background:var(--panel);border-radius:.7em;font-size:1.1rem;line-height:1.35;text-wrap:pretty;text-shadow:none!important;opacity:0;transition:opacity .25s,transform .25s;touch-action:none}.say.on{opacity:1;pointer-events:auto}.say b{color:var(--glow);font-weight:650}
 .prompt{left:50%;bottom:calc(var(--edge) + 1.1rem + var(--b));transform:translateX(-50%);display:flex;gap:.6em;align-items:center;font-size:1.2rem;font-weight:650;white-space:nowrap;opacity:0;transition:opacity .12s}.prompt.on{opacity:1}
 .way{left:0;top:0;display:grid;justify-items:center;gap:.2em;font-weight:650;font-size:.95rem;font-variant-numeric:tabular-nums}.way i{width:1em;height:1em;background:var(--mark);transform:rotate(45deg);border-radius:.18em;box-shadow:0 0 .8em var(--mark)}
+/* the clock of a timed run */
+.clock{left:50%;top:calc(var(--edge)*.6 + var(--t));transform:translateX(-50%);display:grid;justify-items:center;gap:.1em;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}.clock .t{font-size:2.5rem;line-height:1;font-stretch:88%;min-height:1em}.clock .n{font-size:1rem;font-weight:600;display:flex;gap:.45em;align-items:center}.clock .g{font-size:1.15rem;min-height:1.2em}.clock .g.up{color:#8df0a8}.clock .g.down{color:#ffb0a0}
+.clock.big{top:26%}.clock.big .t{font-size:clamp(5rem,14vmin,10rem)}.clock.big .n{font-size:1.5rem}.clock[data-medal=gold] .t{color:#ffd65c}.clock[data-medal=silver] .t{color:#dfe8f2}.clock[data-medal=bronze] .t{color:#f0a878}[data-device=touch] .clock{pointer-events:auto;padding:.3rem 1rem}[data-device=touch] .clock.big{pointer-events:none}
+.row .state{font-size:1.05rem;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-device=touch] .hints,[data-device=touch] .prompt{display:none}[data-device=touch] .say{bottom:auto;top:calc(var(--t) + 4.2rem);font-size:1rem}
 
 /* touch */
@@ -40,20 +44,20 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 #menuBtn{position:fixed;right:calc(var(--r) + 10px);top:calc(var(--t) + 10px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(12,18,28,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);z-index:3}#menuBtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
 [data-device=pad] #menuBtn,[data-device=keys] #menuBtn{opacity:0;pointer-events:none}
 
-/* choosing a world: five windows side by side, the one you are on opens */
-#pick{position:fixed;inset:0;display:flex;background:var(--deep);z-index:4;transition:opacity .35s}
-.pane{position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden;transition:flex-grow .42s cubic-bezier(.2,.8,.2,1);outline:none;border-radius:0;background:var(--pd);color:var(--pi)}
+/* choosing a world: windows side by side, the one you are on opens. When there are more than fit, they slide */
+#pick{position:fixed;inset:0;display:flex;background:var(--deep);z-index:4;transition:opacity .35s;overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}#pick::-webkit-scrollbar{display:none}
+.pane{position:relative;flex:1 0 0;min-width:4.6rem;min-height:0;overflow:hidden;transition:flex-grow .42s cubic-bezier(.2,.8,.2,1);outline:none;border-radius:0;background:var(--pd);color:var(--pi)}
 .pane+.pane{box-shadow:inset 3px 0 0 var(--deep)}
 .pane img{position:absolute;left:50%;top:0;height:100%;width:max(100vw,177.8vh);max-width:none;transform:translateX(-50%);object-fit:cover;transition:filter .42s;filter:brightness(.62) saturate(.85)}
-.pane.on{flex-grow:5.4}.pane.on img{filter:none}
+.pane.on{flex-grow:5.4;min-width:min(26rem,56vw)}.pane.on img{filter:none}
 .pane .cap{position:absolute;left:0;right:0;bottom:0;padding:5rem 1.3rem calc(1.6rem + var(--b));background:linear-gradient(to top,color-mix(in srgb,var(--pd) 88%,transparent),transparent);display:grid;gap:.35rem}
 .pane h2{font-weight:760;font-size:clamp(1.3rem,2.1vw,2.1rem);line-height:1.02;font-stretch:62%;transition:font-stretch .42s,font-size .42s;text-wrap:balance}
 .pane.on h2{font-stretch:118%;font-size:clamp(2rem,4.3vw,5rem);max-width:12ch}
 .pane p{max-width:44ch;font-size:1.08rem;opacity:0;height:0;overflow:hidden;transition:opacity .3s}.pane.on p{opacity:1;height:auto}
 .pane .go{display:none;align-items:center;gap:.55em;font-weight:650;font-size:1.1rem;margin-top:.5rem;color:var(--pg)}.pane.on .go{display:flex}
-.pickfoot{position:absolute;right:calc(var(--edge) + var(--r));top:calc(var(--edge)*.7 + var(--t));display:flex;gap:1.2em;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:2}.pickfoot button{display:flex;gap:.5em;align-items:center;min-height:44px}
+.pickfoot{position:fixed;right:calc(var(--edge) + var(--r));top:calc(var(--edge)*.7 + var(--t));display:flex;gap:1.2em;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:2}.pickfoot button{display:flex;gap:.5em;align-items:center;min-height:44px}
 [data-device=touch] .go .btn,[data-device=touch] .go kbd{display:none}
-@media (orientation:portrait){#pick{flex-direction:column}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw);top:50%;transform:translate(-50%,-50%)}.pane .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
+@media (orientation:portrait){#pick{flex-direction:column;overflow:hidden auto;touch-action:pan-y}.pane{min-width:0;min-height:3.9rem}.pane.on{min-width:0;min-height:17rem}.pane+.pane{box-shadow:inset 0 3px 0 var(--deep)}.pane img{width:auto;min-width:100%;height:max(46vh,56vw);top:50%;transform:translate(-50%,-50%)}.pane .cap{padding:2.6rem 1.1rem .8rem}.pane:last-of-type .cap{padding-bottom:calc(.8rem + var(--b))}.pane h2{font-stretch:88%;font-size:1.45rem}.pane.on h2{font-size:clamp(1.9rem,9.4vw,3.4rem);font-stretch:104%}.pane.on{flex-grow:3.6}}
 @media (orientation:landscape) and (max-height:480px){.pane .cap{padding:2rem .8rem .8rem}.pane h2{font-size:1.1rem}.pane.on .cap{padding-left:1.2rem}.pane.on h2{font-size:2.1rem}.pane.on p{font-size:.95rem;line-height:1.3}}
 
 /* the menu: a tall sheet on the left, with the world still in view beside it */

@@ -2,6 +2,7 @@
 import { wrap } from '../../engine/world.js';
 import { Bike } from '../../engine/play/move.js';
 import { Quest } from '../../engine/play/life.js';
+import { Trial, gatesAt, phantom } from '../../engine/play/trial.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { motes, Sparks, Flock } from '../../engine/gfx/weather.js';
 import { birdGeo } from '../../engine/kit/critters.js';
@@ -35,7 +36,7 @@ export const world = {
     W.sparks = new Sparks(W.R, { count: 90, size: .035, gravity: 2.2, fade: .9 }); motes(W.R, { count: 260, size: .006, box: 16, fall: .05, wind: .35, sway: .5, color: [1, .97, .80], alpha: .55, sunK: .7 }); const birds = birdGeo('swift'); W.swifts = new Flock(W.R, birds, W.mat({ wag: [.5, 30, 0, 0], side: 2 }), { count: 14, home: [40, 30, -20], range: [90, 14, 90], speed: 11, near: 2.4, turn: 1.6, roam: .12, size: 1.5 }); W.flock = new Flock(W.R, birdGeo('pigeon'), W.mat({ wag: [.62, 26, 0, 0], side: 2 }), { count: 16, home: [-4, 24, 10], range: [50, 8, 90], speed: 8.5, near: 1.1, turn: 2, roam: .2, size: 1.2 });
     spots(W); return {};
   },
-  ready(W) { W.later(W.me); },
+  ready(W) { W.later(W.me); W.trials = [lap(W)]; },
   hello(W) { if (!W.played && !W.quest.done) W.ui.say('<b>The wind took the band\'s music.</b> Six pages came down around the park and the avenue. Find them and bring them to the bandstand.', 9); },
   forget() { saved(null); },
   spot: W => W.played ? null : { x: W.stand.x, z: W.stand.z, y: W.stand.y, up: 2.6 },
@@ -54,6 +55,13 @@ export const world = {
   },
   on(W, what, a) { if (what === 'step' && a.kind === 'water') W.water.userData.ring(a.x, a.z, .8); }
 };
+// once round the park by bike: past the lawn and the fountain, over the bridge, round the lake and back up the long walk of elms
+const LAP = [[18, 39], [28, 32], [38, 20], [48, 4], [55, -8], [50.4, -34], [52, -46], [52, -69], [53, -81], [70, -86], [88, -84], [102.5, -74], [105, -42], [102, -18], [98.2, 8], [94, 44], [82, 56], [62, 71], [40, 61.5], [22.4, 62], [19.5, 44]];
+function lap(W) {
+  const go = () => { const b = W.bike; W.seat = null; W.me.busy = false; Object.assign(b, { x: 11.5, z: 39.8, ry: PI / 2 + .05, v: 0, st: 0, roll: 0, pitch: 0, y: W.space.floor(11.5, 39.8, 3) }); b.rest(); if (W.mover !== b) W.board(b); b.v = 0; b.seat(); W.cam.snap(W.me, b.ry + PI); }, B = bikeParts([1, 1, 1]);
+  const ghost = () => { const g = new Geo(2); g.add?.(B.frame); g.push(...BIKE.rear, 0).add?.(B.wheel); g.pop(); g.push(0, .34, .56).add?.(B.wheel); g.pop(); g.push(0, 1.22, -.02, 0, .55).box(.34, .56, .2, .08).pop(); g.push(0, 1.66, .22).sphere(.13, 12, 9).pop(); return phantom(W, g.geometry()); };
+  return new Trial(W, { id: 'lap', title: 'Once round the park', words: 'By bike, over the bridge and round the lake', look: 'gate', gates: gatesAt(LAP.map(([x, z]) => [x, z, W.space.floor(x, z, 9)]), 2.6), medals: [62, 70, 86], go, body: () => W.bike, ghost });
+}
 const SOFT = drift({ bpm: 74, root: 60, scale: [0, 2, 4, 7, 9], chords: [[0, 2, 4], [3, 5, 7], [1, 3, 5], [4, 6, 8]], hold: 2, mid: 'pluck', top: 'flute', k: .8, busy: .55 });
 function spots(W) {
   const S = W.spots, st = () => ({ x: W.bike.x, z: W.bike.z }); S.add({ get x() { return W.bike?.x ?? 1e4; }, get z() { return W.bike?.z ?? 1e4; }, get y() { return W.bike?.y ?? 0; }, r: 1.7, when: () => W.mover === W.feet && !W.seat, label: 'Ride the bike', use: () => { W.board(W.bike); } }); void st;

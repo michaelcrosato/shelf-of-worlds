@@ -4,6 +4,8 @@ import { THREE } from '../../engine/world.js';
 import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
 import { motes, Sparks } from '../../engine/gfx/weather.js';
 import { Quest } from '../../engine/play/life.js';
+import { Trial, gatesAt, phantom } from '../../engine/play/trial.js';
+import { Geo } from '../../engine/gfx/geo.js';
 import { land } from './land.js';
 import { town } from './town.js';
 import { props, BENCH, SHED } from './props.js';
@@ -35,7 +37,7 @@ export const world = {
     // on foot the mark shows the way to the boat, in the boat to the nearest dark buoy
     const near = W.quest.nearest.bind(W.quest); W.quest.nearest = p => W.mover === W.boat || !W.boat ? near(p) : { it: { x: W.boat.x, z: W.boat.z, y: W.boat.y, up: 2.4 }, d: 0 }; spots(W); return {};
   },
-  ready(W) { W.makeBoat(W.me); W.light.keep(); W.e = W.lit ? 1 : 0; if (W.lit) { for (const f of W.fleet) dock(f); W.light.evening(1, W, true); } else { W.light.sk = W.light.ek = 0; W.light.evening(0, W); } },
+  ready(W) { W.makeBoat(W.me); W.trials = [channel(W)]; W.light.keep(); W.e = W.lit ? 1 : 0; if (W.lit) { for (const f of W.fleet) dock(f); W.light.evening(1, W, true); } else { W.light.sk = W.light.ek = 0; W.light.evening(0, W); } },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The fleet is due back, and the lights are out.</b> Take the launch from the south pier, light the four buoys, then the lighthouse.', 9); },
   forget() { saved(null); },
   spot: W => W.lit ? null : W.mover === W.boat ? { x: PIERS[2].x, z: PIERS[2].z1, y: Q, up: 1.4 } : { x: LIGHT.x, z: LIGHT.z, y: LIGHT.y + LIGHT.top, up: 2.4 },
@@ -110,3 +112,10 @@ function spots(W) {
 const PURR = ['<b>Purring.</b> Mostly at your boots, which smell of fish.', '<b>A head bump.</b> High praise.', '<b>One slow blink.</b> You may go now.'];
 function pat(W, b) { const m = W.me; m.act = 'pickup'; m.k = .5; W.after(1.1, () => { if (m.act === 'pickup') m.act = ''; }); W.input.rumble(.2, .3, 90); W.sparks.burst(b.x, b.y + .6, b.z, 8, .5, [1, .45, .4]); }
 void THREE;
+// out through the channel buoys and home again, weaving between them
+const RUN = [[-24, 3], [-43, 6], [-60, 4.5], [-79, 42], [-101, 14], [-119, 48], [-107, 64], [-80, 55], [-60, 27], [-44, 9], [-25, 3]];
+function channel(W) {
+  const go = () => { const b = W.boat; Object.assign(b, { x: -14, z: 5.4, ry: -PI / 2, v: 0, thr: 0, st: 0, slide: 0 }); W.me.busy = false; if (W.mover !== b) W.board(b); b.rest(); W.cam.snap(W.me, b.ry + PI); };
+  const ghost = () => { const g = new Geo(2), H = (u, v) => { const z = -3.1 + u * 6.2, w = 1.1 * (u > .55 ? Math.sqrt(max(0, 1 - ((u - .55) / .46) ** 2)) : 1), a = (v - .5) * PI; return [sin(a) * w, .75 - cos(a) * .85 + (u > .6 ? (u - .6) * .8 : 0), z]; }; g.surf(H, 18, 10, { both: true }); g.push(0, 1.35, -.2).box(1.3, 1.1, 1.5, .1).pop(); return phantom(W, g.geometry(), [1.4, .95, .5]); };
+  return new Trial(W, { id: 'channel', title: 'The channel run', words: 'In the launch, out through the buoys and home', look: 'buoy', gates: gatesAt(RUN, 4.5), medals: [30, 35, 45], go, body: () => W.boat, ghost });
+}
