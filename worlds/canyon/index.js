@@ -16,6 +16,7 @@ import { TUNE } from './song.js';
 import { Fx } from './fx.js';
 import { pace, help } from './line.js';
 import { more, moreSpots, moreStep } from './more.js';
+import { roadside, setOut, roadStep } from './roadside.js';
 import * as P from './plan.js';
 import { hide } from '../../engine/play/cat.js';
 const Trial = await import('../../engine/play/trial.js').then(m => m.Trial, () => null);
@@ -25,7 +26,7 @@ const STEP = { gravel: 'gravel', sand: 'sand', lake: 'gravel', tarmac: 'stone', 
 export const world = {
   two: 'free', mine: ['car', 'driver', 'dials', 'slides', 'heat', 'pop', 'load', 'was', 'stopping', 'inWater', 'ringT', 'boarded', 'q'], guest: { hair: 'curly', hat: 'sun', top: [.10, .34, .42], trim: [.92, .78, .30], pants: [.34, .24, .16], accent: [.92, .70, .24] },
   schemes: ['walk', 'car'], people: 64, bounds: P.BOUNDS, ground: (x, z) => STEP[P.under(x, z).name] || 'sand', start: [-22, 177.4, 2.83], env: [40, 14, 150],
-  surfaces: ['desert', 'hardpack', 'playa', 'scree', 'strata', 'slick', 'dirt', 'asphalt', 'plastic', 'fabric', 'rubber', 'wood', 'panel', 'rust', 'shutter', 'plaster', 'concrete', 'timber', 'gravel'],
+  surfaces: ['desert', 'hardpack', 'playa', 'scree', 'strata', 'slick', 'dirt', 'asphalt', 'plastic', 'fabric', 'rubber', 'wood', 'panel', 'rust', 'shutter', 'plaster', 'concrete', 'timber', 'gravel', 'ripple', 'crust'],
   hero: { body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'short', hat: 'cap', top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.80, .16, .05] },
   camera: { walk: { dist: 4.6, up: 1.46, side: .34, rest: .06, fov: 55 } }, map: { ...P.MAP, height: P.land, hres: 640, cell: 4.4, res: 1024 }, crowd: { reach: 150 },
   look: () => ({ sky: { zen: [.045, .17, .58], hor: [.98, .74, .44], gnd: [.36, .27, .24], glow: [1.35, .74, .26], disk: [70, 48, 24], sun: [-.80, .345, .43], k: [3.0, 5, 5.5, 9], ambient: 1.5, clouds: { cover: .36, tall: .55, thick: .42, scale: .34, streak: .30, lit: [3.2, 2.2, 1.35], dark: [.55, .48, .58], seed: 4.4, drift: .0004 } }, sunCol: [4.6, 3.05, 1.78], fill: [.085, .10, .20], wind: [.8, .35, .30, 0], shadow: { near: 42, far: 520, actors: 34, up: 120 }, far: 2200, near: .15, clear: 0xe0a070, haze: { density: [.00060, .0009, .05, 0], color: [.34, .27, .25], sun: [.62, .38, .18, .62], reach: 420, sky: .06 }, grade: { exposure: .52, contrast: .40, saturation: 1.05, bloomMix: .07, bloomAdd: .04, knee: 1.2, vignette: .5, grain: .012, fringe: .002, lo: [-.004, .001, .022], hi: [.012, .006, -.006] }, ao: .85 }),
@@ -39,7 +40,7 @@ export const world = {
   *build(W) {
     harden(W.space); yield 'Laying down the rock'; yield* ground(W); yield 'Raising the walls'; yield* cliffs(W); yield* beyond(W); water(W); yield 'Opening the diner'; yield* furnish(W); yield 'Planting the cactus'; yield* plants(W); signs(W); shafts(W); mirage(W);
     yield 'Warming the engines'; W.fx = new Fx(W); W.fx.before(); W.rally = new RallySet(W, [0, 1, 2, 3]); yield; W.driver = W.crowd.person({ body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'bald', hat: 'racer', gloves: true, top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.92, .30, .06], at: { x: 0, z: 0 } });
-      W.driver.visible = false; folk(W); yield* more(W); W.ghostCar = ghostCar(W, 0);
+      W.driver.visible = false; folk(W); setOut(W); yield* more(W); W.ghostCar = ghostCar(W, 0);
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'canyon', [{ x: -9.5, y: 2.58, z: 152.75, ry: 2.6, pose: 'loaf' }], { meet: [-20.4, 173.8, 0], hint: 'In the heat of the day it keeps to the shade, behind the diner.' }); return {};
   },
@@ -50,7 +51,7 @@ export const world = {
       W.rally.place(q.i, q); }
     W.loop = { id: 'loop', title: 'The canyon loop', words: 'One lap against the clock', look: 'gate', gates: GATES(), laps: 1, medals: [110, 120, 140], go: () => line(W), body: () => W.car, ghost: () => W.ghostCar, beside: () => { } }; if (Trial) W.trials = [new Trial(W, W.loop)]; spots(W);
   },
-  see(W) { const c = W.R.camera; for (const s of W.scatters) s.pick(c.position); W.train.see(c); W.camp.visible = c.position.y > 30 || hypot(c.position.x + 299, c.position.z + 26) < 170; },
+  see(W) { W.floor.see(); const c = W.R.camera; for (const s of W.scatters) s.pick(c.position); W.train.see(c); W.camp.visible = c.position.y > 30 || hypot(c.position.x + 299, c.position.z + 26) < 170; },
   // player two drives the amber car, so two rivals are left. It waits near the other one, or on the road beside it when player one is driving
   join(W) {
     const a = W.first.kept, lead = a.car, on = a.mover === lead, r = W.race; r.stop(); r.spare = r.rivals.pop(); r.spare.parked = true; let at = null; if (on) { const q = onRoad(lead.x, lead.z, {}), [x, z, k] = q && abs(q.d) < 30 ? side(q.s - 5, q.d > 0 ? -1.7 : 1.7) : [lead.x + 3, lead.z + 3, lead]; at = [x, z, k.ry]; }
@@ -73,7 +74,7 @@ export const world = {
   menu: W => [...(W.listed ? [] : [{ name: 'Race three rivals', help: 'Two laps of the loop.', go: () => race(W) }, { name: 'Slide on the dry lake', help: 'Points for going sideways.', go: () => toLake(W) }]), { name: 'Put me back at mile nine', go: () => { W.app.pause?.(false); home(W); }, help: 'You and your car, by the diner.' }],
   use(W) { if (W.mover === W.car) getOut(W); }, bell(W) { W.sound.play('honk', { k: 1 }); for (const f of W.folk.fans) if (hypot(f.x - W.car.x, f.z - W.car.z) < 34) f.joy = max(f.joy, 1.3); },
   before(W, dt) { settle(W, dt); if (W.two) W.as(W.two, () => settle(W, dt)); },
-  update(W, dt) { frame(W, dt); moreStep(W, dt); },
+  update(W, dt) { W.floor.update(dt); frame(W, dt); moreStep(W, dt); roadStep(W, dt); },
   sounds(W) { const S = W.sound; S.scene({ room: 'valley', key: 7, packs: ['motor'], air: -1.5 }); S.sing({ every: 9, kinds: ['wren', 'dove'], when: () => W.mover === W.feet || W.car.speed < 3 }); S.loop('wind', 'wind', { k: .5 }); S.loop('storm', 'wind', { k: 1.5 }); S.rate('storm', 0); for (const [id, k] of [['motor', .42], ['stones', .6], ['skid', .55]]) { S.loop(id, id, { k }); S.rate(id, 0, id === 'stones' ? 0 : id === 'motor' ? { rev: 0, load: 0 } : { k: 0, hard: 0 }); } S.loop('rush', 'rush', { k: .8 }); S.rate('rush', 0);
     S.loop('motor2', 'motor', { x: 0, z: 0, k: .75, near: 7 }); S.rate('motor2', 0, { rev: 0, load: 0 }); S.loop('train', 'train', { x: 0, z: 240, k: .95, near: 16 }); S.loop('fry', 'grill', { x: PLACES.diner[0], z: PLACES.diner[1] + 2, k: .7, near: 3 });
     S.loop('hum', 'hum', { x: PLACES.sign[0], z: PLACES.sign[1], k: .5, near: 3 }); S.song(TUNE(() => W.heat || 0)); },
@@ -82,7 +83,7 @@ export const world = {
 const chip = (W, k) => W.input.chip?.(k) || '';
 const STALL = [-23.8, 167.0, .72];
 function* furnish(W) {
-  const g = new Geo(21), rm = new Geo(22), fl = new Geo(23), n = new Geo(24), w = new Geo(25), c = { cells: [90, 90] }; stop(W, g, rm, fl, n); yield; trestle(W, g); yield; railway(W, g, w); yield; props(W, g); yield;
+  const g = new Geo(21), rm = new Geo(22), fl = new Geo(23), n = new Geo(24), w = new Geo(25), c = { cells: [90, 90] }; stop(W, g, rm, fl, n); yield; trestle(W, g); yield; railway(W, g, w); yield; props(W, g); roadside(W, g); yield;
   W.add(g, { ...c, bump: 1 }); yield; W.add(rm, { material: lampsOn(W), cast: false }); W.spill = spill(W); W.add(fl, { ...c, sway: [.0, .055, 0, 1], side: THREE.DoubleSide }); W.add(w, { cells: [180, 0], cast: false }); const m = new THREE.Mesh(n.geometry(), neonMat(W.R)); m.userData.noRain = true; W.root.add(m); W.neon = m; W.train = new Train(W);
     W.propTris = g.tris; tarmac(W); yield;
 }

@@ -11,14 +11,15 @@ import { air, linen, marks, vanes, moveVanes, catchers, caught, moveCatch, Ribbo
 import { folk, moveFolk } from './folk.js';
 import { HOURS, weather, stormy } from './hours.js';
 import { jobs, skyline, moveJobs, jobStep, drop, things, forget, spot, chainBest, seen } from './jobs.js';
+import { lay, lanterns, splash, wetFeet, swing, rings, level } from './ground.js';
 import { groove, HORN, PARTY, BOX } from './song.js';
 import '../../engine/audio/flow.js';
 import { hide } from '../../engine/play/cat.js';
 const { PI, sin, max, min, abs, hypot } = Math;
 
 export const world = {
-  schemes: ['walk'], people: 74, bounds: P.BOUNDS, ground: P.kind, start: [P.START[0], P.START[1], P.START[2], P.START[3], undefined], env: [-20, 9, 96],
-  surfaces: ['brick', 'ashlar', 'windows', 'asphalt', 'gravel', 'hexpaver', 'wood', 'concrete', 'panel', 'plastic', 'fabric', 'rubber', 'shutter', 'shingle', 'tile', 'card'],
+  schemes: ['walk'], people: 74, bounds: P.BOUNDS, ground: P.kind, start: [P.START[0], P.START[1], P.START[2], P.START[3], undefined], env: [-20, 9, 96], see: W => W.floor.see(),
+  surfaces: ['brick', 'ashlar', 'windows', 'asphalt', 'gravel', 'hexpaver', 'wood', 'concrete', 'panel', 'plastic', 'fabric', 'rubber', 'shutter', 'shingle', 'tile', 'card', 'blister', 'scree'],
   hero: { body: 'hoodie', legs: 'pants', shoe: 'sneaker', hair: 'short', bag: 'backpack', scarf: 'long', top: [.62, .20, .08], trim: [.10, .11, .16], pants: [.07, .08, .13], accent: [.95, .72, .26], shoec: [.80, .78, .74], glow: [1, .50, .22], glowPower: .5 },
   skies: HOURS, weather,
   // a second courier, in blue: rounds of their own, or a parcel passed from one to the other on the run
@@ -28,11 +29,11 @@ export const world = {
   map: { ...P.MAP, height: P.height, cell: 1.75, hres: 512, res: 1024 }, crowd: { light: 'both', reach: 150 },
   look: () => ({ light: 'both', dress, sky: { zen: [.013, .040, .150], hor: [.052, .118, .232], gnd: [.060, .070, .110], glow: [.92, .36, .035], disk: [0, 0, 0], sun: SUN, k: [2.7, 34, 10, 9], stars: .01, ambient: 2.3, clouds: { cover: .43, sharp: 4, tall: .55, streak: .34, scale: .62, thick: .8, seed: 5.7, drift: .0012, lit: [.60, .235, .15], dark: [.045, .070, .150] } },
     sunCol: [.26, .095, .04], fill: [.016, .020, .036], wind: [.7, .4, .30, 0], far: 1500, near: .14, clear: 0x1a2440, haze: { density: [.0010, .0045, .055, 0], color: [.034, .062, .135], sun: [.050, .021, .006, .60], reach: 260, sky: .0, lamps: .20 },
-    grade: { exposure: 1.18, contrast: .34, saturation: 1.12, bloomMix: .085, bloomAdd: .075, knee: .95, vignette: .55, grain: .014, fringe: .002, lo: [-.002, .001, .010], hi: [.014, .004, -.008] }, ao: .85 }),
+    grade: { exposure: 1.18, contrast: .34, saturation: 1.12, bloomMix: .085, bloomAdd: .075, knee: .95, vignette: .55, grain: .014, fringe: .002, lo: [-.002, .001, .010], hi: [.014, .004, -.008] }, ao: .85, env: { size: 256 } }),
   *build(W) {
     W.lamps = []; W.g = new Geo(7); UN.layer = LAYER.windows; UN.uBrk.value = LAYER.brick; P.solid(W.space); yield 'Turning the lights on';
-    yield* roofs(W); yield 'Building the rest of the city'; yield* beyond(W); streets(W); W.cars = cars(W); river(W); yield 'Climbing the stairs'; yield* props(W); yield 'Opening the cinema'; yield* places(W); marks(W); vanes(W);
-    W.add(W.g, { cells: [48, 48], cast: true, dens: .9 }); yield; W.add(W.floors, { wet: 1, cells: [96, 96], cast: false, ground: true }); yield 'Filling the lamps'; W.hotel = W.add(W.hotelG, { cast: false }); W.add(W.glowG, { cells: [96, 96], cast: false }); mirrorSigns(W, W.signs.map(s => ({ ...s, mesh: { geometry: s.mesh.geometry() } }))); yield* pour(W, W.lamps);
+    yield* roofs(W); yield 'Building the rest of the city'; yield* beyond(W); streets(W); W.cars = cars(W); river(W); yield 'Climbing the stairs'; yield* props(W); yield 'Opening the cinema'; yield* places(W); lanterns(W); marks(W); vanes(W);
+    W.add(W.g, { cells: [48, 48], cast: true, dens: .9 }); yield; lay(W); const wet = W.mat({ wet: 1 }); W.floor.dress(wet); W.add(W.floors, { material: wet, cells: [96, 96], cast: false, ground: true }); yield 'Filling the lamps'; W.hotel = W.add(W.hotelG, { cast: false }); W.add(W.glowG, { cells: [96, 96], cast: false }); mirrorSigns(W, W.signs.map(s => ({ ...s, mesh: { geometry: s.mesh.geometry() } }))); yield* pour(W, W.lamps);
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'roofs', [{ x: -17.7, z: 87.2, ry: 0, pose: 'sit' }, { x: -17.7, z: 89.6, ry: .2 }], { meet: [-29.6, 103.4, .3], hint: 'Black, in the dark, behind a chimney. Two yellow eyes may be all you see.' }); return {};
   },
@@ -53,9 +54,9 @@ export const world = {
   },
   forget, things, spot,
   on(W, what, a) { const f = HEAR[what]; if (f) f(W, a, W.sound, W.input); },
-  step(W, a) { const v = W.me.speed; if (v > 5.5 && a.x !== undefined) puff(W, a.x, a.y, a.z, v > 7.5 ? 2 : 1, .55); },
+  step(W, a) { const v = W.me.speed; if (a.x !== undefined && splash(W, a.x, a.y, a.z, min(1, v / 9))) return; if (v > 5.5 && a.x !== undefined) puff(W, a.x, a.y, a.z, v > 7.5 ? 2 : 1, .55); },
   update(W, dt) {
-    const S = W.sound, me = W.me, t = W.t; W.eve?.update(dt); stormy(W, dt); W.cars(dt); moveTrains(W, dt); moveFolk(W, dt); moveVanes(W, dt); moveJobs(W, dt); person(W, dt); W.dust.update(dt); W.sparks.update(dt); W.swifts.update(dt); W.pigeons.update(dt);
+    const S = W.sound, me = W.me, t = W.t; W.eve?.update(dt); stormy(W, dt); W.cars(dt); moveTrains(W, dt); moveFolk(W, dt); moveVanes(W, dt); moveJobs(W, dt); swing(W, dt); rings(W, dt); level(W); W.floor.update(dt); person(W, dt); W.dust.update(dt); W.sparks.update(dt); W.swifts.update(dt); W.pigeons.update(dt);
     // the tower clock goes a little quicker than yours, a pendulum, a ball of mirrors, a crane that feels the wind
     const m = 20 + t / 8; for (const [h, n] of W.hands) { n.rotation.z = -m / 60 * 2 * PI; h.rotation.z = -(8 + m / 60) / 12 * 2 * PI; } W.pend.rotation.z = .17 * sin(t * 2.4); W.ball.rotation.y = t * .5; if (W.jib) W.jib.rotation.y = P.CRANE.ry + .10 * sin(t * .06);
     // sounds that go on, and which tune is playing
@@ -74,7 +75,7 @@ export const world = {
 const hands = W => W.feet = new Flow(W.me, W, { street: P.STREET, lines: { beams: P.BEAMS, zips: P.ZIPS, poles: P.POLES } }), mineOnly = W => { for (const m of [W.trail.m, W.trail.beam]) m.layers.set(1 + W.who.n); };
 // what is about one of the couriers: the parcel, the ribbon behind them, how their camera leans, the chain they are in, and the air in their ears
 function person(W, dt) {
-    const F = W.feet, S = W.sound, v = F.speed; jobStep(W, dt); moveCatch(W, dt); W.ribbon.update(dt); if (W.input.set.shake !== false) W.R.camera.rotateZ(F.tilt || 0);
+    const F = W.feet, S = W.sound, v = F.speed; jobStep(W, dt); wetFeet(W, dt); moveCatch(W, dt); W.ribbon.update(dt); if (W.input.set.shake !== false) W.R.camera.rotateZ(F.tilt || 0);
     if (!W.rode && F.ground && F.under === 'train' && (W.on2 = (W.on2 || 0) + dt) > .8) { W.rode = 1; W.ui.say('<b>You are on the train.</b> Stay low and enjoy it. Step off onto any roof beside the line.', 6); }
     // the chain you are in: what the last move was, and how many
     if (F.chain > 1) W.ui.gauge({ text: `${W.did || ''} <b>${F.chain}</b>`, bar: 'power', k: F.k, hot: F.k > .75 }); else if (W.did) { W.did = ''; W.ui.gauge(null); }

@@ -37,7 +37,11 @@ const all = {
     { id: 'gallery', kind: 'place', at: [-52, -21, 5, 15.9], title: 'The keeper\'s view', words: 'Climb the lighthouse, right up to the rail.' },
     { id: 'mole', kind: 'place', at: [-38, 27.2, 4], sky: 'mist', title: 'The end of the mole', words: 'Call in the mist, and walk out to the very end of the mole.' },
     { id: 'light', kind: 'photo', of: [-52, 13, -21], from: 80, title: 'A light for a frame', words: 'Bring back a picture of the lighthouse.' },
-    { id: 'cat', kind: 'cat', title: 'Counting boats', words: 'Find the harbour cat with the grey stripes, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Counting boats', words: 'Find the harbour cat with the grey stripes, and stroke it.' },
+    { id: 'outhome', kind: 'run', trial: 'outhome', under: 45, title: 'Out in all weathers', words: 'In the storm, round the four buoys and home in 45 seconds.' },
+    { id: 'puffin', kind: 'tell', what: 'home', row: /The storm/, title: 'Somebody is late', words: 'In the storm, bring the small boat in through the harbour mouth.' },
+    { id: 'thunder', kind: 'tell', what: 'thunder', least: 2, row: /Storm watching/, title: 'Count to the thunder', words: 'Watch the storm from the lighthouse, and call two in a row.' },
+    { id: 'washed', kind: 'place', at: [-34, 27.2, 7], sky: 'clear', title: 'The morning after', words: 'On the cold clear morning, walk out to the end of the mole.' }
   ],
   village: [
     { id: 'hill', kind: 'run', trial: 'hill', under: 29, title: 'Down the long hill', words: 'Sled down the long hill in 29 seconds.' },
@@ -114,6 +118,24 @@ const all = {
     { id: 'hill', kind: 'place', at: [0, 0, 11], sky: 'night', title: 'The stones at night', words: 'Let the night come, and sit among the standing stones.' },
     { id: 'barn', kind: 'photo', of: [101, 6, -13], from: 55, title: 'Where people live', words: 'Bring back a picture of the barn.' },
     { id: 'cat', kind: 'cat', title: 'Nose to nose', words: 'Find the old farm cat, and touch noses.' }
+  ],
+  train: [
+    { id: 'late', kind: 'run', trial: 'late', under: 54, title: 'Late for the driver', words: 'Run right through the train and back in 54 seconds.' },
+    { id: 'tea', kind: 'tell', what: 'tea', least: 60, row: /tea round/, title: 'Not a drop', words: 'Bring three rounds of tea with 60 in a hundred still in the cups.' },
+    { id: 'mail', kind: 'tell', what: 'mail', least: 14, row: /night mail/, title: 'The bag on the hook', words: 'Score 14 for the night mail at the big door.' },
+    { id: 'comet', kind: 'tell', what: 'comet', row: /comet/, title: 'A star with a tail', words: 'Find the comet through the telescope on the end platform.' },
+    { id: 'piano', kind: 'tell', what: 'piano', least: 12, title: 'Twelve notes', words: 'Play twelve notes on the piano in the lounge.' },
+    { id: 'snow', kind: 'place', at: [0, 1.3, 1.6], sky: 'snow', title: 'Out in the thick of it', words: 'Let thick snow come, and stand on the end platform.' },
+    { id: 'dog', kind: 'photo', of: [1.22, .5, 87.9], from: 12, title: 'The guard\'s good dog', words: 'Bring back a picture of the dog in the luggage van.' },
+    { id: 'cat', kind: 'cat', title: 'No ticket', words: 'Find the train\'s own cat, and stroke it.' }
+  ],
+  golf: [
+    { id: 'nine', kind: 'run', trial: 'nine', under: 275, title: 'Nine before supper', words: 'All nine holes against the clock in 4:35.' },
+    { id: 'par', kind: 'tell', what: 'hole', of: 'over', most: 0, title: 'As it should be', words: 'Finish any hole in par.' },
+    { id: 'under', kind: 'tell', what: 'under', least: 1, row: /Under par/, title: 'The brave way', words: 'Finish a hole under par.' },
+    { id: 'pond', kind: 'place', at: [.2, 0, 3], sky: 'moon', title: 'Moonlight on the ice', words: 'Let the lamps go out, and stand on the frozen pond of the snow village.' },
+    { id: 'wheel', kind: 'photo', of: [23.0, 2.6, -22.8], from: 34, title: 'A very small big wheel', words: 'Bring back a picture of the big wheel on the last hole.' },
+    { id: 'cat', kind: 'cat', title: 'Not a hill', words: 'Find who is asleep on the table, and stroke it.' }
   ]
 };
 export const ORDER = Object.keys(all);

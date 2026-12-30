@@ -11,12 +11,12 @@ teach('day', { daily: (S, C) => { const c = C(.24, 9); S.hiss(c, 0, .05, .8, { f
 export const stamp = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const number = d => round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), luck = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function shuffled(L, seed) { const R = luck(seed), a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-// every thirteen days each world comes once, in an order of its own, and never the same one two days running; in each world every card comes once before any comes again
-const round13 = b => { const L = shuffled(ORDER, b * 7919 + 11); if (L[0] === shuffled(ORDER, (b - 1) * 7919 + 11).at(-1)) [L[0], L[1]] = [L[1], L[0]]; return L; };
+// every fourteen days each world comes once, in an order of its own, and never the same one two days running; in each world every card comes once before any comes again
+const round14 = b => { const L = shuffled(ORDER, b * 7919 + 11); if (L[0] === shuffled(ORDER, (b - 1) * 7919 + 11).at(-1)) [L[0], L[1]] = [L[1], L[0]]; return L; };
 export const marks = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 const mark = (date, id) => { const M = marks(); M[date] = id; try { localStorage.setItem(KEY, JSON.stringify(M)); } catch { /* done all the same */ } };
 export function day(d = new Date()) {
-  const n = number(d), b = floor(n / ORDER.length), world = round13(b)[n - b * ORDER.length], L = CARDS.filter(c => c.world === world), k = floor(b / L.length), c = shuffled(L, k * 131 + ORDER.indexOf(world))[b - k * L.length], date = stamp(d);
+  const n = number(d), b = floor(n / ORDER.length), world = round14(b)[n - b * ORDER.length], L = CARDS.filter(c => c.world === world), k = floor(b / L.length), c = shuffled(L, k * 131 + ORDER.indexOf(world))[b - k * L.length], date = stamp(d);
   return { ...c, date, done: !!marks()[date] };
 }
 export const today = () => day(new Date());

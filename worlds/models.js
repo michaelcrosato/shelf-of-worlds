@@ -14,4 +14,5 @@ import { model as roofs } from './roofs/model.js';
 import { model as fair } from './fair/model.js';
 import { model as fox } from './fox/model.js';
 import { model as train } from './train/model.js';
-export const MODELS = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train };
+import { model as golf } from './golf/model.js';
+export const MODELS = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, golf };

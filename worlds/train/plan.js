@@ -37,6 +37,8 @@ export const DOORS = [
 ];
 // what stands where
 export const PIANO = [1.02, 12.4], SHELF = [-1.6, 17.2], START = [1.22, 27.4, Math.PI], BUNK = 7, URN = [-.98, 66.1], TROLLEY = [.6, 73.2], GONG = [1.45, 62.6], DOG = [1.2, 88.0], CABZ = 99.2;
+// the pile of luggage the cat sleeps on: how far along, and how high its top trunk is
+export const PILE = [80.3, .73];
 export const BOUNDS = [-1.86, .12, 1.86, 101.0];
 // what your feet sound like
 export const kind = (x, z) => z < 2.6 ? 'metal' : z > 90 ? 'metal' : z > 64 ? 'wood' : z > 19 && z < 20.2 || z > 44.2 && z < 45.4 || z > 63.4 ? 'metal' : 'rug';

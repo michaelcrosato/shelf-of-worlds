@@ -4,7 +4,7 @@ import { Geo } from '../../engine/gfx/geo.js';
 import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
 import { Passing, flakes, plume } from '../../engine/gfx/passing.js';
 import * as P from './plan.js';
-import { folk, moveFolk, capped } from './folk.js';
+import { folk, moveFolk, capped, FOLK } from './folk.js';
 import { story, moveStory, forgetStory, jolt, free, say, read, write } from './story.js';
 import '../../engine/audio/rails.js';
 import { tea, carry, dropTray, teaRow } from './tea.js';
@@ -13,6 +13,7 @@ import { climb, driveClimb, film, climbRow } from './climb.js';
 import { small, moveSmall, smallRows } from './small.js';
 import { NIGHT, MORNING } from './song.js';
 import { Sparks } from '../../engine/gfx/weather.js';
+import { hide } from '../../engine/play/cat.js';
 import { country, skyline } from './country.js';
 import { shell, lounge, parts } from './cars.js';
 import { sleeper, dining, kitchen, van, tender } from './rooms.js';
@@ -49,7 +50,7 @@ export const world = {
     // ---- lamplight, worked out once in a grid that runs the length of the train
     yield 'Lighting the lamps'; const G = { cell: .56, org: [-2.24, .1, -.8], n: [9, 6, 188], bounce: .5, sky: [0, 0, 0], rays: 14 }, sol = []; for (let i = 0; i < 7; i++) { const c = P.CARS[i]; sol.push([-2.2, -.1, c.z0 - .06, 2.2, 3.4, c.z0 + .06], [-2.2, -.1, c.z1 - .06, 2.2, 3.4, c.z1 + .06]); } sol.push([-2.2, -.1, 2.52, 2.2, 3.4, 2.62]); for (let i = 0; i <= 8; i++) { const z = P.COMP.z0 + i * P.COMP.d; sol.push([-2, 0, z - .03, P.COMP.wall, 3, z + .03]); if (i < 8) { const d = P.compZ(i) + .52; sol.push([P.COMP.wall - .04, 0, P.compZ(i) - 1.25, P.COMP.wall + .04, 3, d - .49], [P.COMP.wall - .04, 0, d + .49, P.COMP.wall + .04, 3, P.compZ(i) + 1.25]); } }
     const li = makeLighting({ lights: K.flatMap(k => k.L).map(l => ({ ...l, n: null, t: '' })), solids: sol.map(b => ({ b })), grid: G, reach: 5 }); for (const f of li.build()) { void f; yield; } W.light = useLighting(R, li); W.fin = 0;
-    W.works = works(W, W.mat({ light: 'sun', pass: 'shell' })); doors(W); panes(W); W.wheel = 0; W.flakes = flakes(pass, R.quality.cap < 1e6 ? 500 : 900); W.plume = plume(pass, [0, CHIMNEY[1] - .1, CHIMNEY[2]], { life: 6, n: 72 }); pass.u.uHeadK.value.set(HEAD[0], HEAD[1], HEAD[2] + .2, 5); pass.u.uFireK.value.set(0, -1.0, 101.4, 2.2); yield 'Punching the tickets'; W.sparks = new Sparks(R, { count: 90, size: .02, color: [1, .7, .3] }); W.pass.hole = (2 + FIRST.indexOf('tunnel')) * 240 + 34; folk(W); yield; story(W); tea(W); mail(W); yield; climb(W); small(W); W.lively = () => min(1, .25 + (W.mood || 0) * .4 + (W.trials[0].on ? .6 : 0) + (W.climb ? .5 : 0)); return { before: () => aim(W) };
+    W.works = works(W, W.mat({ light: 'sun', pass: 'shell' })); doors(W); panes(W); W.wheel = 0; W.flakes = flakes(pass, R.quality.cap < 1e6 ? 500 : 900); W.plume = plume(pass, [0, CHIMNEY[1] - .1, CHIMNEY[2]], { life: 6, n: 72 }); pass.u.uHeadK.value.set(HEAD[0], HEAD[1], HEAD[2] + .2, 5); pass.u.uFireK.value.set(0, -1.0, 101.4, 2.2); yield 'Punching the tickets'; W.sparks = new Sparks(R, { count: 90, size: .02, color: [1, .7, .3] }); W.pass.hole = (2 + FIRST.indexOf('tunnel')) * 240 + 34; folk(W); yield; story(W); tea(W); mail(W); yield; climb(W); small(W); hide(W, 'train', [{ x: -1.34, y: P.PILE[1], z: P.PILE[0] + .16, ry: 1.2, pose: 'loaf', tight: true }], { meet: [1.22, 24.4, 0], hear: 26, hint: 'It rides with the luggage, where it is warm and nobody asks for a ticket.' }); W.lively = () => min(1, .25 + (W.mood || 0) * .4 + (W.trials[0].on ? .6 : 0) + (W.climb ? .5 : 0)); return { before: () => aim(W) };
   },
   update(W, dt) {
     const p = W.pass; p.calm = W.app.input.set?.shake === false; W.speed += (W.want - W.speed) * ease(dt, .25); W.wheel += W.speed * dt / .92; p.go(dt, W.speed); W.works.turn(W.wheel); W.flakes.eye.copy(W.R.camera.position); moveDoors(W, dt); show(W); moveFolk(W, dt); moveStory(W, dt); driveClimb(W, dt); moveMail(W, dt); moveSmall(W, dt); carry(W, dt); W.sparks.update(dt); W.drops.update(dt); lamps(W, dt); hear(W); W.mood = max(0, (W.mood || 0) - dt / 30); fades(W, dt); film(W, dt);
@@ -65,7 +66,7 @@ export const world = {
     const S = W.sound; S.scene({ room: 'cabin', key: 2, packs: ['rails', 'toys'], music: 1 }); S.loop('in', 'wheels', { k: 1 }); S.loop('out', 'wheelsout', { k: .9 }); S.loop('tunnel', 'tunnel', { k: .9 }); S.loop('steam', 'steam', { x: 0, z: 108, k: 1, near: 14 }); S.loop('wind', 'wind', { k: .5 }); S.loop('fork', 'forkhum', { x: W.items[3].x, z: W.items[3].z, k: 1, near: 1.6 }); S.loop('snore', 'snore', { x: -1, z: 28.5, k: 1, near: 1.4 }); S.loop('stove', 'fire', { x: 1.3, z: 88.9, k: .5, near: 1.4 }); S.loop('range', 'boil', { x: -1.3, z: 69.3, k: .4, near: 1.6 }); S.loop('plough', 'ploughing', { k: 1 }); S.rate('plough', 0); W.skies.list = (f => () => f().filter(q => q.id !== 'dawn' || W.earned))(W.skies.list.bind(W.skies)); S.loop('talk', 'crowd', { x: -1, z: 8.4, k: .3, near: 2.5 }); W.tune = () => S.song(W.dawn ? MORNING(W) : NIGHT(W)); W.tune(); hear(W);
   },
   spot: W => W.quest.done && !W.earned ? { x: 0, z: P.CABZ, up: 1.6 } : null,
-  close(W) { W.pass.undome(); W.R.mOut.uniforms.uFade.value = 1; }
+  close(W) { W.pass.undome(); W.R.mOut.uniforms.uFade.value = 1; for (const f of FOLK) f.p = f.spot = null; /* the list outlives this world, so it may not hold on to it */ }
 };
 // bend it all for whoever looks. Which part of the train stands still is up to where they are
 function aim(W) { W.pass.aim(W.fixed ?? W.me.z); W.flakes.eye.copy(W.R.camera.position); }

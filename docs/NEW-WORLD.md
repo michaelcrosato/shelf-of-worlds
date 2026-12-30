@@ -67,6 +67,48 @@ Both work in a new world without anything from you. Two small things make them b
 
 While a picture is taken `update` runs with `dt` at 0 (or very small) and nobody's hands on the controls, so divide by nothing that comes from `dt`. `node tests/photo.mjs pad yourname` and `node tests/passport.mjs` check them.
 
+## The model on the shelf
+
+The shelf room shows every world as a small lit model of itself. A world without one still stands there, in a plain box with its picture on the front. To give yours its model, write `worlds/<id>/model.js` and add a line for it in `worlds/models.js`:
+
+```js
+export const model = {
+  lamp: [.66, .80, 1],                                                   // the light it throws on the shelf
+  day: { sun: [.5, .7, .5], col: [1.2, 1.1, .9], up: [.3, .4, .6], down: [.2, .2, .2] },     // its own small sky
+  notes: [74, 79, 81],                                                   // played once as you step up to it
+  build(K) {
+    K.box.set({ l: 'plastic', c: [.5, .3, .16] }).box(.5, .04, .36);     // what it stands in: lit by the room
+    K.g.set({ l: 'plastic', c: [.3, .6, .3] });                          // the little world: lit by its own day
+    K.specks({ kind: 'snow', n: 40, at: [0, .25, 0], size: .003, box: [.2, .2, .15] });
+    return (P, t) => { P[0].turn(t * .4); };                             // moves what was put in K.part(1)
+  }
+};
+```
+
+It is about .5 m wide, .36 deep and .45 high, stands on y = 0 and looks at you along +z. Pick a holder that tells the story: a snow globe, a bottle, a suitcase, a birdcage. Think of what is seen from two metres first: one clear shape, two or three colours, and one thing that moves. The rest of what `K` can do is at the top of `worlds/shelf/tiny.js`. Look at it with `node tools/look.mjs shelf --shots m_yourname`.
+
+## A cat
+
+There is a cat in every world. It is heard before it is seen, likes to be come up to slowly, and once it has been stroked it is found for good: it meets you when you come back, has its portrait in the passport, and may be seen asleep in the shelf room.
+
+1. Give it a line in `CATS` in `engine/play/cat.js`: a name, a coat, one sentence, colours, and what it does with its day.
+2. Hide it at the end of `build`:
+
+```js
+hide(W, 'yourname', [{ x: -5, z: 14, y: .5, ry: .5, pose: 'loaf' }, { x: -3, z: 12 }], {
+  meet: [1.6, 8.2, .3],                                       // where it waits for you the next time, near the start
+  hint: 'It knows every stall by smell. Try behind the umbrellas.'     // on the To do page until it is found
+});
+```
+
+The first place is where it hides; the others are where it strolls to once it knows you. Give `y` where it sits on something, and `tight: true` where it has no room to stretch. Pick a place that asks for a little looking, a few steps off the way, with a metre of free ground beside it for you and for the camera. It carries a small light of its own that comes up as you come close, so it may well lie in the dark. `node tests/cats.mjs yourname` walks there from the start and strokes it.
+
+## Cards of the day
+
+Each day has one small task, the same for everybody, picked from the date. Give your world six to eight of them in `engine/play/cards.js`, each something of two to four minutes. The kinds are at the top of that file: a timed run in a kind time, something the world says has happened, a place to be (in a certain hour or weather if you like), a picture with something in it, and the cat. Ids never change once they are out, and new cards go at the end.
+
+**`W.tell(what, value)`** is how a world says that something has happened: `W.tell('mail', score)`, `W.tell('snowman')`. Call it at the moment it is done, every time and not only the first. It costs nothing when no card waits for it. Timed runs and the cat do it by themselves. `node tests/days.mjs cards yourname` does every card you wrote, and checks that not quite is not enough.
+
 ## Time and weather
 
 ```js
@@ -90,6 +132,8 @@ The menu then has a page for it, and any of them comes in over about three secon
 ```sh
 node tools/look.mjs yourname --size 640x360     # pictures, drawing calls and triangles for each view
 node tests/controls.mjs pad yourname            # and keys, touch, touch yourname portrait
+node tests/cats.mjs yourname                    # the cat can be reached, heard and stroked
+node tests/days.mjs cards yourname              # every card of the day can be done
 ```
 
 Give it a story test of its own in `tests/worlds/yourname.mjs`, which plays it from start to finish. The others are good to copy from.

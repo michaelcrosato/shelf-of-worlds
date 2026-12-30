@@ -4,46 +4,52 @@ import { Geo, LAYER } from '../../engine/gfx/geo.js';
 import { paintMap } from '../../engine/gfx/foliage.js';
 import { COMMON, SUN } from '../../engine/gfx/glsl.js';
 import { walls, cliff, bedColour } from './rock.js';
+import { soil, tone, lies, KINDS } from './soil.js';
+import { Floor } from '../../engine/gfx/floor.js';
 import * as P from './plan.js';
 const { sin, cos, max, min, abs, hypot, PI, floor, atan2 } = Math, { MAP, ROAD, LEN, AT, land, rock, whichRock, onRoad, side, at, noise, fbm, sm, mix, clamp, lake, river, RIVER, RAIL, onTrestle, tar, washboard, yard } = P;
 
 const RED = [.66, .305, .185], PALE = [.80, .43, .275], DUSK = [.52, .22, .135], ROADC = [.92, .665, .515], MUD = [.98, .82, .66];
 const mixc = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 // the colour the ground takes at a place
-export function earth(x, z, q = onRoad(x, z)) {
-  const n = fbm(x * .018, z * .018, 3), m = noise(x * .11 + 5, z * .11); let c = mixc(RED, n > .5 ? PALE : DUSK, abs(n - .5) * 2.2); const v = .86 + .28 * m; c = c.map(a => a * v); const l = lake(x, z); if (l < 9) c = mixc(MUD, c, sm((l + 3) / 12));
-  const d = rock(x, z); if (d < 14) c = mixc(c, [.70, .27, .14], .5 * (1 - sm(d / 14))); const r = river(x, z); if (r && r.d < 7) c = mixc([.42, .24, .15], c, sm((r.d - .3) / 5));
-  { const w = yard(x, z); if (w > 0) c = mixc(c, ROADC.map(k => k * (.80 + .20 * m)), w * .72); }
+export function earth(x, z, q = onRoad(x, z), kinds = soil(x, z)) {
+  const n = fbm(x * .018, z * .018, 3), m = noise(x * .11 + 5, z * .11); let c = mixc(RED, n > .5 ? PALE : DUSK, abs(n - .5) * 2.2); const v = .86 + .28 * m; c = tone(c.map(a => a * v), kinds); const l = lake(x, z); if (l < 9) c = mixc(MUD, c, sm((l + 3) / 12));
+  const d = rock(x, z); if (d < 14) c = mixc(c, [.70, .27, .14], .5 * (1 - sm(d / 14)) * (1 - .8 * kinds.k)); const r = river(x, z); if (r && r.d < 7) c = mixc([.42, .24, .15], c, sm((r.d - .3) / 5));
+  { const w = max(yard(x, z), P.spur(x, z) * .9); if (w > 0) c = mixc(c, ROADC.map(k => k * (.80 + .20 * m)), w * .72); }
   if (q) { const a = abs(q.d), e = q.w; if (a < e + 5) { const rut = Math.exp(-(((a - 1.05) / .5) ** 2)), k = 1 - sm((a - e + .4) / 2.4); let rc = ROADC.map(w => w * (.84 + .22 * noise(q.s * .06, q.d * .25) + .16 * rut - .10 * Math.exp(-((a / .55) ** 2)) - .12 * sm((a - 2) / 1.2) * noise(q.s * .13, q.d)));
     if (washboard(q.s) > .3) rc = rc.map(w => w * (1 + .07 * sin(q.s * 7))); if (r && r.d < 2) rc = mixc([.46, .28, .18], rc, sm(r.d / 2)); const sl = P.inS(q.s, P.SLOT[0] - 6, P.SLOT[1] + 6) ? sm(min(P.ds(q.s, P.SLOT[0] - 6), P.ds(P.SLOT[1] + 6, q.s)) / 26) : 0;
-    if (sl) rc = [rc[0] * (1 + .22 * sl), rc[1] * (1 - .08 * sl), rc[2] * (1 - .32 * sl)]; c = mixc(c, rc, k); } } return c;
+    if (kinds.k > .01) { const h = rc[0] / ROADC[0]; rc = tone(rc, kinds, 1).map(w => w * (.55 + .45 * h)); } if (sl) rc = [rc[0] * (1 + .22 * sl), rc[1] * (1 - .08 * sl), rc[2] * (1 - .32 * sl)]; c = mixc(c, rc, k); } } return c;
 }
 // what the painted map holds: sand, road gravel, lake mud, stony dirt
 // (how steep it is comes from a 2 m grid worked out once: asking the land four times for every dot is slow)
 const slopes = () => { const G = 2, w = Math.ceil(MAP.size[0] / G) + 2, d = Math.ceil(MAP.size[1] / G) + 2, H = new Float32Array(w * d), S = new Float32Array(w * d); for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) H[j * w + i] = land(MAP.org[0] + i * G, MAP.org[1] + j * G);
   for (let j = 1; j < d - 1; j++) for (let i = 1; i < w - 1; i++) { const k = j * w + i; S[k] = hypot(H[k + 1] - H[k - 1], H[k + w] - H[k - w]) / (2 * G); }
   return (x, z) => { const u = clamp((x - MAP.org[0]) / G, 0, w - 1.01), v = clamp((z - MAP.org[1]) / G, 0, d - 1.01), i = floor(u), j = floor(v), k = j * w + i; return mix(mix(S[k], S[k + 1], u - i), mix(S[k + w], S[k + w + 1], u - i), v - j); }; };
-export const splat = (R, steep = slopes()) => paintMap(R, MAP, 1024, (x, z) => { const q = onRoad(x, z), l = lake(x, z), n = noise(x * .09, z * .09), m = noise(x * .4, z * .4), r = river(x, z); let g = 0; if (q) g = 1 - sm((abs(q.d) - q.w - .2 + (m - .5) * 1.6) / 1.4); g = max(g, yard(x + (m - .5) * 1.4, z + (n - .5) * 2) * .9); const lk = (1 - sm((l + 2 + (n - .5) * 9) / 5)) * (1 - g); const sl = steep(x, z), d = rock(x, z); let st = max(sm((sl - .30 + (n - .5) * .3) / .22), (1 - sm((d - 2) / 9)) * .9, r ? 1 - sm((r.d - 1) / 5) : 0, sm((n * .7 + m * .3 - .56) / .30) * .8) * (1 - g) * (1 - lk); return [max(0, 1 - g - lk - st), g, lk, st]; });
+export const splat = (R, steep = slopes()) => paintMap(R, MAP, 1024, (x, z) => { const q = onRoad(x, z), l = lake(x, z), n = noise(x * .09, z * .09), m = noise(x * .4, z * .4), r = river(x, z); let g = 0; if (q) g = 1 - sm((abs(q.d) - q.w - .2 + (m - .5) * 1.6) / 1.4); g = max(g, yard(x + (m - .5) * 1.4, z + (n - .5) * 2) * .9, P.spur(x + (m - .5), z) * .85); const lk = (1 - sm((l + 2 + (n - .5) * 9) / 5)) * (1 - g); const sl = steep(x, z), d = rock(x, z); let st = max(sm((sl - .30 + (n - .5) * .3) / .22), (1 - sm((d - 2) / 9)) * .9, r ? 1 - sm((r.d - 1) / 5) : 0, sm((n * .7 + m * .3 - .56) / .30) * .8) * (1 - g) * (1 - lk); const o = soil(x, z).w, free = (1 - g) * (1 - lk), ston = max(o[0] * .95, o[4] * .55), plate = o[1] * .34 + o[3] * .40, soft = o[2]; st = mix(st, free, ston) * (1 - soft * .9); const pl = lk + plate * free * .8; st *= 1 - plate * .8; return [max(0, 1 - g - pl - st), g, pl, st]; });
 
 export function* ground(W) {
   const R = W.R, t = new Geo(1), map = splat(R); yield; t.set({ l: 'desert', c: [1, 1, 1] });
-  const vert = (x, y, z, c, ao = 1) => t.v(x, y, z, 0, 1, 0, 0, 0, c, ao);
+  const vert = (x, y, z, c, ao = 1, d = 99, s = 0) => t.v(x, y, z, 0, 1, 0, d, s, c, ao); // across the road and along it, for the ruts
   // ---- a strip that follows the road, fine across and along, and dips under the rest at its edges
   const N = ROAD.N, off = w => [-w - 11, -w - 8, -w - 5.4, -w - 3.6, -w - 2.3, -w - 1.5, -w - 1.0, -w - .5, -w - .05, -w + .6, -2.2, -1.45, -1.05, -.6, 0, .6, 1.05, 1.45, 2.2, w - .6, w + .05, w + .5, w + 1.0, w + 1.5, w + 2.3, w + 3.6, w + 5.4, w + 8, w + 11];
   const lim = (p, sg) => { let m = p.w + 11; for (let k = -6; k <= 6; k++) { const q = ROAD.P[(p.i + k + N) % N]; if (q.k * sg > .004) m = min(m, .80 / abs(q.k)); } return m; }; ROAD.P.forEach((p, i) => { p.i = i; }); ROAD.P.forEach(p => { p.eR = lim(p, 1); p.eL = lim(p, -1); });
   const gap = s => s > AT.tres0 + 1 && s < AT.tres1 - 1; let prev = -1; const nO = off(4).length; const edge = (n, a) => a > 0 ? ROAD.P[n % N].eR : ROAD.P[n % N].eL;
   for (let i = 0; i <= N; i++) { const p = ROAD.P[i % N]; if (gap(p.s)) { prev = -1; continue; } const st = t.p.length / 3;
-    off(p.w).forEach((o, j) => { const e = edge(i, o), d = clamp(o, -e, e), x = p.x - p.tz * d, z = p.z + p.tx * d, out = j === 0 || j === nO - 1; const y = land(x, z), q = onRoad(x, z); vert(x, y - (out ? .55 : 0), z, earth(x, z, q)); });
+    off(p.w).forEach((o, j) => { const e = edge(i, o), d = clamp(o, -e, e), x = p.x - p.tz * d, z = p.z + p.tx * d, out = j === 0 || j === nO - 1; const y = land(x, z), q = onRoad(x, z); vert(x, y - (out ? .55 : 0), z, earth(x, z, q), 1, d, i * ROAD.step); });
     if (prev >= 0) for (let j = 0; j < nO - 1; j++) { const a = prev + j, b = st + j; t.i.push(a, a + 1, b + 1, a, b + 1, b); } prev = st; } yield;
   // ---- the rest on a plain grid, with a hole where the strip lies
-  const C = 4, nx = Math.round(MAP.size[0] / C), nz = Math.round(MAP.size[1] / C), id = new Int32Array((nx + 1) * (nz + 1)), dep = new Float32Array((nx + 1) * (nz + 1));
+  const C = 4, nx = Math.round(MAP.size[0] / C), nz = Math.round(MAP.size[1] / C), id = new Int32Array((nx + 1) * (nz + 1)), dep = new Float32Array((nx + 1) * (nz + 1)), GY = new Float32Array((nx + 1) * (nz + 1));
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = MAP.org[0] + i * C, z = MAP.org[1] + j * C, q = onRoad(x, z), k = j * (nx + 1) + i; let e = -1; if (q && !gap(q.s)) { e = edge(q.i, q.d) - abs(q.d); } dep[k] = e; let y = land(x, z); const d = rock(x, z), r = d < 0 ? whichRock(x, z) : null;
-    if (r && (r.kind === 'slot' || r.kind === 'rim') && d < -6.2) y = r.top - .9; if (e > 0) y -= min(1.1, .22 + e * .12); id[k] = vert(x, y, z, r && y > r.foot + 8 ? bedColour(r.top - .5).map(v => v * .62) : earth(x, z, q)); if (j % 40 === 0 && i === 0) yield; }
+    if (r && (r.kind === 'slot' || r.kind === 'rim') && d < -6.2) y = r.top - .9; if (e > 0) y -= min(1.1, .22 + e * .12); GY[k] = y; id[k] = vert(x, y, z, r && y > r.foot + 8 ? bedColour(r.top - .5).map(v => v * .62) : earth(x, z, q)); if (j % 40 === 0 && i === 0) yield; }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (min(dep[a], dep[b], dep[c], dep[d]) > .6) continue; if ((i + j) & 1) t.i.push(id[a], id[c], id[b], id[b], id[c], id[d]); else t.i.push(id[a], id[c], id[d], id[a], id[d], id[b]); }
   // slopes, from the shape itself
   for (let i = 0; i < t.p.length; i += 3) { const x = t.p[i], z = t.p[i + 2], e = .7, gx = (land(x + e, z) - land(x - e, z)) / (2 * e), gz = (land(x, z + e) - land(x, z - e)) / (2 * e), l = hypot(gx, 1, gz); const d = rock(x, z);
     if (d < -4) { t.n[i] = 0; t.n[i + 1] = 1; t.n[i + 2] = 0; } else { t.n[i] = -gx / l; t.n[i + 1] = 1 / l; t.n[i + 2] = -gz / l; } } yield;
-  W.ground = W.add(t, { cells: [108, 108], ground: true, cast: true, dens: 0, terrain: { splat: map, tile: [.13, .19, .075, .17], lays: [LAYER.desert, LAYER.hardpack, LAYER.playa, LAYER.scree] }, bump: 1.1 }); W.groundTris = t.tris; yield;
+  // the ground as it is drawn: the strip by the road as it is, the rest straight between the corners of the grid
+  W.seen = (x, z, q) => { if (q && !gap(q.s) && abs(q.d) < edge(q.i, q.d) - .5) return land(x, z); const u = clamp((x - MAP.org[0]) / C, 0, nx - .001), v = clamp((z - MAP.org[1]) / C, 0, nz - .001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * (nx + 1) + i, a = GY[k], b = GY[k + 1], c = GY[k + nx + 1], d = GY[k + nx + 2]; if (dep[k] > 0 || dep[k + 1] > 0 || dep[k + nx + 1] > 0 || dep[k + nx + 2] > 0) return land(x, z);
+    return (i + j) & 1 ? (f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g)) : (g > f ? a + (d - c) * f + (c - a) * g : a + (b - a) * f + (d - b) * g); };
+  W.floor = new Floor(W, { kinds: KINDS, at: lies(W.seen, earth), cell: .75, n: 48, low: .78, ragged: 1.6 }); const mat = W.mat({ terrain: { splat: map, tile: [.13, .19, .075, .17], lays: [LAYER.desert, LAYER.hardpack, LAYER.playa, LAYER.scree] }, bump: 1.1 }); W.floor.dress(mat, { road: 1 });
+  W.ground = W.add(t, { material: mat, cells: [108, 108], ground: true, cast: true, dens: 0 }); W.groundTris = t.tris; yield;
 }
 export function* cliffs(W) { let tr = 0; for (const _ of walls((g, r) => { tr += g.tris; W.add(g, { cells: r.kind === 'slot' || r.kind === 'rim' ? [90, 90] : 0, cast: true, bump: 1.5, dens: 1 }); })) { void _; yield; } W.rockTris = tr; }
 

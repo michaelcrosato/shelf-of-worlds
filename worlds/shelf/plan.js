@@ -9,7 +9,8 @@ export const ROUND = { x: -4.5, y: 1.52, z: .08, r: .70 }, DORMER = { x0: 1.36, 
 export const SEAT = { x: -4.12, z: .08, w: 2.3, y: .46 }, CASE = { x: -4.31, z: -2.04, w: 1.78, d: .38, h: 2.16 }, LADDER = { z: -1.62, x0: -3.60, x1: -4.06, y: 2.22 };
 export const STOVE = { x: -2.62, z: 2.24, w: .86, d: .62, h: 1.34 }, CHAIR = { x: -1.12, z: 1.62, ry: -2.45 }, TABLE = { x: -.22, z: 2.10, r: .27, y: .56 }, STAND = { x: -.62, z: 2.42 };
 export const CABINET = { x: .52, z: 2.80, w: .94, d: .36, h: 1.42 }, DESK = { x: 2.2, z: 2.56, w: 1.76, d: .72, y: .76 }, STOOL = { x: 2.2, z: 1.86 }, HATCH = { x: 3.86, z: 2.42, w: .86, d: .80 }, RUG = { x: -.25, z: -.15, rx: 1.95, rz: 1.12 };
-export const START = [1.75, .60, -1.72, 0, 1.49];
+// you begin right beside the shelf, looking along it: four models on the right, the round window behind. SNUG: how near the camera is then; it draws back as you walk off
+export const START = [.06, -1.23, -1.75, 0, 1.27], SNUG = .57;
 // a place on the shelf for each world, left to right: along the north wall, round the corner, down the east wall. The more worlds there are, the closer they stand
 export function places(n) {
   const A = [-3.24, 3.30], B = [-1.90, 1.46], a = A[1] - A[0], b = B[1] - B[0], e = max(1, round(n * b / (a + b))), k = n - e, L = [];

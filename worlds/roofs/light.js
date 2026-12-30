@@ -50,7 +50,9 @@ const CITY = /* glsl */`
 `;
 // wet patches: flat dark mirrors in the low places of a roof, with the lit signs in them
 const WET = /* glsl */`
-  float pud=0.; if(N.y>.92){ float w=vn(vP.xz*.21+7.)*.62+vn(vP.xz*.63)*.26+vn(vP.xz*2.1)*.12; pud=smoothstep(.515,.555,w+(.55-A.a)*.10); float film=smoothstep(.36,.54,w); alb*=mix(1.,.50,film)*mix(1.,.55,pud); rough=mix(mix(rough,rough*.55,film),.035,pud); vec2 rp=vec2(vn(vP.xz*5.+uTime*.6),vn(vP.zx*5.-uTime*.5))-.5; Nb=normalize(mix(Nb,N+vec3(rp.x,0.,rp.y)*.012,pud)); }
+  float pud=0.; if(N.y>.92){ float w=vn(vP.xz*.21+7.)*.62+vn(vP.xz*.63)*.26+vn(vP.xz*2.1)*.12; pud=smoothstep(.515,.550,w+(.55-A.a)*.05); float film=smoothstep(.38,.54,w); alb*=mix(1.,.66,film)*mix(1.,.42,pud); rough=mix(mix(rough,rough*.52,film),.03,pud); vec2 rp=vec2(vn(vP.xz*5.+uTime*.6),vn(vP.zx*5.-uTime*.5))-.5; rp*=.012;
+    // rings where feet came down
+    if(pud>.02) for(int i=0;i<6;i++){ vec4 r=uDrip[i]; float age=uTime-r.z; if(age<0.||age>2.2) continue; vec2 k=vP.xz-r.xy; float l=length(k),q=l-age*.95; rp+=k/(l+.01)*sin(q*34.)*exp(-abs(q)*7.)*exp(-age*1.9)*r.w*.16; } Nb=normalize(mix(Nb,N+vec3(rp.x,0.,rp.y),pud)); }
 `;
 const SIGNS = /* glsl */`uniform sampler2D uSg; uniform vec4 uSgP[6],uSgU[6],uSgC[6];
 vec3 signs(vec3 p, vec3 r, float ro){ vec3 s=vec3(0.); for(int i=0;i<6;i++){ vec4 P=uSgP[i],U=uSgU[i],C=uSgC[i]; if(P.w<=0.) continue; vec3 n=vec3(-U.y,0.,U.x); float dn=dot(r,n); if(abs(dn)<.02) continue; float t=dot(P.xyz-p,n)/dn; if(t<0.||t>140.) continue; vec3 h=p+r*t-P.xyz; vec2 q=vec2(dot(h,vec3(U.x,0.,U.y))/U.z,h.y/U.w);
@@ -59,10 +61,10 @@ vec3 signs(vec3 p, vec3 r, float ro){ vec3 s=vec3(0.); for(int i=0;i<6;i++){ vec
 const swap = (f, a, b) => { if (!f.includes(a)) throw new Error('light.js: the shader has changed near ' + a.slice(0, 50)); return f.replace(a, () => b); };
 // called for every surface as it is made. o.facade: the city's walls; o.wet: roofs that hold water; o.crowd: people
 export function dress(m, o) {
-  let f = m.fragmentShader; Object.assign(m.uniforms, { uNight: UN.uNight, uWv: UN.uWv, uWc: UN.uWc, uBrk: UN.uBrk }); let head = HEAD; if (o.facade !== undefined) f = swap(f, FACADE_MAIN, CITY); if (!o.crowd) { m.uniforms.uBody = UN.uBody; head += BLOB; } if (o.wet) { Object.assign(m.uniforms, { uSg: UN.uSg, uSgP: UN.uSgP, uSgU: UN.uSgU, uSgC: UN.uSgC }); head += SIGNS; }
+  let f = m.fragmentShader; Object.assign(m.uniforms, { uNight: UN.uNight, uWv: UN.uWv, uWc: UN.uWc, uBrk: UN.uBrk }); let head = HEAD; if (o.facade !== undefined) f = swap(f, FACADE_MAIN, CITY); if (!o.crowd) { m.uniforms.uBody = UN.uBody; head += BLOB; } if (o.wet) { Object.assign(m.uniforms, { uDrip: UN.uDrip, uSg: UN.uSg, uSgP: UN.uSgP, uSgU: UN.uSgU, uSgC: UN.uSgC }); head += SIGNS + 'uniform vec4 uDrip[6];\n'; }
   f = swap(f, 'void main(){', head + 'void main(){'); f = f.includes('e=volE(vP,Nb);') ? swap(f, 'e=volE(vP,Nb);', 'e=wave(volE(vP,Nb),vP);') : f; const glow = o.facade !== undefined ? 'col+=wave(glo,vP);' : 'col+=wave(vCol.rgb*A.rgb*vFx.x,vP);'; f = o.cut ? swap(f, 'col+=alb*vFx.x;', 'col+=wave(alb*vFx.x,vP);') : swap(f, 'col+=vCol.rgb*A.rgb*vFx.x;', glow);
   if (!o.crowd) { f = swap(f, 'e*=vCol.a; col+=dif*e; amb=lum(dif*e);', 'float bl=blob(vP,N); e*=vCol.a*bl; col+=dif*e; amb=lum(dif*e);'); f = f.includes('e*=vCol.a; vec3 H=normalize(ld+V);') ? swap(f, 'e*=vCol.a; vec3 H=normalize(ld+V);', 'e*=vCol.a*mix(1.,blob(vP,N),.6); vec3 H=normalize(ld+V);') : f; }
-  if (o.wet) { f = swap(f, 'vec3 F0=mix(vec3(.04),alb,metal);', WET + 'vec3 F0=mix(vec3(.04),alb,metal);'); f = swap(f, 'vec3 env=textureLod(uEnv,', 'if(rough<.5&&N.y>.9) col+=F*wave(signs(vP,R,rough),vP)*1.1;\n  vec3 env=textureLod(uEnv,'); }
+  if (o.wet) { f = swap(f, 'vec3 F0=mix(vec3(.04),alb,metal);', WET + 'vec3 F0=mix(vec3(.04),alb,metal);'); f = swap(f, 'vec3 dif=alb*(1.-metal)', '/* still water looks brighter than it should: that is what makes a night street */ F=mix(F,vec3(.26+.74*pow(1.-nv,2.4)),pud); vec3 dif=alb*(1.-metal)'); f = swap(f, 'vec3 env=textureLod(uEnv,', 'if(rough<.5&&N.y>.9) col+=F*wave(signs(vP,R,rough),vP)*1.1;\n  R=normalize(mix(R,vec3(R.x,R.y*.34+.012,R.z),pud)); /* a puddle holds the skyline even when you look down into it */\n  vec3 env=textureLod(uEnv,'); }
   m.fragmentShader = f;
 }
 

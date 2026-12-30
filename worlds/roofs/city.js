@@ -8,7 +8,7 @@ import { UN } from './light.js';
 const { sin, cos, max, min, abs, hypot, floor, round, PI } = Math;
 // colour, kind of windows (0 brick with sashes, 1 offices, 2 big grids, 3 plain stone), how many are lit, colour of the coping
 export const WALLS = { brick: [[.46, .17, .11], 0, .50], brick2: [[.34, .15, .115], 2, .46], plum: [[.27, .13, .17], 0, .48], stone: [[.42, .37, .33], 3, .42], cream: [[.52, .43, .33], 0, .50], office: [[.20, .23, .28], 1, .62], hotel: [[.50, .30, .20], 0, .72], glass: [[.20, .24, .26], 1, .90], frame: [[.34, .33, .33], 3, .0] };
-const FLOOR = { tar: ['asphalt', [.50, .51, .58], .28], gravel: ['gravel', [.40, .40, .43], .5], tile: ['hexpaver', [.62, .50, .42], .42], wood: ['wood', [.52, .34, .22], .55], concrete: ['concrete', [.62, .62, .64], .3], glass: ['panel', [.3, .3, .3], .3] };
+const FLOOR = { tar: ['asphalt', [.66, .66, .72], .28], gravel: ['gravel', [.58, .56, .57], .5], tile: ['hexpaver', [.62, .50, .42], .42], wood: ['wood', [.52, .34, .22], .55], concrete: ['concrete', [.62, .62, .64], .3], glass: ['panel', [.3, .3, .3], .3] };
 const COPE = { l: 'concrete', c: [.92, .86, .80], u: .5 }, SOOT = { l: 'plastic', c: [.05, .052, .06], r: .1 };
 
 // a wall of windows from a to b, y0 to y1. Rows are counted down from the top, so the top floor is always whole

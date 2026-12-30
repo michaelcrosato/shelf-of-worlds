@@ -1,0 +1,18 @@
+name: eyes
+# pictures from a real browser when somebody asks for them: see tests/eyes.mjs
+on: { workflow_dispatch: { inputs: { what: { description: 'one job on each line, or parted by a bar: sizes:place;step;step', required: true } } } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - env: { WHAT: "${{ inputs.what }}", LOG: 1 }
+        run: |
+          IFS='|' read -r -d '' -a jobs <<< "$WHAT" || true
+          node tests/eyes.mjs "${jobs[@]}"

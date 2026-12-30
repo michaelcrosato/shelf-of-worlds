@@ -3,6 +3,7 @@ import { THREE } from '../../engine/world.js';
 import { Geo, random } from '../../engine/gfx/geo.js';
 import { Scatter, tints } from '../../engine/gfx/foliage.js';
 import { boulder, bedColour } from './rock.js';
+import { soil } from './soil.js';
 import * as P from './plan.js';
 const { sin, cos, PI, max, min, abs, hypot, atan2, floor } = Math, { land, onRoad, rock, whichRock, lake, river, MAP, STOP, RAIL, noise, sm, mix } = P;
 // a ribbed column along a bent line
@@ -29,7 +30,7 @@ function clump(seed, n, h, spread, w, c0, c1, o = {}) { const R = random(seed * 
 export const sage = s => clump(s, 58, .85, 1, .045, [.20, .17, .12], [.52, .56, .40], { base: .35, lean: .95, y: .05, mid: .62, fall: .35 });
 export const straw = s => clump(s, 26, .62, .8, .014, [.62, .40, .20], [1.15, .82, .42], { base: .16, lean: .7, fall: .1 });
 export const agave = s => clump(s, 24, .85, 1, .065, [.20, .28, .16], [.42, .50, .30], { base: .10, lean: 1.1, fall: .1, mid: .35 });
-function dead(seed) { const R = random(seed * 23 + 9), g = new Geo(seed); g.set({ l: 'timber', c: [.80, .66, .54], u: .8 });
+export function dead(seed) { const R = random(seed * 23 + 9), g = new Geo(seed); g.set({ l: 'timber', c: [.80, .66, .54], u: .8 });
   const go = (p, d, L, r, k) => { const q = [p.slice()], v = d.slice(); let x = p.slice();
   for (let i = 0; i < 4; i++) { v[0] += R(-.35, .35); v[1] += R(-.2, .25); v[2] += R(-.35, .35); const l = hypot(...v); for (let e = 0; e < 3; e++) { v[e] /= l; x[e] += v[e] * L / 4; } q.push(x.slice()); } g.tube(q, t => r * (1 - .62 * t), k > 1 ? 7 : 4, { keep: 1 });
   if (k > 0) for (let i = 0; i < 3; i++) go(q[2 + i % 3], [v[0] + R(-1, 1), v[1] * .6 + R(0, .7), v[2] + R(-1, 1)], L * R(.5, .75), r * .45, k - 1); }; go([0, -.2, 0], [.15, 1, .1], 2.5, .20, 2); return g; }
@@ -38,6 +39,9 @@ export function weed() { const R = random(11), g = new Geo(3);
   for (let k = 0; k <= n; k++) { const t = t0 + k / n * L, x = cos(t), y = sin(t) * cos(b), z = sin(t) * sin(b); const r = .46 * w * (1 + .10 * sin(t * 5 + i)); p.push([(x * cos(a) + z * sin(a)) * r, y * r, (-x * sin(a) + z * cos(a)) * r]); } g.set({ l: 'timber', c: [1.0, .74, .44].map(v => v * R(.7, 1.15)), u: 2 });
   g.tube(p, .010, 3, { keep: 1 }); } return g; }
 
+// what grows where: how much of it (sage, straw), and what it does to their colour; and what the loose stones are made of
+const GROWS = { sand: [1, 1, [1, 1, 1], [1, 1, 1]], basalt: [.35, .8, [.8, .78, .8], [1.05, .95, .8]], gypsum: [.5, .7, [1.15, 1.1, .95], [1.05, 1.05, .95]], dune: [.4, .75, [1.05, 1, .75], [1.12, 1, .75]], clay: [.7, .9, [.9, .85, .7], [1, .9, .8]], wash: [2.2, 1.6, [.72, 1.12, .60], [.62, .92, .48]] }, STONE = { basalt: [.20, .175, .175], gypsum: [1.25, 1.17, 1.05], dune: [.85, .55, .32], clay: [.46, .17, .11], wash: [.62, .53, .44] };
+const stoneAt = (x, z, c) => { const o = soil(x, z), q = STONE[o.name]; return q ? c.map((v, e) => v + (q[e] * (.75 + .5 * o.n) - v) * .85) : c; }, drift = (x, z, k, seed) => { const o = GROWS[soil(x, z).name] || GROWS.sand; return noise(x * .07 + seed, z * .07) * .75 + noise(x * .31, z * .31 + seed) * .25 > .62 - .17 * o[k]; }, hue = (x, z, k, c) => { const q = GROWS[soil(x, z).name][k + 2]; return c.map((v, e) => v * q[e]); };
 export function* plants(W) {
   const R0 = W.R, S = W.space, R = random(31), low = R0.quality.grass < .3, k = low ? .55 : R0.quality.grass < .6 ? .8 : 1.1, tint = W.mat({ tint: 1, sway: [.05, .010, .1, .9], side: THREE.DoubleSide, bump: .3 }), solid = W.mat({ tint: 1, bump: 1.4 }), green = W.mat({ tint: 1, bump: .2 }); W.scatters = [];
     const add = (m, L, list, o) => { if (list.length) W.scatters.push(new Scatter(R0, m, L, list, { cast: true, cell: 84, ...o })); };
@@ -48,14 +52,16 @@ export function* plants(W) {
   { const ok = (x, z) => clear(x, z, 3.2) && lake(x, z) > 10 && noise(x * .022, z * .022) > .40, L = [...beside(52, 5, ok, 8, 40), ...spots(64, ok, 9)];
     for (let s = 0; s < 3; s++) { const q = L.filter((_, i) => i % 3 === s).map(([x, z, ry, t]) => ({ x, z, y: land(x, z), ry, s: .62 + .62 * t, c: [.86 + .3 * t, .95 + .1 * t, .9] })); for (const p of q) S.post(p.x, p.z, .34 * p.s, { y1: p.y + 5 });
     add(green, [[cactus(s + 1).geometry(), 95], [cactus(s + 1, 1).geometry(), 520]], q, { cell: 120 }); } } yield;
-  { const near = (x, z) => clear(x, z, 1.4) && lake(x, z) > 2; const sg = [...beside(1300 * k, 15, (x, z) => near(x, z) && noise(x * .055, z * .055 + 4) > .44, 6, 42), ...spots(900 * k, (x, z) => near(x, z) && noise(x * .05, z * .05 + 4) > .52, 19)];
-    for (let s = 0; s < 2; s++) add(tint, [[sage(s + 1).geometry(), 175]], sg.filter((_, i) => i % 2 === s).map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .04, ry, s: [.8 + .8 * t, .7 + .7 * t, .8 + .8 * t], c: [.9 + .35 * t, .95, .95 - .3 * t] })), { add: {} });
-    const st = [...beside(2600 * k, 25, (x, z) => near(x, z) && noise(x * .09 + 7, z * .09) > .40, 5.4, 26), ...beside(1300 * k, 26, near, 5.2, 8.5), ...spots(600 * k, near, 29)];
-      add(tint, [[straw(1).geometry(), 95]], st.map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .03, ry, s: .7 + .9 * t, c: [1, .9 + .2 * t, .9] })), { cast: false }); add(tint, [[agave(2).geometry(), 130]], beside(120 * k, 35, near, 7, 30).map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .05, ry, s: .7 + .7 * t, c: [.95, 1, .9] })));
+  { const near = (x, z) => clear(x, z, 1.4) && lake(x, z) > 2; const sg = [...beside(1300 * k, 15, (x, z) => near(x, z) && drift(x, z, 0, 4), 6, 42), ...spots(900 * k, (x, z) => near(x, z) && drift(x, z, 0, 4), 19)];
+    for (let s = 0; s < 2; s++) add(tint, [[sage(s + 1).geometry(), 175]], sg.filter((_, i) => i % 2 === s).map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .04, ry, s: [.8 + .8 * t, .7 + .7 * t, .8 + .8 * t], c: hue(x, z, 0, [.9 + .35 * t, .95, .95 - .3 * t]) })), { add: {} });
+    const st = [...beside(2600 * k, 25, (x, z) => near(x, z) && drift(x, z, 1, 7), 5.4, 26), ...beside((low ? 700 : 1300) * k, 26, near, 5.2, 8.5), ...spots(600 * k, near, 29)];
+      add(tint, [[straw(1).geometry(), 95]], st.map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .03, ry, s: .7 + .9 * t, c: hue(x, z, 1, [1, .9 + .2 * t, .9]) })), { cast: false }); add(tint, [[agave(2).geometry(), 130]], beside(120 * k, 35, near, 7, 30).map(([x, z, ry, t]) => ({ x, z, y: land(x, z) - .05, ry, s: .7 + .7 * t, c: [.95, 1, .9] })));
       } yield;
   // stones: big blocks at the feet of the cliffs, middling ones about, and pebbles at the road's edge
   { const big = [], r = random(45); for (let i = 0; i < 2600 && big.length < 210; i++) { const x = r(-400, 400), z = r(-310, 285), d = rock(x, z); if (d < 1.2 || d > 24 || !clear(x, z, 3.5)) continue; if (r(0, 1) < d / 26) continue; const w = whichRock(x, z), t = r(0, 1) ** 2.4;
-    big.push([x, z, r(0, 6.3), .55 + 2.9 * t, w ? bedColour(w.top * r(.2, .95)) : [.8, .36, .2]]); } const mid = beside(260 * k, 47, (x, z) => clear(x, z, .9) && lake(x, z) > 3, 5.4, 34).map(([x, z, ry, t]) => [x, z, ry, .10 + .50 * t ** 4, bedColour(8 + 40 * t)]);
+    big.push([x, z, r(0, 6.3), .55 + 2.9 * t, stoneAt(x, z, w ? bedColour(w.top * r(.2, .95)) : [.8, .36, .2])]); } const mid = beside(260 * k, 47, (x, z) => clear(x, z, .9) && lake(x, z) > 3, 5.4, 34).map(([x, z, ry, t]) => [x, z, ry, .10 + .50 * t ** 4, stoneAt(x, z, bedColour(8 + 40 * t))]);
+    // and in families along the road: one big, a few middling, small ones round them
+    { const q = random(77); for (let i = 0; i < 34; i++) { const s = (i + q(-.3, .3)) / 34 * P.LEN, d = q(7.5, 12) * (q() < .5 ? -1 : 1), [x, z] = P.side(s, d); if (!clear(x, z, 2.6) || lake(x, z) < 4 || P.spur(x, z) > 0) continue; const n = 2 + floor(q(0, low ? 3 : 5)), S0 = q(.45, 1.15); for (let j = 0; j <= n; j++) { const a = q(0, 6.3), e = j ? S0 * q(.9, 2.2) : 0, X = x + cos(a) * e, Z = z + sin(a) * e; if (clear(X, Z, 1.6)) mid.push([X, Z, q(0, 6.3), j ? S0 * q(.16, .5) : S0, stoneAt(X, Z, bedColour(10 + 30 * q()))]); } } }
     for (const [x, z, , s] of [...big, ...mid]) if (s > .42) S.post(x, z, s * .78, { y1: land(x, z) + s * .7 });
     const all = [...big, ...mid].map(([x, z, ry, s, c], i) => ({ x, z, y: land(x, z) + s * .16, ry, rx: .25 * sin(i * 3.1), rz: .2 * sin(i * 1.7), s: [s, s * (.7 + .4 * ((i * .37) % 1)), s * (.8 + .4 * ((i * .73) % 1))], c: c.map(v => min(1.9, v * 1.05)) }));
     for (let e = 0; e < 3; e++) { const q = all.filter((_, i) => i % 3 === e); add(solid, [[boulder(e + 1).geometry(), 70], [boulder(e + 1, { nu: 8, nv: 5 }).geometry(), 330]], q, { cell: 110 }); } } yield;

@@ -50,3 +50,9 @@ export const inStreet = (x, z) => x > 10 && x < SQUARE[0] && z > STREET.z0 - .35
 export function height(x, z) { if (onQuay(x, z) || onMole(x, z)) return Q; if (inStreet(x, z)) return tread(x); return x < -118 ? max(grid(x, z), bay(x, z)) : grid(x, z); }
 export function kind(x, z) { if (onQuay(x, z) || onMole(x, z) || inStreet(x, z)) return 'stone'; if (x > SQUARE[0] && x < SQUARE[2] && z > SQUARE[1] && z < SQUARE[3]) return 'stone'; if (x < -118) { const h = bay(x, z); return h < .02 ? 'water' : h < 1.7 ? 'sand' : hypot(x - TOWER.x, z - TOWER.z) < 5 ? 'stone' : 'grass'; } const h = grid(x, z); if (h < .05) return 'water'; const p = path(x, z); if (p < 0) return 'gravel'; const d = shore(x, z); return d < 9 * beach(x) ? 'sand' : d < 2.4 ? 'stone' : 'grass'; }
 export { sm, mix, beach };
+// how much of a storm gets in where. The sea comes from the west: all of it in the open bay, less inside the mole and behind the headland, and more in the mouth
+// between the two, where it piles up. The same twice: for boats, and for the graphics card
+export const MOUTH = { x: -47, z: 9 };
+export const lee = (x, z) => 1 - .80 * sm((x + 60) / 34) * (1 - sm((z - 23) / 9)) + .34 * exp(-(((x + 57) / 14) ** 2) - ((z - 9) / 17) ** 2) - .42 * exp(-(((x + 168) / 17) ** 2) - ((z + 32) / 17) ** 2);
+export const LEE = 'float lee(vec2 q){ vec2 a=(q-vec2(-57.,9.))/vec2(14.,17.),b=(q-vec2(-168.,-32.))/17.; return 1.-.80*smoothstep(-60.,-26.,q.x)*(1.-smoothstep(23.,32.,q.y))+.34*exp(-dot(a,a))-.42*exp(-dot(b,b)); }';
+export const SEAS = [[46, 1.95, .10], [28, 1.15, .42], [17, .66, -.28], [10, .32, .75]], WIND = [.97, .24];

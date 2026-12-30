@@ -23,4 +23,12 @@ export default {
   felt2: { play: [-24, -8, Math.PI + .3] },
   felt3: { play: [-6, -58, Math.PI - .2] },
   felt4: { play: [36, 60, Math.PI + .5] },
+  // the ground at your feet, as a player sees it (engine/gfx/floor.js): felt, gravel, boards, concrete, tiles
+  ground1: { play: [-27, 99, Math.PI + .1] },
+  ground2: { play: [-7, 105, Math.PI + .25] },
+  ground3: { play: [33, 24, Math.PI + .2] },
+  ground4: { play: [-73, -4, Math.PI - .4] },
+  ground5: { play: [31, 112, Math.PI] },
+  low1: { eye: [-30.6, .75, 94.4], at: [-33, .25, 84], fov: 52 },
+  low2: { eye: [-2, 2.9, 104], at: [-9, 2.3, 96], fov: 52 },
 };

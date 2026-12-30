@@ -12,6 +12,8 @@ const lakeSlide = (x, z, ry, bx, bz, o = {}) => W => { const c = W.car; W.mover 
   const a = Math.atan2(c.x - bx, c.z - bz) + (o.turn || 0), e = o.e || 6.2; return { eye: [c.x + sin(a) * e, c.y + (o.up ?? .25), c.z + cos(a) * e], at: [c.x + cos(a) * (o.side || 0), c.y + (o.look ?? .7), c.z - sin(a) * (o.side || 0)], fov: o.fov || 50, t: .01 }; };
 // on foot, looking the way ry points
 const walk = (x, z, ry) => W => { if (W.mover !== W.feet) W.board(W.feet, true); W.dials?.show(false); return { play: [x, z, ry] }; };
+// standing d metres beside the road, looking along it (and turned a little), and the same place seen from knee height
+const beside = (s, d, t = 0) => W => { const [x, z, q] = side(s, d); return walk(x, z, q.ry + t)(W); }, low = (s, d, t = 0) => { const [x, z, q] = side(s, d), a = q.ry + t, y = P.land(x, z); return { eye: [x, y + .8, z], at: [x + sin(a) * 9, y + .25, z + cos(a) * 9], fov: 52 }; };
 export default {
   cover: lakeSlide(126, 122, 2.5, 6, 4, { sd: 1, k: 2.8, e: 6, up: .3, look: 1.8, side: 1.25, fov: 56, turn: -.13 }),
   driver: W => { drive(200, 1.2)(W); const c = W.car; return { eye: [c.x + sin(c.ry + .55) * 3.4, c.y + 1.0, c.z + cos(c.ry + .55) * 3.4], at: [c.x, c.y + .45, c.z], fov: 40, t: .01 }; },
@@ -32,5 +34,11 @@ export default {
   high: { eye: [-180, 150, 330], at: [60, 10, -40], fov: 60 }, high2: { eye: [330, 120, 250], at: [120, 10, -40], fov: 60 },
   // two players (tools/look.mjs canyon --two side): side by side down the road, and each somewhere of their own
   two: W => { for (const [p, d] of [[W.first, -1.7], [W.two, 1.7]]) W.as(p, () => { const [x, z, q] = P.side(330, d), c = W.car; if (W.mover !== c) W.board(c, true); c.put(x, z, q.ry); c.vx = Math.sin(q.ry) * 17; c.vz = Math.cos(q.ry) * 17; c.fresh = true; W.cam.snap(W.me, q.ry + Math.PI); W.input.value = k => k === 'go' ? .9 : 0; }); return { t: 1.1 }; },
-  race2: W => { for (const [p, s, d, v] of [[W.first, 1180, 0, 15], [W.two, 1168, 1.2, 17]]) W.as(p, () => { const [x, z, q] = P.side(s, d), c = W.car; if (W.mover !== c) W.board(c, true); c.put(x, z, q.ry); c.vx = Math.sin(q.ry + .3) * v; c.vz = Math.cos(q.ry + .3) * v; c.fresh = true; W.cam.snap(W.me, q.ry + Math.PI); W.input.value = k => k === 'go' ? .8 : 0; W.input.move.x = -.5; }); return { t: .8 }; }
+  race2: W => { for (const [p, s, d, v] of [[W.first, 1180, 0, 15], [W.two, 1168, 1.2, 17]]) W.as(p, () => { const [x, z, q] = P.side(s, d), c = W.car; if (W.mover !== c) W.board(c, true); c.put(x, z, q.ry); c.vx = Math.sin(q.ry + .3) * v; c.vz = Math.cos(q.ry + .3) * v; c.fresh = true; W.cam.snap(W.me, q.ry + Math.PI); W.input.value = k => k === 'go' ? .8 : 0; W.input.move.x = -.5; }); return { t: .8 }; },
+  // the ground at your feet, all round the loop (engine/gfx/floor.js): lake, clay, wash, basalt, gypsum, dune
+  g_lake: beside(214, -9, .3), g_clay: beside(680, 6, 0), g_wash: beside(912, 6.6, .25), g_basalt: beside(1150, -6, .1), g_white: beside(1560, 7, -.2), g_dune: beside(1960, -8, .15), g_yard: beside(20, 7, .2),
+  a_sand: low(2060, 9, 2.6), a_wash: low(940, 9, -2.4), a_basalt: low(1300, 6, 1.2), a_white: low(1600, 9, 2.6),
+  fence: from(1938, 0, 1.6, 1985, .5), birds: W => { const t = W.trees[0]; for (const b of W.ravens.L) b.fly = 0; const [x, z, q] = side(1940, 5); return { eye: [x, q.y + 1.5, z], at: [t.x, t.y + 3, t.z], fov: 44, t: .01 }; }, birds2: W => { const t = W.trees[0]; for (const b of W.ravens.L) { b.fly = .1; b.t = 1.2 + b.j * .5; } const [x, z, q] = side(1930, 2); return { eye: [x, q.y + 1.6, z], at: [t.x, t.y + 5, t.z], fov: 60, t: .1 }; }, crossing: { eye: [-60, 4.6, 232], at: [-67, 4.6, 244], fov: 60 }, devil: W => { const d = W.devils.L[0], [x, z] = side(1990, -30); Object.assign(d, { x, z, t: 6, life: 40, vx: .5, vz: 0 }); return from(1950, 1, 1.8, 1986, 3); },
+  l_lake: low(214, -8, .5), l_clay: low(660, 5, .2), l_wash: low(920, 7, .4), l_basalt: low(1120, -5.6, .1), l_white: low(1540, 6.4, -.2), l_dune: low(1950, -7, .2),
+  d_clay: drive(655, 2), d_basalt: drive(1110, 2), d_white: drive(1540, 2), d_dune: drive(1940, 2), d_dunes: drive(2040, 2),
 };

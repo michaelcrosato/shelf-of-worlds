@@ -28,7 +28,9 @@ export const CATS = [
   { id: 'jungle', name: 'Tikal', coat: 'Gold, dark rosettes', line: 'Is sure the temple was built round this very spot, and why.', kind: SPOT, a: [1.05, .56, .16], b: [.10, .055, .03], c: [1.2, 1.0, .74, .42], eye: [.45, 1.15, .30], band: 0, f: .88, size: 1.02, moods: ['sit', 'loaf', 'wash'] },
   { id: 'roofs', name: 'Soot', coat: 'Black all over', line: 'Has never once used the stairs.', kind: PLAIN, a: [.022, .022, .028], b: [.04, .04, .05], c: [.05, .05, .06, 0], eye: [1.4, 1.02, .10], band: [.20, .75, .85], f: 1.04, size: .94, moods: ['sit', 'loaf', 'wash', 'stretch'] },
   { id: 'fair', name: 'Tombola', coat: 'White, black and orange', line: 'Three colours, and lucky by all accounts, its own first.', kind: PATCH, a: [.96, .42, .10], b: [.045, .038, .036], c: [1.35, 1.24, 1.08, 1], eye: [1.1, .85, .14], band: [.75, .12, .55], f: 1.10, size: .94, moods: ['sit', 'wash', 'loaf'] },
-  { id: 'fox', name: 'Old Marrow', coat: 'Brown tabby, one bent ear', line: 'Has seen foxes before. Has seen all of it before.', kind: TABBY, a: [.44, .32, .20], b: [.11, .075, .05], c: [1.0, .90, .74, .45], eye: [.90, .80, .22], band: 0, f: .78, size: 1.06, bent: .8, moods: ['loaf', 'curl', 'sit'] }
+  { id: 'fox', name: 'Old Marrow', coat: 'Brown tabby, one bent ear', line: 'Has seen foxes before. Has seen all of it before.', kind: TABBY, a: [.44, .32, .20], b: [.11, .075, .05], c: [1.0, .90, .74, .45], eye: [.90, .80, .22], band: 0, f: .78, size: 1.06, bent: .8, moods: ['loaf', 'curl', 'sit'] },
+  { id: 'train', name: 'Clinker', coat: 'Smoke grey, a white bib', line: 'Has a seat on every train there is, and has never once shown a ticket.', kind: PLAIN, a: [.200, .220, .265], b: [.10, .11, .13], c: [1.35, 1.3, 1.22, .38], eye: [1.35, .70, .10], band: [.80, .08, .08], f: .92, size: .98, moods: ['loaf', 'curl', 'sit', 'wash'] },
+  { id: 'golf', name: 'Mulligan', coat: 'Brown tabby, cream below', line: 'Too large for the table by some way. Sleeps on it regardless.', kind: TABBY, a: [.56, .40, .25], b: [.15, .09, .05], c: [1.2, 1.04, .82, .52], eye: [.60, 1.0, .28], band: [.10, .40, .18], f: .62, size: 1.02, moods: ['curl', 'loaf', 'lie'] }
 ];
 export const catOf = id => CATS.find(c => c.id === id) || null;
 export const found = () => { try { const L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L.filter(id => catOf(id)) : []; } catch { return []; } };
@@ -79,7 +81,10 @@ vec3 coat(vec3 p,float hl,float sh){
     float v=tail?-p.z:leg?p.y:head?p.y*.9:-p.z,u=head?atan(p.x,p.z-.24)*.052:tail?atan(p.x,p.y-.305)*.020:leg?atan(X-.046,p.z-(p.z>0.?.10:-.18))*.022:atan(p.x,p.y-.265)*.064; float cu=u*165.,f=fract(cu)-.5,r=v*150.+abs(f)*1.15,k=fract(r); s=step(5.,mod(floor(r)+sd,9.)); if(head) s=step(.436,p.y); w*=.6; A*=.45+.95*sin(3.14159*k)*(1.-.55*smoothstep(.30,.5,abs(f))); B*=.45+.95*sin(3.14159*k)*(1.-.55*smoothstep(.30,.5,abs(f))); A*=1.6; B*=1.6; }
   // the pale parts, more of them the higher w: chin and muzzle, paws, bib, belly, socks, and half the face
   if(K!=2.&&w>.01){ float e=.004*n+.002*m; if(head){ float z=distance(vec3(X,p.y,p.z),vec3(.006,.378,.298)); pale=smoothstep(.0,.005,.014+.020*w-z+e*.7); if(w>.6) pale=max(pale,smoothstep(.0,.003,.0085-X+(.42-p.y)*.16+e*.4)*step(.27,p.z)); } else if(!tail){ pale=smoothstep(.0,.008,.022+(w>.3?.030:0.)+(w>.6?.052:0.)-p.y+e); if(w>.3) pale=max(pale,smoothstep(.0,.012,(p.z-.085)*.9-max(0.,p.y-.27)*.30-X*.55+w*.030-.025+e)*step(p.y,.352)*step(.12,p.y)); } }
-  vec3 c=mix(mix(A,B,s),vC.rgb*(K==5.?.85+.5*fract(p.y*150.):1.),pale); if(K==5.) c*=1.25; else c*=.93+.14*m; if(!tail&&!head&&X<.046&&p.z<.10&&p.z>-.22) c*=mix(.42,1.,smoothstep(.185,.232,p.y)); return c; }`).replace('alb*=hk;', 'alb*=hk*coat(vHair.xyz,hl,hSh);');
+  vec3 c=mix(mix(A,B,s),vC.rgb*(K==5.?.85+.5*fract(p.y*150.):1.),pale); if(K==5.) c*=1.25; else c*=.93+.14*m; if(!tail&&!head&&X<.046&&p.z<.10&&p.z>-.22) c*=mix(.42,1.,smoothstep(.185,.232,p.y)); return c; }`).replace('alb*=hk;', 'alb*=hk*coat(vHair.xyz,hl,hSh);')
+    // a light of its own for whoever is close, as if they held up a lantern: warm, from beside the eye and above. Where the cat is lit well already it adds next to nothing; a dark coat gets a sheen, and an edge that stands off a dark wall
+    .replace('// alpha carries', `{ vec3 La=texelFetch(uPose,ivec2(65,hRow),0).rgb; if(La.r>.002){ vec3 sd=normalize(vec3(V.z,1e-4,-V.x)),ld=normalize(V+vec3(0.,.85,0.)+sd*.55); float up=clamp(dot(N,ld)*.66+.34,0.,1.),e=1.-clamp(dot(N,V),0.,1.),fu=smoothstep(.0008,.006,hl); vec3 ad=La*(alb*up*up*1.15+fu*(vec3(.0085,.0075,.0072)*up+vec3(.20,.165,.14)*e*e*e*e*(.25+hSh)*(.45+.55*clamp(N.y+.4,0.,1.)))); col+=ad*(La.r*.10/(La.r*.10+dot(col,vec3(.3,.5,.2)))); } }
+  // alpha carries`);
 }
 const put = (a, o, v, w) => { a[o] = v[0]; a[o + 1] = v[1]; a[o + 2] = v[2]; a[o + 3] = w; };
 // the pack of a world: all its cats are in one drawing call, but for a knitted one, which has no fur
@@ -88,7 +93,7 @@ export class Clowder extends Pack {
   // on a barrel or a wall there is no floor to ask about: there the paws stand where it sits
   pose(b, dt) { this.perch = b.perch; super.pose(b, dt); }
   ground(x, z, y) { const f = super.ground(x, z, y), p = this.perch; return p !== undefined && f < p - .02 ? p : f; }
-  update(dt) { super.update(dt); const a = this.a, C = this.K, n = 102; for (const b of this.list) { const c = b.cat, r = b.row * n * 4; put(a, r + 68 * 4, c.a, c.kind || 0); put(a, r + 69 * 4, c.b, (c.f * 17) % 7); put(a, r + 70 * 4, c.c, c.c[3]); put(a, r + 71 * 4, c.band || [0, 0, 0], c.band ? 1 : 0); put(a, r + 64 * 4, c.eye, b.shut || 0); } void C; }
+  update(dt) { super.update(dt); const a = this.a, C = this.K, n = 102, R = this.W.R, lamp = 1.2 / max(.2, (R.U.uGain.value || 1) * (R.mOut?.uniforms.uGr.value.x || 1)); /* as bright on the screen in every world */ for (const b of this.list) { const c = b.cat, r = b.row * n * 4; put(a, r + 68 * 4, c.a, c.kind || 0); put(a, r + 69 * 4, c.b, (c.f * 17) % 7); put(a, r + 70 * 4, c.c, c.c[3]); put(a, r + 71 * 4, c.band || [0, 0, 0], c.band ? 1 : 0); put(a, r + 64 * 4, c.eye, b.shut || 0); const g = (b.glow || 0) * lamp; a[r + 260] = g; a[r + 261] = g * .80; a[r + 262] = g * .56; } void C; }
 }
 
 // ---- what they say. Soft, and each in a voice of its own (f); from far off only the round part of it comes through
@@ -124,9 +129,9 @@ class Cat {
   strike(p, now) { const b = this.b, w = POSE[p] || POSE.sit; this.pose = p; for (const k in b.want) b.want[k] = w[k] || 0; b.curl = p === 'curl' ? 1 : 0; if (now && b.k) for (const k in b.k) b.k[k] = b.want[k]; }
   say(n, k = 1) { const b = this.b; this.W.sound.play(this.c.fish ? 'catfish' : n, { x: b.x, y: b.y + .3, z: b.z, k, f: this.c.fish ? 210 : round(560 * this.c.f) }); }
   // who is about, how near and how fast
-  near() { const W = this.W, b = this.b, p = W.nearest(b.x, b.z); this.p = p; this.d = hypot(p.x - b.x, p.z - b.z, (p.y - b.y) * .8); this.v = (W.of(p) === W.who ? W.F : W.of(p)?.kept?.F)?.speed || 0; return this.d; }
+  near(dt = 0) { const W = this.W, b = this.b, p = W.nearest(b.x, b.z); this.p = p; this.d = hypot(p.x - b.x, p.z - b.z, (p.y - b.y) * .8); this.v = (W.of(p) === W.who ? W.F : W.of(p)?.kept?.F)?.speed || 0; const k = this.pet > 0 ? 1 : ease(max(0, min(1, (4.6 - this.d) / 2.8))); b.glow = (b.glow || 0) + (k - (b.glow || 0)) * min(1, dt * 2.2); return this.d; }
   update(dt) {
-    const b = this.b; if (!b) return; if (this.c.fish) return this.swim(dt); const W = this.W, d = this.near(), p = this.p, far = W.afar(b.x, b.z); b.visible = !this.gone; this.t -= dt; this.shy = max(0, this.shy - dt); if (dt <= 0) return; if (far > 60 && this.s === 'rest') return;
+    const b = this.b; if (!b) return; if (this.c.fish) return this.swim(dt); const W = this.W, d = this.near(dt), p = this.p, far = W.afar(b.x, b.z); b.visible = !this.gone; this.t -= dt; this.shy = max(0, this.shy - dt); if (dt <= 0) return; if (far > 60 && this.s === 'rest') return;
     if (this.pet > 0) return this.petted(dt); 
     // it hears you: the head comes round, a sleeper opens one eye
     const see = d < 7 && abs(p.y - b.y) < 4, to = wrap(atan2(p.x - b.x, p.z - b.z) - b.ry), nap = this.pose === 'curl' && this.s === 'rest'; this.heed += ((see ? 1 : 0) - this.heed) * min(1, dt * 3); const calm = this.pose === 'wash' && this.s === 'rest' ? .15 : 1; b.look += ((see ? max(-1.35, min(1.35, to)) * calm : .5 * sin(W.t * .23 + b.seed)) * (nap ? .25 : 1) - b.look) * min(1, dt * 3.4); b.nod += ((see && b.y > p.y + .5 ? .3 : 0) - b.nod) * min(1, dt * 3); b.ear = see ? max(-.8, min(.8, to)) * .6 : .3 * sin(W.t * .5 + b.seed);
@@ -136,7 +141,7 @@ class Cat {
     if (this.s === 'rest') { if (this.t < 0 && !this.o.still) this.next(); if (this.pose === 'stand' || this.pose === 'stretch') b.speed = 0; }
     else if (this.s === 'walk') { const g = this.go, e = amble(b, g.x, g.z, g.v || .9, dt, W, { stop: .10, r: .11 }); if ((e < .18 || this.t < 0) && !b.vy) { if (e > .5) { b.x = g.x; b.z = g.z; b.y = g.y ?? b.y; } b.speed = 0; this.s = 'rest'; b.ry = g.ry ?? b.ry; this.sits(); this.t = rnd(8, 18); this.strike(g.pose || this.mood()); } }
     // back again: it waits where you come in, and walks up to say so
-    else if (this.s === 'meet') { b.speed = 0; if (!this.looked) { this.looked = 1; if (d > 12 && !this.come(p)) return this.back(); } if (d < 6.5 && see) { this.say('catcall', .8); this.s = 'greet'; this.t = 9; this.strike('stand'); this.said = 0; } else if (d > 16 && far > 14) this.back(); }
+    else if (this.s === 'meet') { b.speed = 0; if (!this.looked) { this.looked = 1; if (d > 12) { if (!this.come(p)) this.back(); return; } /* it has moved: how far off it is comes out new next time */ } if (d < 6.5 && see) { this.say('catcall', .8); this.s = 'greet'; this.t = 9; this.strike('stand'); this.said = 0; } else if (d > 16 && far > 14) this.back(); }
     else if (this.s === 'greet') { if (d > 1.05) amble(b, p.x, p.z, d > 3 ? 2.0 : 1.1, dt, W, { stop: .9, r: .11 }); else { b.speed = 0; if (!this.said) { this.said = 1; this.say('catchirp', .9); W.as(W.of(p), () => W.input.rumble(0, .2, 160)); } b.ry += max(-2 * dt, min(2 * dt, wrap(to + (this.b.side || 1) * 1.1))); b.want.arch = .8; b.wag = .1; } if (this.t < 0) { this.strike('sit'); this.s = 'stay'; this.t = 14; } }
     else if (this.s === 'stay') { if (this.t < 0 || d > 9) this.leave(); }
     // the way home is its own affair: once nobody looks, it is there

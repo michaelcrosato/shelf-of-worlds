@@ -155,3 +155,7 @@ export const guarded = (s, sd) => { for (const [k, a, b] of EDGE) if (k === sd &
 // the way in past the pumps and out again, worn hard by everybody who ever stopped here
 export const YARD = [[-84, 181.4], [-62, 180.2], [-42, 176.4], [-26, 173.6], [-12, 173.4], [0, 174.6], [9, 180], [17, 188.4]];
 export const yard = (x, z) => { if (z < 164 || z > 194 || x < -92 || x > 26) return 0; let m = 99; for (let i = 1; i < YARD.length; i++) { const [a, b] = YARD[i - 1], [c, d] = YARD[i], u = c - a, v = d - b, t = max(0, min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); m = min(m, hypot(x - a - u * t, z - b - v * t)); } return 1 - sm((m - 1.7) / 1.7); };
+
+// a dirt track from the road down to the railway, with a crossing where they meet
+export const CROSS = { x: -66, z: RAIL.z(-66), from: [-66, 186] };
+export const spur = (x, z) => z < CROSS.from[1] || z > CROSS.z + 26 ? 0 : 1 - sm((abs(x - CROSS.x - 1.6 * sin((z - 186) * .09) * sm((z - 188) / 8) * sm((CROSS.z - 6 - z) / 8) * 1) - 1.7) / 1.5);

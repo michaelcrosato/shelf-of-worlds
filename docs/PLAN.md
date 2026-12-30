@@ -79,9 +79,9 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 
 | Round | What | State |
 | --- | --- | --- |
-| 9 | The shelf room; **Night train**; a card for the day, a cat in every world, and a page that measures how things run | next |
-| 10 | **Little golf**; a storm night in the harbour; the ground at your feet, first on the roofs and in the canyon | |
-| 11 | **House of doors**; an older wood for the fox and a year that turns; the ground piece in the village, the fair and on the moon | |
+| 9 | The shelf room; **Night train**; a card for the day, a cat in every world, and a page that measures how things run | done, 30 December |
+| 10 | **Little golf**; a storm night in the harbour; the ground at your feet, first on the roofs and in the canyon; light on the cats in dark places | done, 30 December |
+| 11 | **House of doors**; an older wood for the fox and a year that turns; the ground piece in the village, the fair, the park and on the moon | next |
 | 12 | **Painted valley**; the ghost ride; big coral and the small submarine | |
 | 13 on | Skate yard, small planets, valley of giants; the rest of the second chapters; languages; the sharpest pictures | |
 

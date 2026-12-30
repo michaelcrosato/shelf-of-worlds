@@ -8,7 +8,7 @@ import { album } from '../../engine/ui/album.js';
 import { MODELS } from '../models.js';
 import { WORLDS } from '../list.js';
 import { SCHEMES } from '../../engine/input/input.js';
-import { ROOM, ROUND, DORMER, START, SHELF, CABINET, DESK, NAPS, RUG, places, top } from './plan.js';
+import { ROOM, ROUND, DORMER, START, SNUG, SHELF, CABINET, DESK, NAPS, RUG, places, top } from './plan.js';
 import { Models, dressTiny } from './tiny.js';
 import { room, C, wood, brass } from './room.js';
 import { lamps, skies, town, flames, LOOK, outside } from './hours.js';
@@ -52,8 +52,8 @@ export const world = {
     W.sparks = new Sparks(W.R, { count: 60, size: .012 }); motes(W.R, { count: 150, size: .0035, fall: .012, sway: .10, box: 5, color: [1, .92, .8], alpha: .5, wind: 0 }); return {};
   },
   ready(W) {
-   W.feet.scheme = 'shelf'; W.board(W.feet, true); W.cam.snap(W.me, W.R.camera.aspect < 1 ? 1.14 : START[4]); W.goal = () => { for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(0, 0, been(W) ? `${been(W)} of ${W.worlds.length} worlds visited` : 'Step up to a model, and go in'); }; W.feet.o.r = .24; spots(W);
-      try { W.last = via() || localStorage.getItem('pw:shelf:last') || ''; } catch { W.last = ''; } const id = via(); via(''); W.back = id && comeOut(W, id) ? id : '';
+   W.feet.scheme = 'shelf'; W.board(W.feet, true); W.cam.snap(W.me, W.R.camera.aspect < 1 ? .80 : START[4]); W.goal = () => { for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(0, 0, been(W) ? `${been(W)} of ${W.worlds.length} worlds visited` : 'Step up to a model, and go in'); }; W.feet.o.r = .24; spots(W);
+      try { W.last = via() || localStorage.getItem('pw:shelf:last') || ''; } catch { W.last = ''; } const id = via(); via(''); W.back = id && comeOut(W, id) ? id : ''; W.snug = null; if (!W.back) { const k = W.cam.zoom = W.R.camera.aspect < 1 ? .72 : SNUG; W.snug = { k, x: W.me.x, z: W.me.z }; }
     W.taps = p => W.as(W.first, () => poke(W, p)); W.app.input?.when?.('tap', W.taps)?.when?.('poke', W.taps); W.app.sinking = false;
   },
   hello(W) {
@@ -69,7 +69,7 @@ export const world = {
     { name: 'Pictures pegged up', help: 'The last ones you took hang on the string over the shelf.', state: W.files.many ? String(min(9, W.files.many)) : 'None yet' }]; },
   menu: W => [...(W.worlds.length ? [{ name: 'Walk to a world', help: 'Pick one, and you walk up to it.', page: () => W.models.L.map(q => ({ name: q.world.title, help: q.world.line, state: W.app.cards?.[q.world.id] ? 'Been there' : '', go: () => { W.app.pause(false); walkTo(W, q.i); } })) }] : [])],
   before(W, dt) { W.all(() => steer(W, dt)); },
- update(W, dt) { common(W, dt); seen(W); own(W, dt); }, second(W, dt) { own(W, dt); }, use, weather(W, v) { W.sky = v; W.light?.(v.lamp * (W.lampK ?? 1), v.win); W.rainy.value = v.rain; W.models.wakes.value[31] = v.rain; W.models.wakes.value[30] = v.snow; W.skyC?.value.set(...v.win.map(x => x * .5));
+ update(W, dt) { common(W, dt); seen(W); own(W, dt); if (W.snug) snug(W, dt); }, second(W, dt) { own(W, dt); }, use, weather(W, v) { W.sky = v; W.light?.(v.lamp * (W.lampK ?? 1), v.win); W.rainy.value = v.rain; W.models.wakes.value[31] = v.rain; W.models.wakes.value[30] = v.snow; W.skyC?.value.set(...v.win.map(x => x * .5));
     if (W.townLit) W.townLit.visible = v.house > .05; W.sound?.rate?.('roof', v.rain); W.sound?.rate?.('panes', v.rain); },
  sounds(W) { const S = W.sound, [x, y, z] = W.fireAt; S.scene({ room: 'cabin', key: 7, packs: ['shelf'], music: 1 }); S.loop('fire', 'fire', { x, y, z, k: .8, near: 1.6 }); S.loop('roof', 'rain', { k: .30 }); S.loop('panes', 'pane', { x: -4.4, y: 1.5, z: 0, k: .7, near: 2 }); S.rate('roof', W.sky?.rain || 0);
     S.rate('panes', W.sky?.rain || 0); S.loop('clock', 'clockwork', { x: CABINET.x, y: 1.6, z: 2.8, k: .22, near: .9 }); S.song(ROOMTUNE(mood(W, 3))); },
@@ -82,6 +82,8 @@ export const been = W => W.worlds.filter(w => W.app.cards?.[w.id]).length;
 function roofed(S) { const f = S.inside.bind(S); S.inside = (x, y, z, r = 0) => y > top(z) - .10 - r || f(x, y, z, r); }
 // ---- what the whole room does in a frame
 let HP = null;
+// the camera begins close in and draws back as you walk off, unless somebody has set it as they like it
+function snug(W, dt) { const s = W.snug, c = W.cam; if (abs(c.zoom - s.k) > 1e-4) { W.snug = null; return; } if (s.off ||= hypot(W.me.x - s.x, W.me.z - s.z) > .6 || W.shotK > .5) { s.k = c.zoom = min(1, c.zoom + dt * .30); if (s.k >= 1) W.snug = null; } }
 // a cat that no camera can see, and nobody stands next to, is not drawn: there may be many, and each has a coat of fur
 const EYE = new THREE.Frustum(), LOOKS = new THREE.Matrix4(), BALL = new THREE.Sphere(new THREE.Vector3(), .95);
 function seen(W) {

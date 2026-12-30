@@ -45,6 +45,7 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `gfx/still.js`, `cells.js`, `cells-worker.js` | Still shapes in one call: cells in view, shorter lists for far off, sorted on a second thread |
 | `gfx/clouds.js`, `dust.js`, `turf.js`, `grove.js`, `extras.js`, `batch.js` | Clouds to fly through, dust and tyre marks, near grass, trees and far crowds that cost little, copies culled by view |
 | `gfx/lunar.js`, `prints.js` | Airless light with a torch, a starry sky with the Earth; foot prints, tracks and thrown dust |
+| `gfx/passing.js` | A country that goes by, for a world inside something that travels: the carriage stands still, and the land is bent along the line as it is drawn |
 | `gfx/foliage.js` | Trees that grow from rules, grass that bends round you, scattered rocks and plants, painted ground |
 | `gfx/water.js`, `wet.js`, `weather.js` | Lakes, a sea with real waves that boats ride, wet streets, rain, snow, steam, fire, sparks, flocks of birds and fish |
 | `play/space.js` | What is solid and what can be stood on |
@@ -52,12 +53,21 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `play/low.js`, `fish.js`, `lens.js` | Low gravity walking, a rod and a fight with a fish, a camera you look through and a log of its pictures |
 | `play/loose.js` | Loose things with weight: boxes and balls that push, stack, topple and sleep |
 | `play/trial.js` | Timed runs: gates, a clock, medals, a ghost of your best |
+| `play/cat.js` | The cat of every world, all from one mesh: its coat, moods and voice, how it hides, meets you and is stroked. Each carries a soft light of its own for whoever is close |
+| `play/day.js`, `cards.js` | The card of the day: worked out from the date, noticed by the game itself, kept in the passport |
 | `play/camera.js` | A camera that follows, keeps out of walls, and swings back behind you when left alone |
 | `play/life.js` | Walkers on paths, traffic that stops at lights and brakes for people, things to use, things to find |
 | `input/` | Controller, keyboard, mouse and touch as named actions. See [CONTROLS.md](CONTROLS.md) |
 | `audio/` | Every sound, instrument and tune, worked out in code and played back. No sound files. See [SOUND.md](SOUND.md) |
+| `audio/rails.js` | A night on the rails: wheels over the joints from inside and out, a tunnel, steam, a whistle, sliding doors, tea in cups |
 | `ui/` | First screen, menus, prompts and messages |
+| `ui/gauge.js` | How it runs: a page that measures twenty seconds of play, or goes through all worlds in turn, and says in plain words what it found. It sends nothing anywhere |
+| `ui/pages.js` | The last pages of the passport: the cats that know you, and the cards of the day by the month |
 | `kit/` | Ready-made houses, cars, bikes, animals and street furniture |
+
+### The shelf room
+
+`worlds/shelf` is a world like the others, and the way into them: every world stands on its shelf as a model (`worlds/<id>/model.js`, gathered in `worlds/models.js`). It says `home: true` in `worlds/list.js`, so nothing that counts worlds counts it. A model is one mesh with a small light and sky of its own (`tiny.js`), so each costs one call, and only those close by are awake. Going in is one move of the camera, through the glass, while the world behind it opens. The cats you have found sleep there, the pictures you took hang on a string, and the window shows the hour your own clock says.
 
 ### Pictures and the passport
 
@@ -86,9 +96,11 @@ Where it stands (start of each world at `low`, then the highest play view):
 | Reef | 97, 114 | 282, 351 | Moon | 121, 135 | 198, 239 |
 | Harbour | 125, 125 | 370, 370 | Jungle | 150, 150 | 350, 350 |
 | Village | 85, 85 | 333, 333 | Roofs | 74, 77 | 249, 277 |
-| Sky | 112, 112 | 311, 311 | | | |
+| Sky | 112, 112 | 311, 311 | Fair | 97, 104 | 265, 359 |
+| Fox | 43, 46 | 221, 234 | Train | 61, 93 | 259, 380 |
+| Shelf room | 25, 33 | 108, 173 | | | |
 
-The market and the harbour's start are still over, and the park by its shops by a hair: so many small things stand within a few steps of you that no far version helps.
+The market, the harbour's start and the lounge and sleeping car of the train are still over, and the park by its shops and the fair by its lane by a hair: so many small things stand within a few steps of you that no far version helps.
 
 - `npm run pictures -- <world>` prints calls and triangles for each view. Add `--phone --q low` to see a world as a phone draws it.
 - `BLANK=1 node tests/...` runs any test on a picture card that only counts (`tests/blank.mjs`), about ten times as fast.
