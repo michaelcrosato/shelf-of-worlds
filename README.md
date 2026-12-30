@@ -1,4 +1,4 @@
-# Playable worlds
+# A shelf of worlds
 
 Thirteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one.
 
@@ -15,8 +15,10 @@ Thirteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and 
 | **Jungle temple** | Climb and swing into a sleeping temple, and steer sunbeams with old mirrors to wake it | Drawn in code |
 | **Rooftops at blue hour** | Run, vault, slide and zip over a city at dusk with six parcels to deliver | Drawn in code |
 | **Moon base** | Bound about in low gravity, drive the rover, and bring the lights back on | Drawn in code |
+| **Lantern fair** | Ride the coaster and the big wheel, and win something silly at the stalls of a travelling fair | Drawn in code |
+| **Fox wood** | Be a young fox in an old wood with four seasons side by side: follow your nose and pounce | Drawn in code |
 
-Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did. A second controller lets a second person join in nine of the worlds, on a shared screen, and in six worlds the menu changes the time of day and the weather.
+Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did. A second controller lets a second person join in every world, on a shared screen, and in nine worlds the menu changes the time of day and the weather.
 
 "Drawn in code" means there are no model or picture files at all: every wall, tree, face, wave and sound is worked out by the scripts when the world opens. The Blender market is the one that downloads models (about 7 MB).
 

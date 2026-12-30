@@ -1,5 +1,5 @@
 {
-  "name": "playable-worlds",
+  "name": "shelf-of-worlds",
   "private": true,
   "type": "module",
   "description": "Small 3D worlds to play in a browser, all on one shared engine.",
