@@ -20,6 +20,7 @@ import { courts, courtStep, forgetCourts } from './courts.js';
 import { wake, wakeStep } from './wake.js';
 import { HOURS, weather, tinted } from './hours.js';
 import { TUNE, phraseNote } from './song.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, min, max, abs, hypot, sin, cos, floor } = Math, LEAF = [.30, .62, .16], DROP = [.62, .74, .74], EARTH = [.42, .36, .24];
 
 export const world = {
@@ -35,7 +36,8 @@ export const world = {
     const R = W.R; W.beams = W.look.beams; tinted(W); W.holds = new Holds(); W.pads = []; W.onceSaid = {}; for (const v of VINES) W.holds.vine({ ...v }); W.waterAt = (x, z) => abs(x - WELL.x) < WELL.w && abs(z - WELL.z) < WELL.w ? null : height(x, z) < -.05 ? 0 : null; W.flowAt = (x, z) => { const r = river(x, z), l = hypot(r[4], r[5]) || 1, k = r[0] < 0 ? .55 : 0; return [r[4] / l * k, r[5] / l * k]; };
     yield* land(W); waters(W); yield 'Waking the river'; yield* temple(W); loose(W); yield; yield* ways(W); yield* trees(W); yield* undergrowth(W); W.flowers = new Flowers(W); W.ropes = new Ropes(W); W.grass = new Turf(R, { mask: turfMask(W), height: .20, near: 4400, far: 3500 }); yield;
     W.sparks = new Sparks(R, { count: 130, size: .05, gravity: .6, fade: .8 }); W.bits = new Sparks(R, { count: 90, size: .040, gravity: 5, fade: 1.2, color: LEAF }); W.drops = new Sparks(R, { count: 150, size: .038, gravity: 9.5, fade: 1.1, color: DROP }); W.dust = W.bits; motes(R, { count: 320, size: .006, box: 17, fall: .03, wind: .25, sway: .5, color: [1, .95, .72], alpha: .7, sunK: 1.1 }); motes(R, { count: 26, size: .05, box: 26, fall: .75, wind: .6, sway: .9, shape: 'leaf', color: [.62, .55, .16], alpha: 1, sunK: .5 }); yield 'Waking the birds'; yield* life(W); yield* courts(W); wake(W); topSeat(W); W.onFlower = p => { W.sound.play('flower', { x: p.x, y: p.y, z: p.z, f: phraseNote(p.note + 3) }); W.sparks.burst(p.x, p.y + .5, p.z, 9, .45, [1, .85, .35]); };
-    return {};
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'jungle', [{ x: -7.6, y: 17.6, z: -11.9, ry: .5, pose: 'sit', tight: true }], { meet: [7.4, 100.6, .3], hint: 'It sits by the great stair of the temple, as if the stone round it had been carved for that.' }); return {};
   },
   first(W) { W.feet = new Foot(W.me, W); W.input.touch && (W.input.touch.keep = true); return W.feet; },
   ready(W) { const R = W.R; W.forest = { update: () => W.see() }; W.see = () => { const c = R.camera, f = R.focus || c.position, k = R.quality.lod; W.inside.visible = seesIn(c.position); { const p = c.position; W.flies.visible = W.night > .3 || p.y < 21.5 && p.x > -24 && p.x < 24 && p.z > -50 && p.z < 2; } W.grove.update(c, f); W.thicket.update(c, f); W.grass.update(c, W.me); void k; }; W.see(); W.trials = [treetop(W)]; },

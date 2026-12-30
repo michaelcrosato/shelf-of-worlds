@@ -16,7 +16,7 @@ export class Follow {
     const k = this.space ? this.space.clear(t.x, ty, t.z, ex, ey, ez) : 1, want = max(.12, k); this.fx += (want - this.fx) * (want < this.fx ? 1 : 1 - exp(-dt * 3.5)); const f = this.fx; ex = t.x + (ex - t.x) * f; ey = ty + (ey - ty) * f; ez = t.z + (ez - t.z) * f; const g = this.space ? this.space.height(ex, ez) + .22 : -1e9; if (ey < g && !this.free) ey = g;
     if (this.shake > 0) { this.shake = max(0, this.shake - dt * 2.4); const a = this.shake * this.shake * .09; ex += sin(this.t * 61) * a; ey += sin(this.t * 73 + 1) * a; }
     c.position.set(ex, ey, ez); const lx = tx - sy * cp * 3, ly = ty - sp * 3 + .1 * narrow, lz = tz - cy * cp * 3; c.up.set(0, 1, 0); c.lookAt(lx, ly, lz); this.close = hypot(ex - t.x, ey - ty, ez - t.z);
-    this.kick += ((t.fast || 0) - this.kick) * (1 - exp(-dt * 3)); const fov = this.fit(this.fov + 14 * narrow + this.kick * this.wide, this.fov); if (abs(fov - c.fov) > .02) { c.fov = fov; } c.updateProjectionMatrix();
+    this.kick += ((t.fast || 0) - this.kick) * (1 - exp(-dt * 3)); const fov = this.fit(this.fov + 14 * narrow + this.kick * this.wide, this.fov); if (abs(fov - c.fov) > .02) { c.fov = fov; } this.mind?.(c, dt); /* somebody may lean in for a closer look, and out again */ c.updateProjectionMatrix();
   }
   // half a screen that is very wide and low would see far too much to the sides
   fit(fov, base) { return this.half && this.c.aspect > 1.9 ? min(fov, 2 * Math.atan(1.12 / this.c.aspect) * 180 / PI + (fov - base) * .5) : fov; }

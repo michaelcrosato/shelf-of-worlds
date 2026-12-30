@@ -1,0 +1,15 @@
+// "Nightjar": the music of the train, written for it. The wheels keep the time, so there are no drums. A felt piano alone until the tuning fork is found, then bass and strings come to it one
+// by one as things go home, and a horn when the last climb begins. MORNING is what is played at the summit
+import { score, part, lean, under, broken, chords, line, held, shift } from '../../engine/audio/score.js';
+export const NIGHT = W => score({ bpm: 76, beats: 4, form: 'I A A B A C B A', mid: 60, bass: 41, n: 4, level: () => W.lively?.() ?? .3, parts: {
+  I: { chords: 'Dm9 | Bbmaj7 | Dm9 | C6' },
+  A: { chords: 'Dm9 | Am7 | Bbmaj7 | Fmaj7/A | Gm9 | Dm/F | Em7 A7sus | A7', tune: `-q a4e d5e e5q f5e e5e | c5h. -q | -q d5e f5e a5q g5e f5e | e5h. -q | -q bb4e d5e f5q e5e d5e | a4h. -q | g4q a4e bb4e d5q. c#5e | e5h. -q` },
+  B: { chords: 'Bbmaj7 | C6 | Am7 | Dm9 | Bbmaj7 | C6 | F | A7', tune: `f5q. e5e d5q f5q | g5h e5h | c5q. d5e e5q g5q | f5h. -q | d5q. e5e f5q a5q | g5q. f5e e5q c5q | a4w | -q c#5q e5q g5q` },
+  C: { chords: 'Gm9 | C9 | Fmaj7 | Dm9 | Gm9 | A7 | Dm9 | Dm9', tune: `-h d5q bb4q | c5q. d5e e5h | -h c5q a4q | a4h f4h | -h bb4q g4q | a4q. bb4e c#5h | d5w | -w` }
+}, band({ sec, i, pass, c, next, mel, h }) {
+  const n = W.quest?.got() ?? 0, m = W.music ? 1 : 0, rock = i % 2 ? '0 2 1 3 2 1 3 2' : '0 1 2 3 1 2 3 1', P = [part('felt', .15 + .03 * h, broken(c, rock, .5, .7))]; if (sec === 'I') return n > 1 ? [...P, part('pad', .05, held(c, 0, 0))] : P;
+  if (m || pass > 0 || sec !== 'A') P.push(part(m ? 'piano' : 'felt', .22, lean(mel))); if (n > 0) P.push(part('bass', .15, line(c, next, [[0, 0, 1.4], [1.5, 0, .4], [2, 5, 1.6]]))); if (n > 2) P.push(part('strings', .055 + .03 * h, held(c, 0, 0))); if (n > 3 && (sec === 'B' || pass > 1)) P.push(part('clarinet', .13, shift(under(mel, c), 0))); if (h > .6) P.push(part('horn', .11, held(c, 0, 0)), part('nylon', .09, broken(c, '2 3 2 1 2 3 2 1', .5, .6))); if (sec === 'C' && n > 1) P.push(part('bell', .035, [[0, c[0].up[3] + 12, 2]])); return P; } });
+export const MORNING = W => score({ bpm: 84, beats: 4, form: 'A B A B', mid: 64, bass: 43, n: 4, level: () => W.dawn ?? 1, parts: {
+  A: { chords: 'D | A/C# | Bm7 | G | D/F# | Em7 | G/A | A7', tune: `-q a4q d5q e5q | f#5h. e5q | d5h b4h | d5h. -q | -q a4q d5q f#5q | g5h f#5q e5q | d5h e5h | e5h. -q` },
+  B: { chords: 'G | A | F#m7 | Bm7 | G | A | D | D', tune: `b4q d5q g5q. f#5e | e5h. c#5q | c#5q e5q a5q. g5e | f#5h. d5q | b4q d5q g5q b5q | a5h g5q e5q | f#5w | -h. a4q` }
+}, band({ sec, i, pass, c, next, mel, h }) { void h; const P = [part('piano', .17, broken(c, '0 1 2 3 2 1 2 3', .5, .7)), part('bass', .17, line(c, next, [[0, 0, 1.9], [2, 5, 1.8]])), part('strings', .10, held(c, 0, 0)), part('horn', .16, lean(shift(mel, -12))), part('flute', .13, lean(mel))]; if (sec === 'B' || pass) P.push(part('choir', .06, held(c, 0, 0)), part('harp', .10, broken(c, '0 1 2 3', 1, .8))); if (i % 4 === 0) P.push(part('bell', .05, [[0, c[0].up[2] + 12, 3]])); void under; void chords; return P; } });

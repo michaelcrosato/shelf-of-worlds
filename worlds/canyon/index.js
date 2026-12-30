@@ -17,6 +17,7 @@ import { Fx } from './fx.js';
 import { pace, help } from './line.js';
 import { more, moreSpots, moreStep } from './more.js';
 import * as P from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const Trial = await import('../../engine/play/trial.js').then(m => m.Trial, () => null);
 const { PI, sin, cos, hypot, atan2, max, min, abs, random } = Math, { LEN, AT, at, side, onRoad, land, rock, lake } = P;
 const STEP = { gravel: 'gravel', sand: 'sand', lake: 'gravel', tarmac: 'stone', wood: 'wood', rock: 'stone' };
@@ -38,7 +39,9 @@ export const world = {
   *build(W) {
     harden(W.space); yield 'Laying down the rock'; yield* ground(W); yield 'Raising the walls'; yield* cliffs(W); yield* beyond(W); water(W); yield 'Opening the diner'; yield* furnish(W); yield 'Planting the cactus'; yield* plants(W); signs(W); shafts(W); mirage(W);
     yield 'Warming the engines'; W.fx = new Fx(W); W.fx.before(); W.rally = new RallySet(W, [0, 1, 2, 3]); yield; W.driver = W.crowd.person({ body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'bald', hat: 'racer', gloves: true, top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.92, .30, .06], at: { x: 0, z: 0 } });
-      W.driver.visible = false; folk(W); yield* more(W); W.ghostCar = ghostCar(W, 0); return {};
+      W.driver.visible = false; folk(W); yield* more(W); W.ghostCar = ghostCar(W, 0);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'canyon', [{ x: -9.5, y: 2.58, z: 152.75, ry: 2.6, pose: 'loaf' }], { meet: [-20.4, 173.8, 0], hint: 'In the heat of the day it keeps to the shade, behind the diner.' }); return {};
   },
   ready(W) {
     const c = W.car = new Car(W.me, W, { ...opts(W, 0), x: STALL[0], z: STALL[1], ry: STALL[2], enter: () => { const I = W.input; W.sound.play('rev', { k: .7 }); W.dials.show(true); W.boarded = (W.boarded || 0) + 1; if (W.boarded === 1) W.after(.1, () => W.ui.say(I.device === 'touch' ? '<b>Push the way you want to go.</b> The car does the pedals. Hold the round button to slide.' : `<b>${chip(W, 'go')} to go, ${chip(W, 'brake')} to stop, ${chip(W, 'slide')} to slide.</b> The road is a loop. Any way round is fine.`, 7)); }, leave: () => W.dials.show(false) });

@@ -33,7 +33,7 @@ export class Darkroom {
   tap(p) { if (this.mode === 'aim') this.focusAt(p[0], p[1]); }
   focusAt(x, y) { const S = this.snap, d = S.point(x / innerWidth, y / innerHeight); if (!d) return; if (!S.look.soft) S.look.soft = 1; const r = put('ring'); r.hidden = false; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); r.style.transform = `translate(${x}px,${y}px)`; this.ringT = 1.1; this.app.sound.play('ui'); }
   shoot() {
-    const A = this.app, I = A.input; A.sound.play('click'); I.rumble(.2, .7, 70); const r = this.snap.shoot({ title: this.name, day: today() }); if (!r) { A.ui.note('That picture did not come out. Try again in a moment.', 4); return; } this.sheet(false, true); this.mode = 'look'; this.keys(0); I.setMenu(true); const f = put('flash'); f.hidden = false; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); setTimeout(() => { f.hidden = true; }, 500);
+    const A = this.app, I = A.input; A.sound.play('click'); I.rumble(.2, .7, 70); const r = this.snap.shoot({ title: this.name, day: today() }); if (!r) { A.ui.note('That picture did not come out. Try again in a moment.', 4); return; } A.day?.shot(A.world); this.sheet(false, true); this.mode = 'look'; this.keys(0); I.setMenu(true); const f = put('flash'); f.hidden = false; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); setTimeout(() => { f.hidden = true; }, 500);
     this.view.open(r.canvas, { world: A.world.id, title: this.name, done: () => { if (this.mode !== 'look') return; this.mode = 'aim'; I.setMenu(false); I.touch.show(true); } });
   }
   // ---- what goes round the picture, drawn over the screen

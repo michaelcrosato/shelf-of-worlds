@@ -21,6 +21,7 @@ import '../../engine/audio/shore.js';
 import { NETS, SOFT, DUSK, DANCE, INN } from './song.js';
 import { mood } from '../../engine/audio/score.js';
 import { MAP, BOUNDS, WIDE, JETTY, ISLE, TOWER, BANK, RIBS, FAIR, tunnel, Q, TOP, STREET, SQUARE, LIGHT, PIERS, QUAY, MOLE, height, kind } from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, sin, cos, hypot, max, min, abs } = Math, SAVE = 'pw:harbour:lit', HOUR = 'pw:harbour:hour', SEEN = 'pw:harbour:seen', store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
 const saved = v => { try { return v === undefined ? localStorage.getItem(SAVE) : v === null ? localStorage.removeItem(SAVE) : localStorage.setItem(SAVE, v); } catch { } };
 const WHERE = ['The first buoy is lit', 'Another one lit', 'The outer reef is marked', 'The far buoy is lit'];
@@ -54,7 +55,9 @@ export const world = {
     W.sparks = new Sparks(R, { count: 90, size: .04, gravity: 2.4, fade: .8 }); motes(R, { count: 220, size: .006, box: 15, fall: .02, wind: .4, sway: .5, color: [1, .86, .60], alpha: .4, sunK: .6, near: 1.4 });
     W.lit = !!saved(); W.quest = new Quest(W, { items: W.buoys.map((b, i) => ({ x: b.x, z: b.z, y: 0, up: 4.2, where: WHERE[i], b })), words: 'Four channel buoys are dark', after: W.lit ? 'The fleet is home' : 'Climb the lighthouse and light the lamp', take: it => take(W, it) }); W.quest.items.forEach(it => { it.b.on = it.got; it.b.k = it.got ? 1 : 0; }); if (W.lit && !W.quest.done) { W.quest.items.forEach(it => { it.got = true; it.b.on = true; it.b.k = 1; }); W.quest.done = true; W.quest.save(); }
     // on foot the mark shows the way to the boat, in the boat to the nearest dark buoy
-    const near = W.quest.nearest.bind(W.quest); W.quest.nearest = p => W.mark ? { it: W.mark, d: 0 } : W.mover === W.boat || !W.boat ? near(p) : { it: { x: W.boat.x, z: W.boat.z, y: W.boat.y, up: 2.4 }, d: 0 }; spots(W); moreSpots(W); return {};
+    const near = W.quest.nearest.bind(W.quest); W.quest.nearest = p => W.mark ? { it: W.mark, d: 0 } : W.mover === W.boat || !W.boat ? near(p) : { it: { x: W.boat.x, z: W.boat.z, y: W.boat.y, up: 2.4 }, d: 0 }; spots(W); moreSpots(W);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'harbour', [{ x: -22.5, y: 1.78, z: 24.8, ry: .4, pose: 'sit', tight: true }], { meet: [9.8, .2, 1.7], hint: 'Somebody counts the boats in every evening, from a seat on the mole.' }); return {};
   },
   ready(W) { W.makeBoat(W.me); W.trials = [channel(W)]; W.light.keep(); W.gold = store(HOUR) === 'gold'; W.seen = new Set((store(SEEN) || '').split(',').filter(Boolean)); W.e = W.lit && !W.gold ? 1 : 0; W.n = W.e; W.swap = true; if (W.fire && W.seen.has('beacon')) W.fire.on = true; if (W.lit) { for (const f of W.fleet) dock(f); W.light.evening(W.e, W, true); } else { W.light.sk = W.light.ek = 0; W.light.evening(0, W); } },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The fleet is due back, and the lights are out.</b> Take the launch from the south pier, light the four buoys, then the lighthouse.', 9); },

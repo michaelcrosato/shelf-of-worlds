@@ -13,4 +13,5 @@ import * as jungle from './jungle/passport.js';
 import * as roofs from './roofs/passport.js';
 import * as fair from './fair/passport.js';
 import * as fox from './fox/passport.js';
-export const PAGES = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox };
+import * as train from './train/passport.js';
+export const PAGES = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train };

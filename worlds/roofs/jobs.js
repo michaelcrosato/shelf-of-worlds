@@ -53,7 +53,7 @@ export const stars = j => max(1, min(5, 5 - Math.ceil(max(0, j.t / j.r.tell.par 
 const COIN = ['', 'a kind word and one coin', 'two coins', 'three coins', 'four coins', 'five coins, all they had in their pocket'];
 function give(W, r) {
   const j = W.job, n = stars(j), q = W.quest.items[r.i], old = W.tips[r.id]; W.job = null; W.trail.off(); W.trail.mark(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); W.after(20, () => { if (!r.out) return; r.out = false; r.m.visible = true; });
-  const better = !old || n > old.n || n === old.n && j.t < old.t; if (better) { W.tips[r.id] = { n, t: round(j.t * 10) / 10 }; keep('tips', W.tips); } W.sound.play('tip', { n }); W.after(.35, () => W.sound.play('take')); W.input.rumble(.5, .7, 220);
+  W.tell?.('parcel', n); const better = !old || n > old.n || n === old.n && j.t < old.t; if (better) { W.tips[r.id] = { n, t: round(j.t * 10) / 10 }; keep('tips', W.tips); } W.sound.play('tip', { n }); W.after(.35, () => W.sound.play('take')); W.input.rumble(.5, .7, 220);
   W.ui.clock({ time: clock(j.t), big: false, of: `Tip ${n} of 5`, gap: old && better ? 'Best yet' : '', ahead: true, medal: n > 4 ? 0 : n > 3 ? 1 : n > 2 ? 2 : -1, name: '', over: false }); W.after(6, () => { if (!W.job && !W.trial) W.ui.clock(null); });
   W.ui.say(r.tell.done, 8); W.after(8.2, () => { if (!W.job && !W.trial?.on) W.ui.say(`The tip is <b>${COIN[n]}</b>${j.falls ? '. Without a fall it is more' : n < 5 ? '. Quicker and smoother gives more' : ''}.`, 5); }); scene(W, r.id); if (q.got) W.goal(); else W.quest.take(q);
 }
@@ -126,7 +126,7 @@ export const things = W => {
 // where the marker points once every parcel is home: the nearest vane still stuck
 export const spot = W => { if (W.quest.done || W.seek > 0) { let b = null, d = 1e9; for (const v of W.vanes) if (!v.got) { const e = hypot(v.x - W.me.x, v.z - W.me.z); if (e < d) { d = e; b = v; } } if (b) return { x: b.x, z: b.z, y: b.y, up: 2.6 }; } return null; };
 export const forget = W => { for (const k of ['tips', 'vanes', 'chain', 'seen']) keep(k, null); void W; };
-export const chainBest = (W, n) => { if (n <= (W.best || 0) || n < 3) return false; W.best = n; keep('chain', n); return true; };
+export const chainBest = (W, n) => { W.tell?.('moves', n); if (n <= (W.best || 0) || n < 3) return false; W.best = n; keep('chain', n); return true; };
 export const seen = v => v === undefined ? read('seen', 0) : keep('seen', v);
 
 // every frame: the clock of a round, being nearly there, the strokes of the tower

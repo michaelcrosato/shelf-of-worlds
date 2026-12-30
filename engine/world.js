@@ -52,6 +52,8 @@ export class World {
   on(what, a) {
     const S = this.sound, I = this.input; if (what === 'step') { S.step(a.kind, a.k); this.def.step?.(this, a); } else if (what === 'jump') S.play('jump'); else if (what === 'land') { if (a > 2.5) { S.play('land', { k: Math.min(1.2, a / 6) }); I.rumble(Math.min(.7, a * .06), .2, 70); if (a > 7) this.cam.shake = Math.min(.7, a * .05); } } else if (what === 'bump') { S.play('bump', { k: Math.min(1, a / 8) }); } else if (what === 'horn') S.play('horn', a); this.def.on?.(this, what, a);
   }
+  // something was just done or scored here: whoever keeps the card of the day hears of it (play/day.js)
+  tell(what, v = 1) { this.app.day?.heard(what, v, this); }
   goal() { const q = this.quest; if (q) for (const u of this.two ? [this.app.ui, this.two.ui] : [this.ui]) u.goal(q.got(), q.items.length, q.text()); }
   // ---- two players
   as(p, f) { const c = this.who; if (!p || p.gone || p === c) return f(); this.hand(p); try { return f(); } finally { this.hand(c); } }
@@ -78,7 +80,7 @@ export class World {
   }
   // player two goes: everything of theirs is put away
   part() {
-    const p = this.two; if (!p) return; this.hand(this.first); for (const t of this.trials || []) t.rival = null; this.as(p, () => { this.trial?.stop(true); this.mover?.leave?.(); this.def.leave?.(this); this.ui.prompt('use', ''); this.ui.hush(); this.ui.way(null); this.ui.other(null); this.ui.clock(null); this.ui.gauge(null); this.ui.lens(null); }); for (const id of [...(this.app.sound.loops?.keys?.() || [])]) if (String(id).endsWith('#2')) this.app.sound.drop(id); p.kept.me.visible = false; p.gone = true; for (const m of this.everyone) m.lods?.[0].m.layers.set(0); this.tasks = this.tasks.filter(k => !(k.on && k.who === p)); this.two = this.crowd.guest = null; this.cam.half = this.lean = false; this.app.sound.side = 0; this.app.ui.other?.(null); this.R.share(null); this.goal();
+    const p = this.two; if (!p) return; this.hand(this.first); for (const t of this.trials || []) t.rival = null; this.as(p, () => { this.trial?.stop(true); this.mover?.leave?.(); this.def.leave?.(this); this.ui.prompt('use', ''); this.ui.hush(); this.ui.way(null); this.ui.other(null); this.ui.clock(null); this.ui.gauge(null); this.ui.lens(null); this.ui.hear?.(null); }); for (const id of [...(this.app.sound.loops?.keys?.() || [])]) if (String(id).endsWith('#2')) this.app.sound.drop(id); p.kept.me.visible = false; p.gone = true; for (const m of this.everyone) m.lods?.[0].m.layers.set(0); this.tasks = this.tasks.filter(k => !(k.on && k.who === p)); this.two = this.crowd.guest = null; this.cam.half = this.lean = false; this.app.sound.side = 0; this.app.ui.other?.(null); this.R.share(null); this.goal();
   }
   // ---- a frame
   step(dt, playing) {
@@ -102,7 +104,7 @@ export class World {
   onto(px, py, pz) { const v = (this.wv ||= new THREE.Vector3()).set(px, py, pz), c = this.R.camera, [w, h] = this.dims(); v.applyMatrix4(c.matrixWorldInverse); const back = v.z > -.1; if (back) { v.z = -.1 - Math.abs(v.z) * .02; } v.applyMatrix4(c.projectionMatrix); let x = v.x, y = v.y; if (back) { x = Math.sign(x || 1) * 2; } const m = .86, k = Math.max(1, Math.abs(x) / m, Math.abs(y) / .78); x /= k; y /= k; return { x: (x * .5 + .5) * w, y: (.5 - y * .5) * h, out: k > 1 }; }
   // a small number over the other player, once they are some way off
   mate() { const o = (this.who === this.first ? this.two : this.first), m = o.kept.me || this.me, d = Math.hypot(m.x - this.me.x, m.y - this.me.y, m.z - this.me.z); if (d < 9) return null; const q = this.onto(m.x, m.y + 2.1, m.z); return { ...q, text: `${o.n + 1}${d > 30 ? '  ' + Math.round(d) + ' m' : ''}` }; }
-  close() { this.part(); this.live = false; this.ui.clock(null); this.def.close?.(this); this.sound.clear(); this.ui.prompt('use', ''); this.ui.hush(); this.ui.way(null); }
+  close() { this.part(); this.live = false; this.ui.clock(null); this.def.close?.(this); this.sound.clear(); this.ui.prompt('use', ''); this.ui.hush(); this.ui.way(null); this.ui.hear?.(null); }
 }
 export const HERO = { body: 'hoodie', legs: 'pants', shoe: 'sneaker', hair: 'short', bag: 'satchel', top: [.08, .46, .42], trim: [.9, .55, .15], pants: [.13, .12, .20], hairc: [.10, .055, .06], skin: [.62, .38, .26] };
 // a thread of gold on your clothes, once every stamp is in the passport

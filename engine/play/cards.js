@@ -1,0 +1,120 @@
+// The cards of the day, half a dozen for each world, each something of two to four minutes that the game can see for itself (engine/play/day.js looks after them).
+//   kind 'run':   a timed run, `trial` by its id, in `under` seconds: a kind time, between bronze and silver. `clean`: with no gate missed, however long it takes
+//   kind 'tell':  the world says so (W.tell): `what`, and `least` or `most` for a number. `id` picks one of several
+//   kind 'place': be there. `at`: [x, z, how near, y if the height matters], `sky`: only in that weather or at that hour
+//   kind 'photo': a picture with something in it. `of`: [x, y, z] or 'cat', `from`: how far off it may be
+//   kind 'cat':   stroke the cat
+// `row`: the line of the To do page that takes you there, or starts it. Each world: ids never change, new ones go at the end
+const all = {
+  market: [
+    { id: 'shift', kind: 'tell', what: 'shift', least: 70, row: /shift/i, title: 'A shift at the bar', words: 'Serve at the noodle bar until the tips come to 70.' },
+    { id: 'bowls', kind: 'tell', what: 'bowls', least: 8, row: /Bowl Tower/, title: 'Eight bowls high', words: 'Stack eight bowls on the arcade machine by the canal.' },
+    { id: 'shrine', kind: 'place', at: [-26.6, -10, 3.2], title: 'The lamp over the water', words: 'Cross the little bridge and stand before the stone otter.' },
+    { id: 'dry', kind: 'place', at: [-14.5, 2, 5], sky: 'clear', title: 'After the rain', words: 'Let the rain stop, then stand by the canal and look.' },
+    { id: 'heron', kind: 'photo', of: [-27.1, 3.7, 1.85], from: 26, title: 'Who painted that?', words: 'Bring back a picture of the heron on the wall by the canal.' },
+    { id: 'cat', kind: 'cat', title: 'A friend among the bins', words: 'Find the market cat, and stroke it.' }
+  ],
+  park: [
+    { id: 'lap', kind: 'run', trial: 'lap', under: 78, title: 'Once round, briskly', words: 'Ride once round the park in 1:18.' },
+    { id: 'fetch', kind: 'tell', what: 'fetch', least: 3, row: /Fetch/, title: 'Three out of the air', words: 'Throw for the loose dog until it catches three in a row.' },
+    { id: 'ducks', kind: 'tell', what: 'ducks', least: 6, row: /ducks/i, title: 'Company for lunch', words: 'Feed the ducks until six of them are round you.' },
+    { id: 'rock', kind: 'place', at: [88, 20, 7], title: 'Top of the rock', words: 'Climb the big grey rock across the lawn.' },
+    { id: 'band', kind: 'place', at: [62, 58, 9], sky: 'evening', title: 'Evening by the bandstand', words: 'Wait for evening, and be at the bandstand.' },
+    { id: 'fountain', kind: 'photo', of: [62, 2.2, -18], from: 34, title: 'Water in the air', words: 'Bring back a picture of the fountain.' },
+    { id: 'cat', kind: 'cat', title: 'The warm stone', words: 'Find the park cat, and stroke it.' }
+  ],
+  reef: [
+    { id: 'current', kind: 'run', trial: 'current', under: 41, title: 'With the current', words: 'Ride the current in 41 seconds.' },
+    { id: 'shot', kind: 'tell', what: 'shot', least: 3, of: 'stars', title: 'Three stars', words: 'Take a picture of something living that is worth three stars.' },
+    { id: 'ship', kind: 'place', at: [6, -104, 20, -33], title: 'The second ledge', words: 'Dive to the great ship below the ruins.' },
+    { id: 'plaza', kind: 'place', at: [0, -43, 11, -23], title: 'The drowned square', words: 'Swim down to the mosaic, and stay a moment.' },
+    { id: 'wreck', kind: 'photo', of: [-33, -22, -46], from: 30, title: 'Old ribs', words: 'Bring back a picture of the small wreck below the wall.' },
+    { id: 'cat', kind: 'cat', title: 'Whiskers under water', words: 'Find the one in the cave with the whiskers, and tickle it.' }
+  ],
+  harbour: [
+    { id: 'channel', kind: 'run', trial: 'channel', under: 40, title: 'Out by the channel', words: 'Take the launch down the channel in 40 seconds.' },
+    { id: 'fish', kind: 'tell', what: 'fish', least: 25, title: 'One for the pan', words: 'Catch a fish of 25 centimetres or more.' },
+    { id: 'gallery', kind: 'place', at: [-52, -21, 5, 15.9], title: 'The keeper\'s view', words: 'Climb the lighthouse, right up to the rail.' },
+    { id: 'mole', kind: 'place', at: [-38, 27.2, 4], sky: 'mist', title: 'The end of the mole', words: 'Call in the mist, and walk out to the very end of the mole.' },
+    { id: 'light', kind: 'photo', of: [-52, 13, -21], from: 80, title: 'A light for a frame', words: 'Bring back a picture of the lighthouse.' },
+    { id: 'cat', kind: 'cat', title: 'Counting boats', words: 'Find the harbour cat with the grey stripes, and stroke it.' }
+  ],
+  village: [
+    { id: 'hill', kind: 'run', trial: 'hill', under: 29, title: 'Down the long hill', words: 'Sled down the long hill in 29 seconds.' },
+    { id: 'fight', kind: 'tell', what: 'fight', least: 6, row: /Snowball/, title: 'Six good throws', words: 'Hit the children six times in one snowball fight.' },
+    { id: 'snowman', kind: 'tell', what: 'snowman', row: /snowman/i, title: 'Somebody new on the green', words: 'Build a snowman, hat and all.' },
+    { id: 'bell', kind: 'tell', what: 'bell', row: /bell/i, title: 'Ring it from below', words: 'Hit the tower bell with a snowball.' },
+    { id: 'top', kind: 'place', at: [14, -143, 12], sky: 'dawn', title: 'First light on top', words: 'Let the dawn come, and be at the top of the hill.' },
+    { id: 'tree', kind: 'photo', of: [0, 7, 3], from: 50, title: 'The great fir', words: 'Bring back a picture of the big tree on the square.' },
+    { id: 'cat', kind: 'cat', title: 'Small prints in the snow', words: 'Find the village cat, and stroke it.' }
+  ],
+  sky: [
+    { id: 'rings', kind: 'run', trial: 'rings', under: 108, title: 'Rings before breakfast', words: 'Fly the morning rings in 1:48.' },
+    { id: 'mat', kind: 'tell', what: 'mat', most: 1.5, title: 'Right on the mat', words: 'Land in the very middle of a landing mat.' },
+    { id: 'gust', kind: 'tell', what: 'gust', row: /gust/i, title: 'Fall up', words: 'Drop into the cloud, and let it throw you back.' },
+    { id: 'tree', kind: 'place', at: [64, 150, 13, 16], title: 'Under the old tree', words: 'Land on the small island with the tree and the swing.' },
+    { id: 'peak', kind: 'place', at: [-134, -152, 40, 48], sky: 'moon', title: 'Snow by moonlight', words: 'Fly to the cold peak under the moon, and set foot on it.' },
+    { id: 'arch', kind: 'photo', of: [-12, 4, -14], from: 150, title: 'A door with no wall', words: 'Bring back a picture of the island with the arch.' },
+    { id: 'cat', kind: 'cat', title: 'Where only flyers land', words: 'Find the sky cat on its own small island, and stroke it.' }
+  ],
+  canyon: [
+    { id: 'loop', kind: 'run', trial: 'loop', under: 130, title: 'Round the loop', words: 'Drive the canyon loop in 2:10.' },
+    { id: 'race', kind: 'tell', what: 'race', most: 3, row: /rivals/i, title: 'Not last', words: 'Race the three rivals, and leave at least one behind you.' },
+    { id: 'slide', kind: 'tell', what: 'slide', least: 250, row: /Slide/, title: 'Sideways, please', words: 'Make one slide on the dry lake worth 250 points.' },
+    { id: 'arch', kind: 'place', at: [-20, -214, 12], title: 'Under the arch', words: 'Get yourself under the red arch, on wheels or on foot.' },
+    { id: 'dusk', kind: 'place', at: [146, 92, 45], sky: 'dusk', title: 'The lake at dusk', words: 'Let the sun go down, and be out on the dry lake.' },
+    { id: 'photo', kind: 'photo', of: [-20, 14, -214], from: 90, title: 'Red stone, blue sky', words: 'Bring back a picture of the arch.' },
+    { id: 'cat', kind: 'cat', title: 'In the shade', words: 'Find the cat at the rest stop, and stroke it.' }
+  ],
+  toys: [
+    { id: 'rug', kind: 'run', trial: 'rug', under: 56, title: 'Round the rug', words: 'Take the little car round the rug in 56 seconds.' },
+    { id: 'tower', kind: 'tell', what: 'tower', least: 5, row: /tower/i, title: 'Higher than you', words: 'Build a tower of blocks that measures 5 on the ruler.' },
+    { id: 'chain', kind: 'tell', what: 'chain', least: 1, row: /Set off/, title: 'Just one push', words: 'Tip the first domino, and watch how far it gets.' },
+    { id: 'halts', kind: 'tell', what: 'halts', least: 1, row: /halts/, title: 'All aboard', words: 'Drive the train, and stop it at a platform.' },
+    { id: 'house', kind: 'photo', of: [34, 9, -5.6], from: 60, title: 'A house for dolls', words: 'Bring back a picture of the dolls\' house.' },
+    { id: 'cat', kind: 'cat', title: 'Made of wool', words: 'Find the knitted cat, and stroke it.' }
+  ],
+  moon: [
+    { id: 'round', kind: 'run', trial: 'round', under: 95, title: 'Round the crater', words: 'Drive the rover round the crater in 1:35.' },
+    { id: 'leap', kind: 'tell', what: 'leap', least: 9, row: /leap/i, title: 'Nine metres', words: 'Leap nine metres in one bound.' },
+    { id: 'lander', kind: 'place', at: [71, 7, 9], title: 'Where it came down', words: 'Walk out to the old lander.' },
+    { id: 'green', kind: 'photo', of: [19.5, 2.4, -7], from: 45, title: 'Something green', words: 'Bring back a picture of the greenhouse.' },
+    { id: 'dish', kind: 'photo', of: [24, 7, -31], from: 70, title: 'The big ear', words: 'Bring back a picture of the big dish.' },
+    { id: 'cat', kind: 'cat', title: 'Among the spare parts', words: 'Find the one in the small round helmet, and stroke it.' }
+  ],
+  jungle: [
+    { id: 'treetop', kind: 'run', trial: 'treetop', under: 60, title: 'Over the canopy', words: 'Run the treetop way in one minute.' },
+    { id: 'song', kind: 'tell', what: 'song', row: /songs/i, title: 'Stand and listen', words: 'Stand still near a small bird until it sings.' },
+    { id: 'nest', kind: 'place', at: [58.5, 84, 9, 19.6], title: 'A nest for one', words: 'Climb the fallen giant to the platform in the first tree.' },
+    { id: 'bridge', kind: 'place', at: [4, 37, 5], sky: 'rain', title: 'Rain on the bridge', words: 'Let it rain, and stand in the middle of the rope bridge.' },
+    { id: 'temple', kind: 'photo', of: [0, 24, -34], from: 95, title: 'Asleep under roots', words: 'Bring back a picture of the temple.' },
+    { id: 'cat', kind: 'cat', title: 'By the great stair', words: 'Find the temple cat, and stroke it.' }
+  ],
+  roofs: [
+    { id: 'skyline', kind: 'run', trial: 'skyline', under: 80, title: 'The skyline, neatly', words: 'Run the skyline in 1:20.' },
+    { id: 'parcel', kind: 'tell', what: 'parcel', least: 2, row: /^A /, title: 'One more parcel', words: 'Bring somebody a parcel and earn a tip of two.' },
+    { id: 'moves', kind: 'tell', what: 'moves', least: 6, title: 'Six in one go', words: 'Chain six moves without stopping.' },
+    { id: 'garden', kind: 'place', at: [-70, 64, 7], sky: 'dawn', title: 'Dew on the beans', words: 'Let the morning come, and be in the roof garden.' },
+    { id: 'clock', kind: 'photo', of: [-112, 33, -108], from: 260, title: 'What time is it?', words: 'Bring back a picture of the clock tower.' },
+    { id: 'cat', kind: 'cat', title: 'Two yellow eyes', words: 'Find the black cat behind the chimney, and stroke it.' }
+  ],
+  fair: [
+    { id: 'late', kind: 'run', trial: 'late', under: 55, title: 'Nearly closing time', words: 'Get to the last ride in 55 seconds.' },
+    { id: 'rings', kind: 'tell', what: 'rings', least: 4, row: /Hoopla/, title: 'Hoops', words: 'Score 4 at the hoopla.' },
+    { id: 'tins', kind: 'tell', what: 'tins', least: 5, row: /Tin tumble/, title: 'Five tins', words: 'Knock down five tins with three balls.' },
+    { id: 'corks', kind: 'tell', what: 'corks', least: 3, row: /Cork alley/, title: 'Three ducks', words: 'Hit three ducks at the cork alley.' },
+    { id: 'ride', kind: 'tell', what: 'ride', row: /Every ride/, title: 'Go on, then', words: 'Get on any ride at the fair.' },
+    { id: 'wheel', kind: 'photo', of: [-3, 17.6, -56], from: 110, title: 'The big wheel', words: 'Bring back a picture of the big wheel.' },
+    { id: 'cat', kind: 'cat', title: 'Lucky colours', words: 'Find the fair\'s own cat, and stroke it.' }
+  ],
+  fox: [
+    { id: 'year', kind: 'run', trial: 'year', under: 88, title: 'A year in a minute or so', words: 'Run through the year in 1:28.' },
+    { id: 'pounce', kind: 'tell', what: 'pounce', least: 1, title: 'Nose first', words: 'Pounce, and land on the rustle.' },
+    { id: 'fall', kind: 'place', at: [-86, 13, 8], title: 'The little fall', words: 'Follow the brook to where it drops.' },
+    { id: 'hill', kind: 'place', at: [0, 0, 11], sky: 'night', title: 'The stones at night', words: 'Let the night come, and sit among the standing stones.' },
+    { id: 'barn', kind: 'photo', of: [101, 6, -13], from: 55, title: 'Where people live', words: 'Bring back a picture of the barn.' },
+    { id: 'cat', kind: 'cat', title: 'Nose to nose', words: 'Find the old farm cat, and touch noses.' }
+  ]
+};
+export const ORDER = Object.keys(all);
+export const CARDS = ORDER.flatMap(world => all[world].map(c => ({ ...c, world, id: world + ':' + c.id })));

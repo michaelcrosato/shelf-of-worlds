@@ -13,6 +13,7 @@ import { story, moveStory, forgetStory, seconds, spot, rows, menuRows, useHand }
 import { games, moveGames, forgetGames, gameRows } from './games.js';
 import { ORGANTUNE } from './song.js';
 import { trial } from './run.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, sin, cos, max, min, abs, hypot } = Math;
 
 export const world = {
@@ -33,7 +34,9 @@ export const world = {
     // ---- the light of all those lamps, worked out once
     const G = { cell: 2.3, org: [-50, .45, -66], n: [56, 6, 56], bounce: .34, sky: [0, 0, 0], rays: 14 }, X1 = G.org[0] + (G.n[0] - 1) * G.cell, Z1 = G.org[2] + (G.n[2] - 1) * G.cell, li = makeLighting({ lights: C.lights.filter(l => l.p[0] > G.org[0] + 1 && l.p[0] < X1 - 1 && l.p[2] > G.org[2] + 1 && l.p[2] < Z1 - 1).map(l => ({ ...l, i: l.i * .92 })), solids: C.solids.filter(Boolean).map(s => ({ b: [s.x - s.w / 2, -1, s.z - s.d / 2, s.x + s.w / 2, s.h, s.z + s.d / 2] })), grid: G, reach: 15 }); for (const f of li.build()) { void f; yield; }
     const [nx, ny, nz] = li.N; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const f = min(1, min(i, nx - 1 - i, k, nz - 1 - k) / 3, (ny - 1 - j) / 1.4); if (f < 1) { const o = ((k * ny + j) * nx + i) * 12; for (let e = 0; e < 12; e++) { li.base[o + e] *= f; if (li.fin.length) li.fin[o + e] *= f; } } } W.light = useLighting(R, li); W.fin = -1; yield 'Letting everyone in';
-    folk(W); yield; W.sparks = new Sparks(R, { count: 110, size: .035, color: [1, .82, .45] }); W.embers = motes(R, { count: 260, size: .016, box: 16, fall: -.22, wind: .3, sway: .5, color: [1, .72, .40], alpha: .5, sunK: 0, lamps: 1.4 }); W.leaves = motes(R, { count: 90, size: .05, box: 20, fall: .5, wind: .5, sway: .7, shape: 'leaf', color: [1.2, .55, .18], alpha: .9, lamps: 1.0 }); games(W, C); story(W, C); turn(W, 0); return {};
+    folk(W); yield; W.sparks = new Sparks(R, { count: 110, size: .035, color: [1, .82, .45] }); W.embers = motes(R, { count: 260, size: .016, box: 16, fall: -.22, wind: .3, sway: .5, color: [1, .72, .40], alpha: .5, sunK: 0, lamps: 1.4 }); W.leaves = motes(R, { count: 90, size: .05, box: 20, fall: .5, wind: .5, sway: .7, shape: 'leaf', color: [1.2, .55, .18], alpha: .9, lamps: 1.0 }); games(W, C); story(W, C); turn(W, 0);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'fair', [{ x: -7.65, y: .9, z: 4.2, ry: 1.5, pose: 'sit', tight: true }], { meet: [1.4, 42.6, .2], hint: 'Between two stalls, on something round, next to a great many ducks.' }); return {};
   },
   ready(W) { W.cam.pitch = .02; W.crowd.group.userData.noMirror = true; W.R.collectMirror(); W.trials = [trial(W)].filter(Boolean); },
   hello(W) { if (W.got() === 0) W.ui.say('<b>The great organ has gone quiet.</b> Five of its pipes are missing, and the rides are falling asleep. Somebody at the end of the lane knows more.', 9); },

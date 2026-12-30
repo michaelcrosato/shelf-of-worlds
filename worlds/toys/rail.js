@@ -81,7 +81,7 @@ export class Train {
     this.lay(dt); const k = abs(this.v) / TOP; W.sound.rate('rails', min(1, k * 1.3), k); if (go > .1 || a && this.v > .5) { this.puff += dt * (1.5 + abs(this.v) * .75); if (this.puff > 1) { this.puff = 0; const p = this.p[0]; W.puff(p.x + sin(p.ry) * 1.45, p.y + 3.4, p.z + cos(p.ry) * 1.45, .24, 1.3, [2.2, 2.2, 2.3], .34, 1.5); } }
     if (mine) { const at = STOPS.findIndex(o => { const d = abs(((this.s - o.s) % L.len + L.len * 1.5) % L.len - L.len / 2); return d < 3.2; });
       if (at >= 0 && abs(this.v) < .15 && this.last !== at && this.far > 8) { this.last = at; this.made.add(at); this.far = 0; W.sound.play('chime', { f: [523, 587, 698][at], k: .8 });
-      W.ui.say(`<b>${STOPS[at].name}.</b> ${this.made.size === 3 ? 'That\'s all three halts. A proper timetable.' : ['Mind the fringe.', 'Theatre on one side, desk on the other.', 'All change for the blanket hill.'][at]}`, 4); W.stopped?.(at); } this.far = (this.far ?? 0) + abs(this.v) * dt; if (at < 0) this.last = -1; }
+      W.tell?.('halts', this.made.size); W.ui.say(`<b>${STOPS[at].name}.</b> ${this.made.size === 3 ? 'That\'s all three halts. A proper timetable.' : ['Mind the fringe.', 'Theatre on one side, desk on the other.', 'All change for the blanket hill.'][at]}`, 4); W.stopped?.(at); } this.far = (this.far ?? 0) + abs(this.v) * dt; if (at < 0) this.last = -1; }
   }
   // put every car where it belongs on the line
   lay(dt, now) {

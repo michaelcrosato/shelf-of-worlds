@@ -63,7 +63,7 @@ export class Race {
       if (f > -2.5 && f < 15 && abs(l) < 2.6) { const k = (1 - max(0, f) / 15) * (f < 6 || c.v > b.v - .5 ? 1 : .3); sd += (l > 0 ? -1 : 1) * 2.4 * k; } } o.side += (sd - o.side) * min(1, dt * 2.2);
     const gap = c.prog - me.prog; o.pace = o.base * (me.done ? .9 : gap > 0 ? 1 - min(.17, max(0, gap - 18) * .0022) : 1 + min(.05, -gap * .0006)); c.oops -= dt; if (c.oops < 0) { if (c.oops < -1.1) c.oops = 7 + random() * 12; o.pace *= 1.13; } const k = pilot(c, o, dt);
       if (c.done) { k.go = min(k.go, .35); if (c.prog > LEN * this.laps + 60 && c.v > 6) { k.go = 0; k.brake = .5; } } const s0 = c.sl || 0; c.sl = c.speed < 1.5 && !c.done ? s0 + dt : 0; if (c.sl > 1.8) { c.sl = 0; if (hypot(c.x - me.x, c.z - me.z) > 14) c.reset(true); else k.brake = 1; } c.drive(dt, k); }
-  finish() { const W = this.W, n = this.rank.length; this.places.set(W.car, n); if (this.ours.every(c => c.done || this.gone?.has(c))) this.over = n; this.wait = 9; W.sound.play(n === 1 ? 'done' : 'ok'); W.sound.play('cheer', { x: W.car.x, z: W.car.z, k: 1 }); confetti(W); W.flagT = 5; W.input.rumble(.7, .7, 350); const old = this.best;
+  finish() { const W = this.W, n = this.rank.length; this.places.set(W.car, n); if (this.ours.every(c => c.done || this.gone?.has(c))) this.over = n; this.wait = 9; W.sound.play(n === 1 ? 'done' : 'ok'); W.sound.play('cheer', { x: W.car.x, z: W.car.z, k: 1 }); confetti(W); W.flagT = 5; W.input.rumble(.7, .7, 350); const old = this.best; W.tell?.('race', n);
     if ((!old || n < old) && !W.who.n) { this.best = n; store(KEEP.race, n); } W.ui.say(`<b>${PLACE[n]} place</b> in ${this.t.toFixed(1)} s. ${n === 1 ? 'Nobody saw which way you went.' : n === 2 ? 'So close you could read the number plate.' : 'They will be buying the pie. Go again?'}${old && n < old ? ' Your best yet.' : ''}`, 8); }
   line() { if (!this.on) return ''; const me = this.W.car; if (!this.go) return ''; const lap = min(this.laps, max(1, floor(max(0, me.prog) / LEN) + 1)); return me.done ? `${PLACE[this.places.get(me)] || ''} of 4` : `${PLACE[this.place(me)]} of 4, lap ${lap} of ${this.laps}`; }
 }
@@ -77,7 +77,7 @@ export class Slides {
   update(dt) { const W = this.W, c = W.car; this.show = max(0, this.show - dt); if (W.mover !== c || W.race.on || W.trial?.on || W.trial?.running) { this.now = 0; return; } const v = c.speed, b = abs(c.beta || 0), on = lake(c.x, c.z) < 3 && c.on > 2;
     if (on && b > .20 && v > 5.5 && c.v > 0) { this.now += v * dt * (b * 2.2 + max(0, b - .5) * 2); this.rest = 1.3; this.w = max(this.w || 0, b); if (floor(this.now / 100) > floor((this.now - v * dt * 2) / 100) && this.now > 99) { W.sound.play('ui'); } } else if (this.now > 0) { this.rest -= dt * (on ? 1 : 2.5);
     if (c.hit > 5) this.rest = 0; if (this.rest <= 0) this.bank(); } }
-  bank() { const W = this.W, n = round(this.now), old = this.best; this.now = 0; this.w = 0; if (n < 40) return; this.last = n; this.show = 4;
+  bank() { const W = this.W, n = round(this.now), old = this.best; this.now = 0; this.w = 0; if (n < 40) return; W.tell?.('slide', n); this.last = n; this.show = 4;
     if (n > old) { this.best = n; store(KEEP.slide, n); W.sound.play('take'); W.ui.say(`<b>${n} points sideways.</b> ${old ? 'Your best slide yet.' : 'That is the one to beat.'}`, 4); } else W.ui.say(`<b>${n} points sideways.</b> Your best is ${old}.`, 3); }
   line() { return this.now > 12 ? `Sliding: ${round(this.now)}` : this.show > 0 ? `Slide: ${this.last}` : ''; }
 }

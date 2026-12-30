@@ -17,6 +17,7 @@ import { widen, solid, landing, moveLanding, cull, HOLE, XS, XE, XW } from './la
 import { setBar, startShift, barRow, forgetBar, CLEAR } from './bar.js';
 import { toys, moveToys, forgetToys } from './toys.js';
 import './noise.js';
+import { hide } from '../../engine/play/cat.js';
 // the street's plan, with a way through to the canal and room on the counter for the pots that are really used
 const L = { ...widen(STREET), hole: HOLE, bar: CLEAR };
 const { sin, cos, atan2, hypot, max, min, abs, PI, exp } = Math, SAVE = 'pw:market:lit', NIGHT = 0x05070c;
@@ -49,7 +50,9 @@ export const world = {
     yield 'Opening the way to the canal'; for (const _ of landing(W, L, li, M)) { void _; yield; }
     yield 'Letting the rain in'; { const lid = new THREE.Mesh(new THREE.PlaneGeometry(XS - XE, 34).rotateX(-PI / 2).translate((XS + XE) / 2, 4.5, 0), W.mat({})); W.root.add(lid); lid.updateMatrixWorld(); rainMap(R, W.root, [XW - 2.8, -17.5, 37, 35], 4.55, [740, 700]); W.root.remove(lid); lid.geometry.dispose(); } R.rain = rain(R, { x0: XW - .2, x1: 6.4, y: -1 }); W.rainOn = () => { const f = R.rain, k = W.wetK ?? 1; f.visible = f.splash.visible = k > .01; f.splash.geometry.instanceCount = Math.round(420 * k); }; const n0 = L.stalls[0]; steam(R, [...[-4.36, -3.70, -2.69].map(z => [n0.x + .99, 1.2, z, .75]), [L.cart.x, 1.15, L.cart.z, .75], [L.kiosk.x, 1.25, L.kiosk.z, .55], [-1.9, .02, 6.9, 1.2], [3.1, .02, -6.6, 1.3], [-5.3, .4, -.05, 1]]); R.mirror({ y: 0, hide: [M.ground], clear: NIGHT, when: () => { cull(W); return true; } }); W.sparks = new Sparks(R, { count: 90, size: .05 });
     yield 'Opening the stalls'; people(W, M); setBar(W); W.out.push(W.M.root.children.at(-1)); toys(W); yield; yield* more(W); const q = W.quest = new Quest(W, { items: L.cells.map(([x, z], i) => ({ x, z, y: 0, up: .8, where: WHERE[i] })), words: 'Five lamp cells rolled away in the rain', after: saved() ? 'The big sign is lit' : 'Take the cells to the noodle cook', take: it => { M.cells[it.i].visible = false; W.sparks.burst(it.x, .4, it.z, 26, 1); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = q.left(); W.ui.say(n ? `<b>A lamp cell</b> ${it.where}. ${n === 1 ? 'One more to find' : n + ' more to find'}.` : '<b>That\'s all five.</b> Take them to the cook at Low Tide.'); W.goal(); } });
-    q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); moreSpots(W, () => !W.seat && W.mover === W.feet); return {};
+    q.items.forEach((it, i) => { M.cells[i].visible = !it.got; }); W.lit = !!saved(); W.fin = W.lit ? 1 : 0; W.light(W.fin); spots(W); moreSpots(W, () => !W.seat && W.mover === W.feet);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'market', [{ x: -5.2, y: .5, z: -14.4, ry: .5, pose: 'sit', tight: true }], { meet: [1.6, 8.2, .3], hint: 'It knows every stall by smell. Try behind the umbrellas, where the bins are.' }); return {};
   },
   ready(W) { bodies(W, W.cast.map(a => a.p)); },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The big sign is dark.</b> Five lamp cells rolled off down the street, glowing green. Find them for the noodle cook.', 9); },

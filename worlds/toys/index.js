@@ -23,6 +23,7 @@ import { carIn, lap, HOME as CARHOME } from './car.js';
 import { WALTZ, SHOW } from './song.js';
 import { mood } from '../../engine/audio/score.js';
 import { C, paint } from './parts.js';
+import { hide } from '../../engine/play/cat.js';
 const { sin, cos, max, min, abs, hypot, PI, exp } = Math, KEY = 'pw:toys:', store = (k, v) => { try { return v === undefined ? localStorage.getItem(KEY + k) : v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, v); } catch { } };
 const PACE = [2.1, 5.0, 7.6];
 
@@ -48,7 +49,9 @@ export const world = {
     S.floor = (x, z, y = 1e4, step = .5) => { let h = f0(x, z, y, step); const t = W.loose.top(x, z, y + step, W.hold); if (t > h) { h = t; S.under = 'wood'; } return h; };
     yield 'Sawing the floorboards'; yield* room(W); yield 'Making the bed'; bed(W); yield 'Tidying the desk'; desk(W); yield 'Opening the dolls\' house'; house(W); yield 'Painting the scenery'; theatre(W); yield 'Joining up the railway'; railway(W); yield 'Waking the toys'; folk(W);
       W.me = carve(W, { x: START[0], z: START[1], ry: START[2], y: height(START[0], START[1]) }); yield 'Setting up the dominoes'; const ch = W.chain = new Chain(W); ch.build(); yield 'Tipping out the blocks'; toys(W); yield 'Looking into the corners'; more(W); yield 'Lighting the lamps'; yield* lamps(W); W.fin = 0; W.lampOn = 1; W.lampK = 1; marker(W);
-      motes(W.R, { count: 420, size: .016, fall: .05, sway: .5, box: 22, color: [1, .94, .84], alpha: .5, wind: 0 }); return {};
+      motes(W.R, { count: 420, size: .016, fall: .05, sway: .5, box: 22, color: [1, .94, .84], alpha: .5, wind: 0 });
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'toys', [{ x: 35, y: .45, z: -2, ry: -1.2, pose: 'sit' }, { x: 34, y: .45, z: -5, ry: -.6 }], { size: 2.1, r: 2.0, meet: [4.6, 13.6, 0], hint: 'Somebody lives in the dolls\' house, and it is not a doll.' }); return {};
   },
   ready(W) {
     const U = W.R.U, ch = W.chain; W.feet.o.r = .30; W.hands = new Hands(W); carIn(W); W.trials = [lap(W)]; W.sun0 = U.uSunCol.value.clone(); W.best = +(store('tower') || 0); W.runs = +(store('runs') || 0); try { for (const i of JSON.parse(store('halts') || '[]')) W.train.made.add(i); } catch { }
@@ -58,7 +61,7 @@ export const world = {
     q.nearest = p => { const h = W.hold?.piece; if (h) { const g = ch.gaps[h.i]; return { it: { x: g[0], y: g[1], z: g[2], up: 1.4 }, d: 0 }; } return Quest.prototype.nearest.call(q, p); };
     q.items.forEach((it, i) => { if (it.got) ch.fit(ch.pieces[i], true); }); if (ch.pops) { for (const b of ch.pops) b.size = 1; ch.pops = null; } spots(W);
     W.onPiece = b => W.ui.say(`<b>${b.piece.Name}!</b> ${GAP[b.piece.id]}`, 6); W.stopped = () => store('halts', JSON.stringify([...W.train.made]));
-    W.onChain = (what, a) => { if (what === 'try') W.ui.say(`<b>And there it stops.</b> ${ch.left === 1 ? 'One piece is' : ch.left + ' pieces are'} still missing. The dominoes will stand up again by themselves.`, 5);
+    W.onChain = (what, a) => { W.tell('chain', what === 'done' ? 2 : 1); if (what === 'try') W.ui.say(`<b>And there it stops.</b> ${ch.left === 1 ? 'One piece is' : ch.left + ' pieces are'} still missing. The dominoes will stand up again by themselves.`, 5);
       else if (what === 'start') { W.ui.hush(); W.sound.song(null); W.goal(); W.input.rumble(.3, .5, 160); } else if (what === 'open') { W.sound.song(SHOW, { k: .85 }); W.sound.play('done'); W.ui.say('<b>The Little Moon.</b> A show in one act, with waves.', 6); W.input.rumble(.5, .8, 320);
       for (let i = 0; i < 9; i++) W.after(.6 + i * .5, () => { for (const s of [-1, 1]) W.sparks.burst(THEATRE.x + s * (4 + Math.random() * 3), 9 + Math.random() * 3, THEATRE.z + 5, 14, 1.3, [[1, .5, .3], [.4, .9, 1], [1, .85, .4]][i % 3]); }); } else if (what === 'done') { W.runs++; store('runs', String(W.runs)); W.goal();
       W.ui.say('<b>What a run.</b> Set it all up again by the first domino, or in the menu.', 6); } else if (what === 'up') W.goal(); };
@@ -146,7 +149,7 @@ function room2(W, dt, U, ch, t) {
     const b = W.bolt, fl = b > 0 ? (b > .86 ? 1 : b > .74 ? .1 : b > .62 ? .75 : b * .5) * .55 : 0; W.flash.value = fl - .10 * W.fin; const dim = (1 - .42 * W.fin) * (.95 + .05 * sin(t * .21)) * (1 + fl * 1.5); U.uSunCol.value.copy(W.sun0).multiplyScalar(dim);
   // towers
   if ((W.towerT = (W.towerT ?? 1) - dt) < 0) { W.towerT = .3; const q = tower(W); W.tower = q;
-    if (q.h > W.best + .08 && q.n > 1) { if (abs(q.h - (W.pend || 0)) < .06) { W.pendT = (W.pendT || 0) + 1;
+    if (q.n > 1 && abs(q.h - (W.tall || 0)) < .05) W.tell('tower', q.h); W.tall = q.h; if (q.h > W.best + .08 && q.n > 1) { if (abs(q.h - (W.pend || 0)) < .06) { W.pendT = (W.pendT || 0) + 1;
     if (W.pendT > 2) { W.best = q.h; store('tower', q.h.toFixed(2)); W.pendT = 0; W.sound.play('take'); W.input.rumble(.3, .5, 120); const n = q.n; W.ui.say(`<b>${n} blocks, ${q.h.toFixed(1)} high.</b> ${n < 4 ? 'A tower has to start somewhere.' : n < 7 ? 'Your best yet. Mind your elbows.' : 'That is a proper tower.'}`, 4); } } else { W.pend = q.h;
     W.pendT = 0; } } } W.clip.position.y += (RUG.y + max(.62, W.best) - W.clip.position.y) * min(1, dt * 3);
 }

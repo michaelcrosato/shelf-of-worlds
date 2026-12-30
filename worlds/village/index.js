@@ -17,6 +17,7 @@ import { moveHill, tracks } from './hill.js';
 import { snowballs, moveSnow, moveHand, wind, forgetSnow, fightRow, bellRow, endFight } from './snow.js';
 import { snowmen, moveMan, dropMan, manRow, forgetMan } from './man.js';
 import { MAP, BOUNDS, ICE, TREE, TOW, TOWER, TOP, RUN, GATE, FIRE, STALLS, BRIDGE, runPoint, onRun, lane, path, height, ground, kind, icy, towY } from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, sin, cos, hypot, atan2, max, min, abs, exp } = Math, LIT = 'pw:village:lit', BEST = 'pw:village:best';
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
 const COL = [[1.95, .42, .16], [1.95, 1.25, .22], [.30, 1.6, .62], [.32, .85, 1.95], [1.65, .45, 1.7]], secs = s => s.toFixed(1) + ' s';
@@ -42,7 +43,9 @@ export const world = {
   },
   weather(W, v, dt, S) { const c = S.cur; W.up0.fromArray(c.up); W.side0.fromArray(c.side); W.back0.fromArray(c.back); W.aur0 = c.aurora; W.glow0 = v.glow; W.flakes ||= motes(W.R, { count: 2600, size: .040, box: 17, fall: 1.05, wind: .35, sway: .55, color: [.95, .98, 1], alpha: .95, sunK: 2.2, lamps: 1.1, near: .5, min: .0019 }); W.flakes.full ||= W.flakes.geometry.instanceCount; W.flakes.geometry.instanceCount = Math.round(W.flakes.full * v.fall); W.flakes.visible = v.fall > .01; const L = W.light; if (Math.abs(v.lamps - L.dim) > .03 || S.k >= 1 && v.lamps !== L.dim) { L.dim = v.lamps; L(W.fin); } },
   *build(W) {
-    yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); moreSpots(W, () => W.mover === W.feet); snowballs(W); snowmen(W); return {};
+    yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); moreSpots(W, () => W.mover === W.feet); snowballs(W); snowmen(W);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'village', [{ x: -13, z: -18.4, ry: .8, pose: 'loaf' }, { x: -14.4, z: -17.2, ry: 0 }], { meet: [1.6, 35.2, .2], hint: 'Behind the bell tower there is firewood, and out of the wind it is almost warm.' }); return {};
   },
   ready(W) { const U = W.R.U; W.sled = sled(W, W.sledBody, 20.6, -1.0, 2.6); W.tow = new Tow(W); slips(W); W.up0 = U.uSkyUp.value.clone(); W.side0 = U.uSkySide.value.clone(); W.back0 = U.uSkyBack.value.clone(); W.cam.pitch = .02; W.trials = [hill(W)]; },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The great fir is dark.</b> A gust took its five lanterns. One fell by the bridge just ahead; others flew as far as the hilltop.', 10); },

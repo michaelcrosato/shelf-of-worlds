@@ -13,6 +13,7 @@ import { HOURS, weather, stormy } from './hours.js';
 import { jobs, skyline, moveJobs, jobStep, drop, things, forget, spot, chainBest, seen } from './jobs.js';
 import { groove, HORN, PARTY, BOX } from './song.js';
 import '../../engine/audio/flow.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, sin, max, min, abs, hypot } = Math;
 
 export const world = {
@@ -31,7 +32,9 @@ export const world = {
   *build(W) {
     W.lamps = []; W.g = new Geo(7); UN.layer = LAYER.windows; UN.uBrk.value = LAYER.brick; P.solid(W.space); yield 'Turning the lights on';
     yield* roofs(W); yield 'Building the rest of the city'; yield* beyond(W); streets(W); W.cars = cars(W); river(W); yield 'Climbing the stairs'; yield* props(W); yield 'Opening the cinema'; yield* places(W); marks(W); vanes(W);
-    W.add(W.g, { cells: [48, 48], cast: true, dens: .9 }); yield; W.add(W.floors, { wet: 1, cells: [96, 96], cast: false, ground: true }); yield 'Filling the lamps'; W.hotel = W.add(W.hotelG, { cast: false }); W.add(W.glowG, { cells: [96, 96], cast: false }); mirrorSigns(W, W.signs.map(s => ({ ...s, mesh: { geometry: s.mesh.geometry() } }))); yield* pour(W, W.lamps); return {};
+    W.add(W.g, { cells: [48, 48], cast: true, dens: .9 }); yield; W.add(W.floors, { wet: 1, cells: [96, 96], cast: false, ground: true }); yield 'Filling the lamps'; W.hotel = W.add(W.hotelG, { cast: false }); W.add(W.glowG, { cells: [96, 96], cast: false }); mirrorSigns(W, W.signs.map(s => ({ ...s, mesh: { geometry: s.mesh.geometry() } }))); yield* pour(W, W.lamps);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'roofs', [{ x: -17.7, z: 87.2, ry: 0, pose: 'sit' }, { x: -17.7, z: 89.6, ry: .2 }], { meet: [-29.6, 103.4, .3], hint: 'Black, in the dark, behind a chimney. Two yellow eyes may be all you see.' }); return {};
   },
   first(W) {
     // what you stand on may be a train: it has a height, and it carries you

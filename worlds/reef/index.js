@@ -18,6 +18,7 @@ import { log, logPage, logCount, LIFE, openLens, forgetLog } from './log.js';
 import { life, lifeStep, lifeSee } from './life.js';
 import '../../engine/audio/shore.js';
 import { story, storyStep, reach, sayHello, stored, chest, chestWas, hear, SONG } from './story.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, max, min, abs, hypot, sin, cos, exp } = Math;
 
 export const world = {
@@ -38,6 +39,8 @@ export const world = {
     yield* reefRock(W); stones(W); yield 'Laying the old stones'; yield* ruins(W); W.hold = wreck(W); yield; shore(W); const far = W.farOnes = bedded.filter(m => { m.geometry.computeBoundingSphere(); return m.geometry.boundingSphere.center.z < -88; }), put = W.add; /* what lies out past the ruins is not drawn from the far side of the reef */ W.add = (g, o) => { const m = put.call(W, g, o); for (const q of [].concat(m)) { q.geometry.computeBoundingSphere(); q.userData.lone = !!o?.parent; far.push(q); } return m; }; yield* ship(W); spill(W); W.add = put; yield 'Growing the corals'; yield* corals(W); dwellers(W); yield 'Waking the fish'; life(W); W.add = (g, o) => { const m = put.call(W, g, o); m.geometry.computeBoundingSphere(); far.push(m); return m; }; yield* blue(W); W.add = put;
     W.bubbles = new Bubbles(R, { count: 90, top: (x, z) => W.sea.at(x, z)[0] }); plankton(R, U, { count: 420 }); W.motes = plankton(R, U, { count: 520, box: 24, size: .045, glow: 2.6, rise: 1, at: [PLAZA.x, PLAZA.y, PLAZA.z], on: 0 }); W.motes.on(0); W.sparks = new Sparks(R, { count: 110, size: .05, gravity: .5, fade: .8 }); W.drops = new Sparks(R, { count: 90, size: .035, gravity: 9, fade: 1.1 }); W.add(clamGeo(.50).scale(1.75, 1.75, 1.75).rotateY(.7).translate(CLAM[0], height(...CLAM) - .06, CLAM[1]), { bump: 1.2 }); W.caveLamps = [[-22.6, -14.6, -8.0, [.20, .95, .85]], [-24.8, -15.0, -13.5, [.35, .5, 1.3]], [-20.2, -10.8, -11.2, [1.1, .35, .85]]].map(([x, y, z, c]) => ({ x, y, z, r: 9, c, k: 2.6 })); story(W); chest(W);
     const S = W.space; S.inside = (x, y, z, r = 0) => field(x, y, z) < r; S.clear = (ax, ay, az, bx, by, bz, r = .24) => { const L = hypot(bx - ax, by - ay, bz - az) || 1e-6; /* as far on each time as there is room */ for (let q = Math.min(.2, L); ;) { const t = q / L, d = field(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t); if (d < r) return max(0, (q - .2) / L); if (q >= L) return 1; q = Math.min(L, q + max(.2, (d - r) * .7)); } }; S.floor = (x, z) => height(x, z);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'reef', [{ x: -22.2, y: -13.8, z: -9.5, ry: -2.2 }], { meet: [1.6, 34.0, 0, -4.4], hint: 'Not every cat keeps its feet dry. Something grumbles in the old cave in the wall.' });
     return { before(dt) { const c = R.camera; U.update(dt, c, W.lamps || []); const deepIn = c.position.y < -6 && caveD(c.position.x, c.position.y, c.position.z) < -.5; for (const s of W.scatters) { s.lod = R.quality.lod * (deepIn ? .5 : 1); s.pick(c.position); } lifeSee(W); const q = c.position; for (const m of W.farOnes) { const b = m.geometry.boundingSphere, u = m.userData.lone ? SHIP : b.center; m.visible = q.y < 1 && hypot(u.x - q.x, u.z - q.z) - b.radius < 80; } } };
   },
   first(W) { W.swim = new Swim(W.me, W, { field, top: (x, z) => W.sea.at(x, z)[0] }); log(W); ride(W); return W.swim; },

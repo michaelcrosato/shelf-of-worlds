@@ -20,6 +20,7 @@ import { Jobs, say, read, write, HOME } from './jobs.js';
 import { WIDE, CABIN } from './song.js';
 import { Along, along } from '../../engine/play/along.js';
 import * as P from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const { sin, cos, max, min, abs, hypot, atan2, PI, random, round } = Math, ease = (dt, k) => 1 - Math.exp(-dt * k), { TUBE, CAVE, LOCK, HUB, FLOOR, height, land, sm, mix, KICK } = P;
 const chip = (W, k) => W.input.chip?.(k) || '', LEAPT = 'pw:moon:leap', PRINTS = 'pw:moon:prints', INDOOR = { dist: 3.1, up: 1.40, side: .36, rest: .12, fov: 60, high: .75 }, SEAT = [-.30, .28, -.10];
 const SPEC = { axle: [1.42, -1.42], track: 1.02, r: .43, rest: .40, travel: .33, spring: 7.4, damp: 2.2, bump: 55, mass: [1.9, 1.0, 2.2], cg: .42, roll: .42, push: 4.4, power: 54, air: .0045, tyres: .10, brake: 5.6, back: 5, gears: [40], shift: 0, lock: .56, peak: .20, tail: .74, rear: .52, loose: .5, swing: 2.4 };
@@ -42,6 +43,8 @@ export const world = {
       U.uSkyUp.value.set(.030, .042, .075); U.uSkySide.value.set(.020, .024, .034); U.uSkyBack.value.set(.040, .062, .115); L('field').value = L('eyes').value = 1; L('emer').value = 1;
     harden(W.space); yield 'Smoothing the dust'; yield* pictures(W); yield; W.ground = new Ground(W); yield* W.ground.build(); beyond(W); yield 'Digging the tunnels'; yield* tunnels(W); yield* rocks(W); yield 'Airing the rooms'; yield* base(W); yield 'Parking the rover'; yield* furnish(W); W.rockShape = rockGeo; plants(W); yield;
       suits(W); W.bot = robot(W); W.fx = new Fx(W); W.sparks = new Sparks(W.R, { count: 90, size: .03 }); yield 'Changing the bulbs'; yield* lamps(W); yield 'Hanging the Earth'; heavens(W.R, { earth: P.EARTH, size: .142, stars: 1 });
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'moon', [{ x: -24.72, y: .95, z: 4.12, ry: 1.2, pose: 'sit', tight: true }], { meet: [9.6, 33.4, .3], hint: 'It came up with the spare parts and never left them. Look in the workshop.' });
   },
   ready(W) {
     wearSuit(W.me); W.feet = new Low(W.me, W, { push: 2.8, jet: 1.1, inside: () => W.zone === 'base' }); W.mover = W.feet; W.cam.set({ ...W.feet.camera, ...W.def.camera.walk }); W.cam.pitch = .02; W.cam.snap(W.me); W.view = o => view(W, o); W.meters = new Meters(); drive(W); trial(W); W.jobs = new Jobs(W); extras(W); W.jobs.solar(0); zone(W, 0, true); glow(W, 9);
@@ -146,7 +149,7 @@ function trial(W) {
 }
 
 // ---- small things: a bell, a ball, a stick, seats, a robot, and how far you can leap
-function leapt(W, d) { if (W.zone === 'base') return; const best = W.leap || 0; if (d > best) { W.leap = round(d * 10) / 10; write(LEAPT, W.leap); if (d > 9 && best) { W.ui.say(`<b>${d.toFixed(1)} metres.</b> Your longest leap yet.`, 3); W.sound.play('take'); } } const L = P.LEAP;
+function leapt(W, d) { if (W.zone === 'base') return; W.tell('leap', d); const best = W.leap || 0; if (d > best) { W.leap = round(d * 10) / 10; write(LEAPT, W.leap); if (d > 9 && best) { W.ui.say(`<b>${d.toFixed(1)} metres.</b> Your longest leap yet.`, 3); W.sound.play('take'); } } const L = P.LEAP;
   if (hypot(W.me.x - L.x, W.me.z - L.z) < 45 && d > 6 && d <= best) W.ui.say(`<b>${d.toFixed(1)} metres.</b> Your best is ${best.toFixed(1)}.`, 2.6); }
 function stand(W) { const m = W.me, s = W.seat; if (!s) return; W.seat = null; m.busy = false; m.act = ''; m.seat = undefined; m.x = s.out[0]; m.z = s.out[1]; m.y = W.space.floor(m.x, m.z, m.y + .6); view(W); }
 function extras(W) {

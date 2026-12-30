@@ -12,6 +12,7 @@ import { mood } from '../../engine/audio/score.js';
 import { Trial, gatesAt, phantom } from '../../engine/play/trial.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { Glows, lampLit } from '../../engine/gfx/lampglow.js';
+import { hide } from '../../engine/play/cat.js';
 const { sin, cos, PI, hypot, max, min, random, abs, atan2 } = Math, { season, height, water, ice, SEASON_GLSL } = P;
 export const COPPER = [[.88, .26, .045], [.95, .48, .07], [.90, .36, .055], [.62, .17, .04], [.55, .27, .10]], SNOW = [[.80, .86, .95], [.90, .94, 1]], EARTH = [[.16, .11, .07], [.24, .16, .10]], PETAL = [[1.0, .80, .84], [1, .95, .93]];
 const LYING = SEASON_GLSL + ` vec4 lying(vec2 p, vec4 r, out vec3 c, out float s){ vec4 q=season(p); float a=fract(r.w*91.7),b=fract(r.z*57.3+r.w*13.1); c=b<.26?vec3(.88,.25,.045):b<.50?vec3(.95,.46,.07):b<.72?vec3(.92,.34,.05):b<.88?vec3(.60,.17,.04):vec3(.52,.27,.10); s=.034+.022*a; float n=.62+.55*vn(p*.55)-.35*smoothstep(.62,.80,vn(p*.21+7.)); float k=q.z*n; if(r.y>q.z+.02){ if(a<.5){ c=vec3(.98,.74,.80); s=.011+.004*b; } else { c=vec3(.42,.27,.13); s=.024; } k=q.x*(a<.5?.55*smoothstep(.42,.70,vn(p*.16+3.)):.22)+q.y*(a<.5?0.:.26); } return vec4(clamp(k,0.,1.),a,0.,0.); }`;
@@ -34,6 +35,8 @@ export const world = {
     W.dt0 = .016; yield 'Waking the fox'; yield* grown(YOUNG); yield* land(W); yield 'Shaking the leaves down';
     const R = W.R; W.foxes = new Pack(W, YOUNG, 2, { near: 9, edge: .5 }); const [x, z, ry] = this.start, y = height(x, z); W.me = W.foxes.add({ x, y, z, ry, self: true, id: 1 }); W.guest = W.foxes.add({ x: x + 1, y, z, ry, self: true, visible: false, size: .97, ...SILVER }); W.feet = this.legs(W, W.me);
     W.carpet = new Carpet(R, { glsl: LYING, count: 4600, area: 13 }); W.drift = new Drift(R, { glsl: FALLING, count: 460 }); W.fling = new Fling(R, 260); W.prints = new PawPrints(R, 640); yield 'Hiding the cubs'; W.life = new Life(W); yield* W.life.build(); run(W);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'fox', [{ x: 101, z: -13, ry: -1.4, pose: 'loaf' }], { label: c => c.known ? `Touch noses with ${c.name}` : 'Touch noses', meet: [1.6, -22.4, .3], hint: 'The farm has a cat, and the cat has the barn.' });
   },
   hello(W) { if (W.quest.done) { if (store('night')) W.ui.say('The wood is quiet. Everybody is home.'); return; } W.ui.say(W.quest.got() ? 'Some of the cubs are still out there.' : `<b>Your four brothers and sisters have wandered off</b>, one into each season. Hold ${W.input.chip?.('nose') || 'the button with the ring'} to follow your nose, and go where the bright threads lead.`, 9); },
   things: W => W.life.rows(), forget(W) { W.life?.forget(); W.trials?.forEach(t => t.forget()); },

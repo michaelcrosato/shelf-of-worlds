@@ -55,7 +55,7 @@ export function judge(W) {
 
 // ---- the picture is taken
 function shot(W, b, pic) {
-  const G = W.log; if (!b) { W.ui.say('<b>Only water.</b> Get something living in the frame first.', 3); return; } W.flashT = 1.1; const k = BY[b.id], old = G.L[b.id], first = !old; if (first || b.stars > old.s || b.stars === old.s && b.v >= (old.v || 0) || !old.p && pic) G.L[b.id] = { s: b.stars, v: round(b.v * 100) / 100, p: pic || old?.p || '' }; write(G.L); const n = Object.keys(G.L).length, st = '★'.repeat(b.stars), all = LIFE.length; W.last = b;
+  const G = W.log; if (!b) { W.ui.say('<b>Only water.</b> Get something living in the frame first.', 3); return; } W.flashT = 1.1; W.tell?.('shot', { id: b.id, stars: b.stars }); const k = BY[b.id], old = G.L[b.id], first = !old; if (first || b.stars > old.s || b.stars === old.s && b.v >= (old.v || 0) || !old.p && pic) G.L[b.id] = { s: b.stars, v: round(b.v * 100) / 100, p: pic || old?.p || '' }; write(G.L); const n = Object.keys(G.L).length, st = '★'.repeat(b.stars), all = LIFE.length; W.last = b;
   if (first) { W.after(.5, () => W.sound.play(n === all ? 'done' : 'take')); W.ui.say(n === all ? `<b>${k.name}, and that is all of them.</b> Every living thing you know by name is in your log.` : `<b>${k.name}.</b> ${k.line} ${st}`, n === all ? 9 : 6.5); }
   else W.ui.say(b.stars > old.s ? `<b>Better!</b> ${k.name}, ${st}` : b.stars === old.s ? `<b>${k.name}</b> again, ${st}` : `<b>${k.name},</b> ${st}. You have a better one in the log.`, 3.6);
   if (first && n === 1) W.after(7, () => W.ui.say('Your pictures are in the <b>Sea log</b>, under To do. Closer, nearer the middle and doing something is worth more stars.', 7));

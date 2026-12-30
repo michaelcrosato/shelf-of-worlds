@@ -14,6 +14,7 @@ import { trials } from './rings.js';
 import { AIR, HOME } from './song.js';
 import { mood } from '../../engine/audio/score.js';
 import { MAP, BOUNDS, SEA, MID, FLOW, height, kind, solid, air, at, isle, sm } from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const { PI, sin, cos, max, min, abs, hypot } = Math, DIP = SEA + 16;
 
 export const world = {
@@ -36,7 +37,9 @@ export const world = {
     const S = W.space; W.clouds = W.look.clouds; yield 'Rolling out the clouds'; yield* W.clouds.open(); S.height = height; S.solid = (x, y, z) => solid(x, y, z, S);
     // the view stops at rock, walls and cloth, but looks past thin things
     S.inside = (x, y, z, r = 0) => solid(x, y, z, S, 1) < r; S.clear = (ax, ay, az, bx, by, bz, r = .22) => { const L = hypot(bx - ax, by - ay, bz - az) || 1; for (let t = .35; t < L;) { const k = t / L, d = solid(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k, S, 1); if (d < r) return max(0, (t - .3) / L); t += max(.25, d * .75); } return 1; };
-    const g = W.g = new Geo(5); yield* build(W); yield* isles(W); W.add(g, { cells: [110, 110] }); yield* movers(W); yield 'Warming the air'; airs(W); W.sparks = new Sparks(W.R, { count: 120, size: .06, gravity: 2.0, fade: .8 }); { const lively = mood(W, 30), lift = () => max(W.mover === W.feet ? .3 * min(1, W.me.speed / 6) : .5, lively()); W.tunes = { air: AIR(lift), home: HOME(lift) }; } return {};
+    const g = W.g = new Geo(5); yield* build(W); yield* isles(W); W.add(g, { cells: [110, 110] }); yield* movers(W); yield 'Warming the air'; airs(W); W.sparks = new Sparks(W.R, { count: 120, size: .06, gravity: 2.0, fade: .8 }); { const lively = mood(W, 30), lift = () => max(W.mover === W.feet ? .3 * min(1, W.me.speed / 6) : .5, lively()); W.tunes = { air: AIR(lift), home: HOME(lift) }; }
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'sky', [{ x: 72.4, z: -151.6, ry: .6, pose: 'sit' }, { x: 70.5, z: -150.2, ry: 0 }], { meet: [1.8, 237.4, .3], hear: 70, hint: 'There is a small island with a hut and no post box, past the town. Nobody goes there. Nobody on foot.' }); return {};
   },
   first(W) {
     W.input.touch.keep = true;
@@ -61,7 +64,7 @@ export const world = {
     const S = W.sound, I = W.input, w = W.wing; if (what === 'open') { S.play('flap'); I.rumble(.45, .7, 130); W.puffs.burst(w.x, w.y + 1.4, w.z, { n: 7, wide: 3.5, sp: 2, size: .5, a: .22, c: [1.1, 1, .95], life: .6 }); if (!W.flown) { W.flown = 1; const t = I.device === 'touch'; W.ui.say(t ? '<b>The wing is open.</b> The stick steers you: sideways to turn, up to climb, down to dive.' : `<b>The wing is open.</b> Push forward to dive, pull back to climb. ${I.chip?.('run')} tucks in for speed, ${I.chip?.('brake')} slows you to land.`, 9); } }
     else if (what === 'fold') S.play('wings', { k: .6 }); else if (what === 'touch') { landed(W, a); if (!W.touched) W.touched = 1; } else if (what === 'skim') { const f = W.space.floor(w.x, w.z, w.y, .2); W.puffs.burst(w.x, f + .15, w.z, { n: 2, wide: 1.6, sp: 1.2, up: 1.1, size: .16, grow: 1, a: .5, c: at(w.x, w.z)?.id === 'farm' ? [1.3, .70, .78] : at(w.x, w.z)?.id === 'peak' ? [1.1, 1.1, 1.15] : [.62, .74, .36], life: .7, vx: w.vx * .35, vz: w.vz * .35 }); S.play('whoosh', { k: .12 * a }); }
     else if (what === 'stall') { S.play('whoosh', { k: .8 }); if (!W.mushed) { W.mushed = 1; W.ui.say('<b>Too slow.</b> Let the nose drop and the air takes hold again.', 4); } } else if (what === 'river') { S.play('whoosh', { k: 1.2 }); I.rumble(.2, .5, 160); const i = nearFlow(w); if (!W.log.winds.includes(i)) { W.log.winds.push(i); store('log', W.log); W.ui.say(`<b>A river of wind.</b> Stay among the streaks and it carries you. ${W.log.winds.length} of ${FLOW.length}.`, 4); } }
-    else if (what === 'gust') { W.whiteK = 1.25; S.play('gust'); I.rumble(.8, .6, 700); W.puffs.burst(w.x, w.y, w.z, { n: 26, wide: 9, tall: 4, sp: 6, up: 9, size: 2.6, a: .75, c: [1.2, 1.1, 1.05], life: 1.5 }); if (!W.log.gust) { W.log.gust = 1; store('log', W.log); W.ui.say('<b>The cloud throws you back.</b> A great soft gust, straight up. Nothing falls out of this sky for long.', 7); } } else if (what === 'thrown') { S.play('flap', { k: .7 }); I.rumble(.3, .4, 120); }
+    else if (what === 'gust') { W.tell('gust'); W.whiteK = 1.25; S.play('gust'); I.rumble(.8, .6, 700); W.puffs.burst(w.x, w.y, w.z, { n: 26, wide: 9, tall: 4, sp: 6, up: 9, size: 2.6, a: .75, c: [1.2, 1.1, 1.05], life: 1.5 }); if (!W.log.gust) { W.log.gust = 1; store('log', W.log); W.ui.say('<b>The cloud throws you back.</b> A great soft gust, straight up. Nothing falls out of this sky for long.', 7); } } else if (what === 'thrown') { S.play('flap', { k: .7 }); I.rumble(.3, .4, 120); }
   },
   update(W, dt) { moreStep(W, dt);
     const R = W.R, c = R.camera, me = W.me, t = W.t; for (const f of W.anim) f(dt, t); W.bob(t); swingStep(W, dt); W.walkers.update(dt); airborne(W, dt);

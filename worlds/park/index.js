@@ -18,6 +18,7 @@ import { streetSounds, among } from './street.js';
 import { rows, forget } from './fun.js';
 import { RAG, SOFT } from './song.js';
 import { MAP, BOUNDS, WATER, BRIDGE, ROCK, DOCK, FOUNTAIN, shore, height, kind, bridgeY, path } from './plan.js';
+import { hide } from '../../engine/play/cat.js';
 const { sin, cos, hypot, PI, atan2 } = Math, SAVE = 'pw:park:band';
 const saved = v => { try { return v === undefined ? localStorage.getItem(SAVE) : v === null ? localStorage.removeItem(SAVE) : localStorage.setItem(SAVE, v); } catch { } };
 
@@ -47,7 +48,9 @@ export const world = {
     const items = [[-12.3, f + .1, 'by the flower shop'], [8.35, 27.2, 'by the bench near the hot dog cart'], [BRIDGE.x, -58, 'on top of the bridge'], [ROCK[0], ROCK[1], 'on the big rock'], [DOCK[0], DOCK[1] - 4.6, 'at the end of the landing stage'], [35.6, -3.5, 'on the lawn']].map(([x, z, where]) => { const y = x === BRIDGE.x ? bridgeY(z) : W.space.floor(x, z, 9), g = W.group(); W.add(geo, { parent: g, actor: 1, material: m }); g.position.set(x, y + 1.15, z); return { x, z, y, where, g, up: 1.2 }; });
     W.quest = new Quest(W, { items, words: 'Six pages of the band\'s music blew away', after: saved() ? 'The band is playing' : 'Take the pages to the bandstand', take: it => { it.g.visible = false; W.sparks.burst(it.x, it.y + 1.1, it.z, 26, .9, [1, .75, .25]); W.sound.play('take'); W.input.rumble(.35, .6, 130); const n = W.quest.left(); W.ui.say(n ? `<b>A page of music</b> ${it.where}. ${n === 1 ? 'One more is' : n + ' more are'} still out there.` : '<b>That\'s all six.</b> The band is waiting in the bandstand, at the end of the long walk of elms.'); W.goal(); } }); items.forEach(it => { it.g.visible = !it.got; }); W.played = !!saved();
     W.sparks = new Sparks(W.R, { count: 90, size: .035, gravity: 2.2, fade: .9 }); motes(W.R, { count: 260, size: .006, box: 16, fall: .05, wind: .35, sway: .5, color: [1, .97, .80], alpha: .55, sunK: .7 }); const birds = birdGeo('swift'); W.swifts = new Flock(W.R, birds, W.mat({ wag: [.5, 30, 0, 0], side: 2 }), { count: 14, home: [40, 30, -20], range: [90, 14, 90], speed: 11, near: 2.4, turn: 1.6, roam: .12, size: 1.5 }); W.flock = new Flock(W.R, birdGeo('pigeon'), W.mat({ wag: [.62, 26, 0, 0], side: 2 }), { count: 16, home: [-4, 24, 10], range: [50, 8, 90], speed: 8.5, near: 1.1, turn: 2, roam: .2, size: 1.2 });
-    spots(W); moreSpots(W, () => W.mover === W.feet && !W.seat); return {};
+    spots(W); moreSpots(W, () => W.mover === W.feet && !W.seat);
+    // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
+    hide(W, 'park', [{ x: 85.5, y: height(85.5, 17) + .03, z: 17, ry: 2.4, pose: 'loaf' }, { x: 84.2, y: height(84.2, 18.6) + .02, z: 18.6, ry: 1 }], { meet: [8.0, 47.6, .5], hint: 'It likes warm stone. There is a big grey rock across the lawn.' }); return {};
   },
   ready(W) {
     // what the camera sees, sorted once a frame: trees, cars, and which people are near enough to be people
