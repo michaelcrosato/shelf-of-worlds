@@ -1,74 +1,104 @@
 # The plan
 
-Written 24 December 2026, after drawing all five worlds afresh from 82 viewpoints and playing their story tests. It is worked through in rounds. Each round takes the most valuable things left, ends in a page that works, and updates this file.
+Written afresh on 30 December 2026, after drawing all thirteen worlds again from about 450 viewpoints and going through what each one gives you to do. It is worked through in rounds. A round takes the most valuable things left, is tested, goes into `main`, and updates this page.
+
+## Where it stands
+
+Thirteen worlds on one engine, each with a story, sounds, music and things to do. Ten have a timed run or more, nine let you change the weather, all let a second person join. There is a photo mode and a passport. Every world opens, plays through its story in the tests, and has been opened in a real browser at laptop and phone sizes.
+
+**Not known yet:** how it feels on a real phone, with a real controller, on a real graphics card, and how it sounds to an ear. Difficulty was tuned by scripts. Nothing below should be called finished until somebody has held it.
 
 ## What is weakest today
 
-**In every world**
-- The game is the same everywhere: find five or six things. Nothing asks for skill, nothing is timed, and there is no reason to come back once it is done.
-- People are the weakest thing on screen, and one of them (you) is always on screen. Faces are flat, hands are mittens, hair is a helmet.
-- Shop and car windows are black. Real glass shows a room behind it and the sky on top.
-- Around a million triangles a frame at Medium. A good phone copes; an ordinary one may not.
-- Nothing has been opened in a real browser yet, and nobody has heard the sound.
+**Across all of them**
+
+1. **The worlds do not know about each other.** The first screen is a row of pictures. The project is called a shelf of worlds, and there is no shelf.
+2. **Little brings you back.** A world is seen once, in ten to twenty minutes. After that there is a clock to beat and not much else.
+3. **The ground at your feet.** Views into the distance are strong. The nearest ten metres, which fill half the screen when you play, are often one flat surface: roofing felt, leaves, sand, snow, dust.
+4. **Nobody can tell us how it runs.** The page looks after its own speed, but there is no way to see or send what it found.
+5. **English only,** and some of the comforts a sofa or a small screen needs are missing.
 
 **World by world**
+
 | World | Strongest | Weakest |
 | --- | --- | --- |
-| Night market | Light, rain and wet street | One short street; stalls sell nothing you can do anything with |
-| Summer park | The lake, bridge and trees | The "busy" street is not busy; flat bright grass; black windows; a crude dog |
-| Harbour | The best looking of the five, day and dusk | After the lighthouse there is nothing to do with the boat |
-| Snow village | The square and the tree | The sled run is dark and bare, and its clock only says a time |
-| Reef | Colour, and the surface from below | The wreck is small, the open blue is empty, big corals have hard corners |
+| Night market | Light, rain, the noodle shift | Two streets, and nothing takes you out onto the canal |
+| Summer park | The lake, the avenue, the band | Lawns are flat green; few animals; paths look printed |
+| Reef dive | The surface from below, the ship | Coral reads as confetti from afar: too many small bright bits, few big forms |
+| Harbour | The best looking of all, day and night | The sea is never rough, so the launch is never in earnest |
+| Snow village | The square, the tree, the sled run | Snow looks like plastic close up |
+| Sky islands | Flying, clouds, distance | You fly alone; nobody races you |
+| Canyon rally | The car, the slot, the rock | The same orange sand everywhere between the good places |
+| Toy room | The whole room | Once the dominoes have run, nothing new happens |
+| Moon base | The Earth, the base, long leaps | A lot of empty grey; caves too dark to see yourself |
+| Jungle temple | Beams of light, climbing | Busy and muddy from outside; the eye has nowhere to rest |
+| Rooftops | The skyline, moves that chain | Big bare dark roofs under your feet |
+| Lantern fair | Rides, stalls, bulbs | Black ground and lumpy hills once you leave the lane |
+| Fox wood | The fox, four seasons | An open field with trees rather than an old wood; the year never turns |
 
-## Improve
+## Lines of work, best first
 
-1. **Lighter on phones.** Fewer triangles far away, a shorter wait when a world opens, every shader held to a phone's limits (`tools/limits.mjs`: all five pass).
-2. **People, second version.** Faces with real eyes, brows and mouths that blink and look at you, hands with fingers, hair with shape, better cloth.
-3. **Glass** with rooms behind it and the sky on it, for shops, houses and cars.
-4. **The park:** a street that is really busy, richer grass, better animals.
-5. **The snow run:** torches, more to see on the way down, medals and a ghost.
+1. **The shelf.** A small warm room you come home to. Every world stands on its shelf as a little lit model, and stepping up to one takes you in. The passport lies on the desk, your own pictures hang on a string, medals and finds collect there. It turns thirteen demos into one thing.
+2. **Reasons to come back.** A card for every day, the same for everybody: one world, one small task, two minutes. A cat hidden in each world that moves into the shelf room once you have found it. No streaks to lose and nothing that nags.
+3. **The ground at your feet.** One engine piece that lays real small things round the player, by surface: gravel, puddles and leaves on a roof, curled leaves and twigs in a wood, ripples and stones in sand, crust and sparkle in snow. Then each world turned over with it.
+4. **Second chapters** in the worlds that already look good but run out of play. See below.
+5. **New worlds,** each with something the engine cannot do yet, or a clearly different way to play.
+6. **For more people and more machines.** A page that measures how each world runs on this device and says so in words you can copy. Menus and tasks in more languages. Bigger text, calmer motion, one hand.
+7. **Pictures for strong computers.** The sharpest setting should use a good card: reflections on wet and polished things, light through leaves and cloth, softer contact shadows. Nothing here may cost a phone anything.
 
-## Expand
+## Second chapters
 
-1. **Trials**, one system for every world: gates against the clock, medals, your best time kept, and a ghost of your best run to chase. Bike in the park, sled in the village, launch in the harbour, and every new world that moves.
-2. **Things to do**, a page in the menu that lists everything a world offers, with your best results.
-3. A second kind of play in each world: cook and serve in the market, fishing in the harbour, a dog that fetches in the park, snowballs in the village, a photo log of sea life in the reef.
-4. **Time and weather** you can change from the menu.
-5. **Two players** on one screen with two controllers.
+| World | What | Why it ranks here |
+| --- | --- | --- |
+| 1. Harbour | **A storm night.** The sea gets up, a boat has not come home, and you take the launch out with the lighthouse as your guide | The best looking world and the best boat, never yet tested by weather |
+| 2. Fox wood | **The year turns.** An older, thicker wood, and an ending in which the seasons move round | The new wood is the biggest gain in looks of any world |
+| 3. Rooftops | **After the rain.** Puddles that hold the skyline, washing lines, pigeons, more on every roof | Same moves, far better ground |
+| 4. Lantern fair | **The ghost ride,** and lit ground and trees beyond the lane | A ride inside is new; the fair is loved for its rides |
+| 5. Reef | **Down in the small submarine,** and coral in big shapes first | Gives the open blue a purpose |
+| 6. Sky | **A race** against other flyers | The flying is good enough to compete with |
+| 7. Night market | **Deliveries by boat** on the canal | Opens the half of the market that is only seen |
+| 8. Jungle | **Down the river on a raft** | Leaves by a new way, with calmer pictures |
+| 9. Toy room | **After bedtime:** build a marble run | A toy box should let you make something |
+| 10. Moon, canyon, park, village | A launch, a night stage, a kite day, a ski run | Good, and less needed than the rest |
 
 ## New worlds, best first
 
-Each one has to add something the engine cannot do yet, or a clearly different way to play.
-
-| # | World | How you play | What it adds to the engine |
+| # | World | How you play | What it adds |
 | --- | --- | --- | --- |
-| 1 | **Sky islands.** Floating islands above a sea of cloud, at sunrise | Fly a glider: rising air, dives, rings | Free flight, clouds with depth that you fly through, very far views |
-| 2 | **Canyon rally.** Red desert, a dirt road, late sun | Drive and slide a rally car against the clock | Car physics, dust, tyre marks, a long road made from a line |
-| 3 | **Toy room.** A child's bedroom on a rainy afternoon, and you are as tall as a pencil | Push, stack, knock down, ride the toy train | Real physics for loose things, tiny scale, soft focus near and far |
-| 4 | **Moon base.** Hard light, black sky, the Earth overhead | Long slow leaps, a rover, power to bring back | Low gravity, airless light, a torch, rooms with doors |
-| 5 | **Jungle temple.** Mist, waterfalls, a stone puzzle that wakes up | Climb, swing on vines, turn mirrors to steer sunbeams | Climbing, ropes, beams of light as a puzzle |
-| 6 | **Rooftops at blue hour.** A city from above | Run, vault, slide and zip from roof to roof | Moves that chain together |
-| 7 | **Lantern fair.** A travelling fair on a warm autumn night, thousands of bulbs | Ride the coaster and the wheel, dodgems, games of skill | Rides on rails and arms, chasing bulbs, crowds that queue |
-| 8 | **Fox wood.** One old wood with four seasons side by side | Be a fox: gallop, stalk, pounce, follow scents, bring the cubs home | Four legged bodies, scent you can see, seasons that meet |
+| 1 | **Night train.** A sleeper crossing snowy mountains under a moon | Walk through the moving train, look after its passengers, find out whose things are whose, and drive the last climb yourself | Rooms that move through a landscape, corridors and compartments, people with small stories |
+| 2 | **Little golf.** Nine holes on a table top, each a model of one of the other worlds | Pull back, aim, let go. One hand is enough, and two can play in turns | The first world for five spare minutes and for one thumb; a ball that rolls truly |
+| 3 | **House of doors.** A tall old house whose rooms do not add up | Doors that open somewhere else, rooms larger than the house, a way up that is also a way down | Seeing and walking through one place into another |
+| 4 | **Painted valley.** A valley somebody stopped painting halfway | Bring back colour with a brush: bridges, trees and weather appear where you paint | A whole new look: ink and wet colour in place of light and shade |
+| 5 | **Skate yard.** Ramps, rails and a dry fountain in late sun | Push, carve, grind and string tricks together | A board with real balance, tricks, a score worth chasing |
+| 6 | **Small planets.** Six worlds, each a minute's walk round | Walk right round, jump from one to the next, plant and light them | Down can be any direction |
+| 7 | **Valley of giants.** Very big, very gentle animals | Follow, feed and photograph a herd, and ride on a back | Huge walking bodies, tracks to read |
 
-## Rounds
+A lighthouse in a storm and a balloon race were on the older list. They do more good as second chapters in the harbour and the sky.
+
+## Rounds from here
 
 | Round | What | State |
 | --- | --- | --- |
-| 1 | Sky islands, Canyon rally, timed runs with medals and ghosts in five worlds, a To do page, steadier tests, every shader held to a phone's limits | done, 24 December |
-| 2 | Toy room with real physics; the park's street made busy, with rooms behind its windows, fetch and ducks, and 30 to 60 percent less to draw; people second version in every world | done, 24 December |
-| 3 | Moon base; cook and serve and a canal landing in the market; a lit hill, snowballs and snowmen in the village; fishing, a bigger bay and an evening in the harbour; a photo log, a sunken ship and a timed ride in the reef | done, 24 December |
-| 4 | Jungle temple, Rooftops, time and weather in six worlds, two players in nine | done, 25 December |
-| 5 | Faster to open and lighter on phones; one sound balance and better music; a careful pass over the nine older worlds with fresh eyes | done, 25 December; first release on 52in1 (eleven worlds) |
-| 6 | Lantern fair and Fox wood, two new worlds; two players and skies for the jungle and the roofs; a photo mode and a passport; people no longer hide you from the camera | done, 25 December |
-| 7 | The two weakest things in nine older worlds: a lit diner and tracks in the canyon, a rock outcrop in the park, a mosaic in the market, a paved star in the harbour, coral gardens on the reef's bare sand, backs of houses and a tracked sled run in the village, patches of grass on the islands, a jigsaw and spilled buttons in the toy room, no more repeating pits on the moon | done, 25 December; second release on 52in1 (thirteen worlds) |
-| 8 | Small fixes: a lighter night in the fox's wood, a softer sea in the harbour, real ice on the sled run, a grassy bank on the islands, tracks and boot prints on the moon | done, 25 December; third release on 52in1 |
+| 9 | The shelf room; **Night train**; a card for the day, a cat in every world, and a page that measures how things run | next |
+| 10 | **Little golf**; a storm night in the harbour; the ground at your feet, first on the roofs and in the canyon | |
+| 11 | **House of doors**; an older wood for the fox and a year that turns; the ground piece in the village, the fair and on the moon | |
+| 12 | **Painted valley**; the ghost ride; big coral and the small submarine | |
+| 13 on | Skate yard, small planets, valley of giants; the rest of the second chapters; languages; the sharpest pictures | |
 
-## What is left, best first
+The order may change when somebody has played it on a real phone. That is worth more than any line above.
 
-1. **Try it on real things**: a phone, a controller, a graphics card, and ears. Everything so far was drawn in software and counted by tests; difficulty was tuned by scripts.
-2. **Fair:** the coaster's near ground is dark between lamps; the wheel is seen from the seat only; the run on foot is short.
-3. **Fox:** the seasons do not turn at the end.
-4. **Harbour:** large dark patches on the sea near the isle. **Park:** smooth loose boulders.
-5. **Words in other languages**: English only so far, where 52in1's games play in ten.
-6. New worlds after these: a night train through mountains, a lighthouse in a storm, a balloon race.
+## Held to in every round
+
+- All tests pass for every world, and the page is opened in a real browser at laptop and phone sizes before a round counts as done.
+- At the setting a phone gets: under 180 drawing calls and 350,000 triangles, and opening in under 2.5 seconds of script on a desktop.
+- Everything is made here, in code: no brands, no borrowed characters, places or tunes.
+- Nothing can be lost for good, nobody can be stuck, and nothing hurries you except a clock you started yourself.
+
+## Done so far
+
+| Round | What |
+| --- | --- |
+| 1 to 4 | Night market, park, reef, harbour, village; then sky islands, canyon, toy room, moon base, jungle, rooftops. Timed runs with ghosts, a second game in most worlds, time and weather, two players |
+| 5 | Faster to open and lighter on phones; one sound balance; a careful pass over nine worlds |
+| 6 | Lantern fair and Fox wood; a photo mode and a passport |
+| 7, 8 | The two weakest things in nine older worlds; small fixes |
