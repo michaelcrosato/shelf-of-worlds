@@ -19,23 +19,25 @@ import { snowmen, moveMan, dropMan, manRow, forgetMan } from './man.js';
 import { MAP, BOUNDS, ICE, TREE, TOW, TOWER, TOP, RUN, GATE, FIRE, STALLS, BRIDGE, runPoint, onRun, lane, path, height, ground, kind, icy, towY } from './plan.js';
 import { hide } from '../../engine/play/cat.js';
 import { show, onward } from '../../engine/play/show.js';
+import { Mountain } from './ski.js';
+import { forgetSki } from './skiday.js';
 const { PI, sin, cos, hypot, atan2, max, min, abs, exp } = Math, LIT = 'pw:village:lit', BEST = 'pw:village:best';
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
 const COL = [[1.95, .42, .16], [1.95, 1.25, .22], [.30, 1.6, .62], [.32, .85, 1.95], [1.65, .45, 1.7]], secs = s => s.toFixed(1) + ' s';
 
 export const world = {
-  schemes: ['walk', 'sled'], people: 62, bounds: BOUNDS, ground: kind, start: [0, 38.6, PI], env: [0, 3.5, 9],
+  schemes: ['walk', 'sled', 'ski'], people: 64, bounds: BOUNDS, ground: kind, start: [0, 38.6, PI], env: [0, 3.5, 9],
   surfaces: ['snow', 'packed', 'setts', 'rock', 'ice', 'plastic', 'wood', 'fabric', 'ashlar', 'limewash', 'brick', 'shingle', 'rubber', 'panel', 'card', 'bark'], leaves: ['needle'],
   hero: { body: 'parka', legs: 'pants', shoe: 'boot', hair: 'short', hat: 'beanie', scarf: 'long', gloves: true, top: [.62, .10, .08], trim: [.92, .88, .78], pants: [.10, .13, .20], accent: [.92, .62, .16], glow: [.90, .84, .62], glowPower: 0 },
   walk: { walk: 1.8, run: 4.2, sprint: 6.0 }, camera: { walk: { dist: 4.6, up: 1.50, side: .32, rest: .035, fov: 54 }, sled: { dist: 6.0, up: 1.25, side: 0, lazy: 2.4, rest: .20, wide: 15, fov: 56 } },
   map: { ...MAP, height, cell: 1.1 },
   look: () => ({ light: 'both', snow: 1, sky: { zen: [.0085, .0165, .050], hor: [.030, .055, .115], gnd: [.030, .045, .085], glow: [.030, .042, .060], disk: [.92, .96, 1.04], sun: [.60, .50, -.52], k: [2.6, 10, 5, 9], stars: 2.6, moon: 1, aurora: 1.3, auroraAt: [4.6, .6], ambient: 2.1 }, sunCol: [.25, .35, .58], fill: [.012, .018, .036], wind: [.7, .3, .20, 0], shadow: { near: 30, far: 128, actors: 26, up: 90 }, far: 760, clear: 0x060b18, haze: { density: [.0016, .0016, .06, 0], color: [.030, .050, .095], sun: [.10, .13, .19, .6], reach: 120, sky: 0, lamps: .10 }, grade: { exposure: 1.0, contrast: .30, saturation: 1.10, bloomMix: .07, bloomAdd: .06, knee: 1.1, vignette: .45, grain: .014, fringe: .002, lo: [-.002, .000, .008], hi: [.012, .004, -.006] }, ao: .8 }),
   // two can play: a sled, a throwing hand and a pair of borrowed skates each
-  two: 'free', mine: ['sled', 'tow', 'towLine', 'arm', 'seat', 'skates', 'over', 'run', 'was', 'tr', 'sprayT', 'airAt', 'puff', 'runOn'], guest: { top: [.07, .30, .46], trim: [.95, .80, .35], accent: [.95, .80, .35], pants: [.20, .15, .12], hairc: [.42, .22, .08], skin: [.44, .25, .16] },
-  join(W) { if (!W.pair2) { ride(W, [.08, .26, .44], [.55, .16, .10]); W.pair2 = { body: W.sledBody2, line: W.towLine, arm: W.snow.hand() }; } const P = W.pair2; W.towLine = P.line; W.arm = P.arm; P.body.visible = true; W.sled = sled(W, P.body, 19.3, .1, 2.6); W.tow = new Tow(W); slips(W); W.skates = false; W.seat = null; W.ui.say('<b>Welcome to the village.</b> The blue sled by the pond is yours, and there is plenty of snow to throw.', 6); },
-  leave(W) { const P = W.pair2; if (W.fight?.who === W.who) endFight(W, 'The children carry on without you.'); dropMan(W); W.arm.dots.visible = W.arm.ring.visible = false; P.body.visible = false; P.line.visible = false; W.sound.drop('runners'); },
-  second(W, dt) { if (W.sound.loops?.has?.('runners') && !W.sound.loops.has('runners#2')) { W.sound.loop('runners', 'slide', { k: .9 }); W.sound.rate('runners', 0); } mine(W, dt); },
-  see(W) { W.forest.update(W.R.camera.position); W.floor.see(); },
+  two: 'free', mine: ['sled', 'tow', 'towLine', 'arm', 'seat', 'skates', 'over', 'run', 'was', 'tr', 'sprayT', 'airAt', 'puff', 'runOn', 'skis', 'chair', 'mark'], guest: { top: [.07, .30, .46], trim: [.95, .80, .35], accent: [.95, .80, .35], pants: [.20, .15, .12], hairc: [.42, .22, .08], skin: [.44, .25, .16] },
+  join(W) { if (!W.pair2) { ride(W, [.08, .26, .44], [.55, .16, .10]); W.pair2 = { body: W.sledBody2, line: W.towLine, arm: W.snow.hand() }; } const P = W.pair2; W.towLine = P.line; W.arm = P.arm; P.body.visible = true; W.sled = sled(W, P.body, 19.3, .1, 2.6); W.tow = new Tow(W); slips(W); W.skates = false; W.seat = null; if (W.ski.on) { W.ski.day.join(); W.off(W.first.kept.me.x + 1.4, W.first.kept.me.z + .8, W.first.kept.me.ry); W.cam.snap(W.me); return; } W.ui.say('<b>Welcome to the village.</b> The blue sled by the pond is yours, and there is plenty of snow to throw.', 6); },
+  leave(W) { const P = W.pair2; if (W.fight?.who === W.who) endFight(W, 'The children carry on without you.'); dropMan(W); if (W.ski.on) { W.ski.day.fog(W.chair, 0); for (const k of ['skis', 'deep', 'ice']) W.sound.drop(k); } W.arm.dots.visible = W.arm.ring.visible = false; P.body.visible = false; P.line.visible = false; W.sound.drop('runners'); },
+  second(W, dt) { if (W.ski.on) return; if (W.sound.loops?.has?.('runners') && !W.sound.loops.has('runners#2')) { W.sound.loop('runners', 'slide', { k: .9 }); W.sound.rate('runners', 0); } mine(W, dt); },
+  see(W) { if (W.ski.on) { W.ski.see(); W.floor.see(); return; } W.forest.update(W.R.camera.position); W.floor.see(); },
   // three skies (engine/gfx/skies.js). The lamps burn low at dawn, and it snows harder in the third
   skies: {
     night: { name: 'Northern lights', help: 'A clear night, and the whole sky moving.', set: { lamps: 1, fall: 0, glow: 1 } },
@@ -44,21 +46,23 @@ export const world = {
   },
   weather(W, v, dt, S) { const c = S.cur; W.up0.fromArray(c.up); W.side0.fromArray(c.side); W.back0.fromArray(c.back); W.aur0 = c.aurora; W.glow0 = v.glow; W.flakes ||= motes(W.R, { count: 2600, size: .040, box: 17, fall: 1.05, wind: .35, sway: .55, color: [.95, .98, 1], alpha: .95, sunK: 2.2, lamps: 1.1, near: .5, min: .0019 }); W.flakes.full ||= W.flakes.geometry.instanceCount; W.flakes.geometry.instanceCount = Math.round(W.flakes.full * v.fall); W.flakes.visible = v.fall > .01; const L = W.light; if (Math.abs(v.lamps - L.dim) > .03 || S.k >= 1 && v.lamps !== L.dim) { L.dim = v.lamps; L(W.fin); } },
   *build(W) {
-    yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); moreSpots(W, () => W.mover === W.feet); snowballs(W); snowmen(W);
+    W.ski = new Mountain(W); yield* build(W); yield 'Inviting everyone'; folk(W); W.trail = new Trail(W.R, height); prints(W); lamps(W); ride(W); W.lit = !!store(LIT); W.fin = W.lit ? 1 : 0; W.flare = 0; W.party = 0; W.light(W.fin); W.singing = W.lit; W.lob = throwBall; spots(W); moreSpots(W, () => W.mover === W.feet); snowballs(W); snowmen(W);
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'village', [{ x: -13, z: -18.4, ry: .8, pose: 'loaf' }, { x: -14.4, z: -17.2, ry: 0 }], { meet: [1.6, 35.2, .2], hint: 'Behind the bell tower there is firewood, and out of the wind it is almost warm.' }); return {};
   },
   ready(W) { const U = W.R.U; W.sled = sled(W, W.sledBody, 20.6, -1.0, 2.6); W.tow = new Tow(W); slips(W); W.up0 = U.uSkyUp.value.clone(); W.side0 = U.uSkySide.value.clone(); W.back0 = U.uSkyBack.value.clone(); W.cam.pitch = .02; W.trials = [hill(W)]; },
   hello(W) { if (!W.lit && !W.quest.done) W.ui.say('<b>The great fir is dark.</b> A gust took its five lanterns. One came down on the ice by the bridge.', 7); },
-  forget() { store(LIT, null); store(BEST, null); forgetSnow(); forgetMan(); },
+  forget() { store(LIT, null); store(BEST, null); forgetSnow(); forgetMan(); forgetSki(); },
   spot: W => W.lit ? null : { x: TREE[0], z: TREE[1] + 5.6, up: 2.2 },
-  menu: W => { const L = []; if (W.mover !== W.tow) L.push({ name: 'Go to the top of the sled run', go: () => { W.app.pause?.(false); atTop(W); }, help: 'Puts you on your sled at the start of the run.' }); return L; },
-  update(W, dt) { if ((W.mover === W.feet || W.mover === W.sled) && !W.seat && !W.snow?.on) W.quest.lead(dt); frame(W, dt); moreStep(W, dt); if (W.lit && W.singing) sung(W); },
-  use(W) { if (W.mover === W.sled || W.mover === W.tow) getOff(W); else if (W.mover === W.feet) wind(W); }, things: W => [fightRow(W), manRow(W), bellRow(W)],
-  step(W, a) { if (a.kind === 'snow' && a.y < height(a.x, a.z) + .1) { const d = path(a.x, a.z, 1); W.trail.foot(a.x, a.z, a.ry, a.foot ? 1 : -1, d < 0 ? .5 : 1); if (d > .2 && a.k > .6) W.spray.burst(a.x, a.y + .05, a.z, 3, .25); } },
-  on(W, what, a) { if (W.mover !== W.sled) return; const s = W.sled; if (what === 'land') { if (a > 2) W.spray.burst(s.x, s.y + .1, s.z, min(40, 8 + a * 5 | 0), .5 + a * .07); if (W.airAt) { const t = W.t - W.airAt; W.airAt = 0; if (t > .55) W.ui.say(`<b>${t.toFixed(1)} s in the air.</b>`, 2.6); } } else if (what === 'air' || what === 'jump') W.airAt = W.t; },
+  via: (W, it) => W.ski.on ? W.ski.day.paths?.to(W.me, it) : null,
+  alone: W => W.ski.on ? W.ski.day.alone() : '',
+  menu: W => { if (W.ski.on) return W.ski.day.menu(); const L = []; if (W.mover !== W.tow) L.push({ name: 'Go to the top of the sled run', go: () => { W.app.pause?.(false); atTop(W); }, help: 'Puts you on your sled at the start of the run.' }); return L; },
+  update(W, dt) { if (W.ski.on) return void W.ski.update(dt); if ((W.mover === W.feet || W.mover === W.sled) && !W.seat && !W.snow?.on) W.quest.lead(dt); frame(W, dt); moreStep(W, dt); if (W.lit && W.singing) sung(W); },
+  use(W) { if (W.ski.on) return W.ski.day.use(); if (W.mover === W.sled || W.mover === W.tow) getOff(W); else if (W.mover === W.feet) wind(W); }, things: W => W.ski.on ? W.ski.day.rows() : [fightRow(W), manRow(W), bellRow(W), ...W.ski.day.rows()],
+  step(W, a) { if (W.ski.on && a.z < -150) return; if (a.kind === 'snow' && a.y < height(a.x, a.z) + .1) { const d = path(a.x, a.z, 1); W.trail.foot(a.x, a.z, a.ry, a.foot ? 1 : -1, d < 0 ? .5 : 1); if (d > .2 && a.k > .6) W.spray.burst(a.x, a.y + .05, a.z, 3, .25); } },
+  on(W, what, a) { if (W.ski.on) return void W.ski.day.heard(what, a); if (W.mover !== W.sled) return; const s = W.sled; if (what === 'land') { if (a > 2) W.spray.burst(s.x, s.y + .1, s.z, min(40, 8 + a * 5 | 0), .5 + a * .07); if (W.airAt) { const t = W.t - W.airAt; W.airAt = 0; if (t > .55) W.ui.say(`<b>${t.toFixed(1)} s in the air.</b>`, 2.6); } } else if (what === 'air' || what === 'jump') W.airAt = W.t; },
   sounds(W) { const S = W.sound; S.scene({ room: 'snow', key: 5, packs: ['snow'], music: 1.5 }); S.loop('wind', 'wind', { k: .45 }); S.loop('fire', 'fire', { x: FIRE[0], z: FIRE[1], k: .9, near: 2.4 }); S.loop('talk', 'crowd', { x: 0, z: 3, k: .28, near: 9 }); S.loop('runners', 'slide', { k: .9 }); S.rate('runners', 0); W.tuneIs = W.lit ? '' : 'quiet'; if (!W.lit) S.song(QUIET(mood(W, 12))); },
-  close(W) { W.sound.drop('runners'); }
+  close(W) { W.sound.drop('runners'); W.ski.close(); W.ski = null; }
 };
 
 // ---- the five lost lanterns: in the world until you find them, then on the tree

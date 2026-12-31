@@ -1,0 +1,6 @@
+// The ground of the last few worlds: how high it is and what grows where, asked of the world's own functions some ten thousand times each. When the same world opens again they are taken from here,
+// after a few dozen places have been asked once more: if a single one has changed (another season, another quality), everything is worked out anew. Never more than so many megabytes.
+//   const old = kept(key, (a, i) => is place i of it still so?)      keep(key, a, at)      at: the places that can be asked again
+const SHEETS = new Map(), MOST = 6 * 1048576; let seed = 1; const luck = n => { seed = Math.imul(seed, 1103515245) + 12345 >>> 0; return (seed >>> 8) % n; };
+export function kept(key, still) { const q = SHEETS.get(key); if (!q) return null; for (let i = 0; i < 60; i++) if (!still(q.a, q.at ? q.at[luck(q.at.length)] : luck(q.n))) { SHEETS.delete(key); return null; } SHEETS.delete(key); SHEETS.set(key, q); return q.a; }
+export function keep(key, a, n, at = null) { SHEETS.delete(key); SHEETS.set(key, { a, n, at }); let sum = 0; for (const q of SHEETS.values()) sum += q.a.byteLength + (q.at?.byteLength || 0); for (const [k, q] of SHEETS) { if (sum <= MOST) break; sum -= q.a.byteLength + (q.at?.byteLength || 0); SHEETS.delete(k); } }

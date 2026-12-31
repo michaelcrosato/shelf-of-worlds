@@ -10,6 +10,7 @@ import { makeSky } from './gfx/sky.js';
 import { Skies } from './gfx/skies.js';
 import { bakeSkyVis } from './gfx/skyvis.js';
 import { Crowd } from './gfx/people.js';
+import { lend } from './beside.js';
 import { Space } from './play/space.js';
 import { Follow, wrap } from './play/camera.js';
 import { Walk } from './play/move.js';
@@ -26,7 +27,7 @@ export class World {
   constructor(app, def) { this.who = this.first = { n: 0, kept: {}, spot: null }; this.two = null; this.mine = [...MINE, ...(def.mine || [])]; this.app = app; this.def = def; this.id = def.id; this.R = app.R; this.input = app.input; this.ui = app.ui; this.sound = app.sound; this.t = 0; this.tasks = []; this.live = true; this.ping = 0; this.mats = new Map(); }
   // build everything, a slice at a time. Yields [how far, words]
   *open() {
-    const { R, def } = this, look = def.look(R); this.look = look; R.begin(look); R.later = []; R.soon = []; R.mirror(null); const root = this.root = R.root = new THREE.Group(); root.matrixAutoUpdate = false; R.scene.add(root); yield [.03, 'Mixing the colours'];
+    const { R, def } = this, look = def.look(R); this.look = look; R.begin(look); R.place = this.id; R.later = []; R.soon = []; R.mirror(null); const root = this.root = R.root = new THREE.Group(); root.matrixAutoUpdate = false; R.scene.add(root); yield [.03, 'Mixing the colours'];
     useSurfaces(def.surfaces); this.tex = surfaceTextures(R, R.quality.tex); yield [.10]; if (def.leaves) this.sheet = leafSheet(R, def.leaves, R.quality.tex > 256 ? 1024 : 512); yield [.14]; if (look.sky) { const g = makeSky(R, look.sky); if (!g.next().done) R.soon.push(g); yield [.16, 'Painting the sky']; }
     this.map = def.map || null; this.space = new Space({ height: this.map?.height, bounds: def.bounds, kind: def.ground }); this.spots = new Spots(this); this.crowd = new Crowd(R, this.tex, (def.people || 8) + (def.two ? 1 : 0), def.crowd || {}); const g = def.build(this); let r, f = .18; while (!(r = g.next()).done) { f += (.86 - f) * .10; yield [f, r.value]; yield* this.owed(f); } this.state = r.value || {}; yield* this.owed(f);
     this.hero ||= {}; const at = def.start; if (!this.me) this.me = this.crowd.person({ hero: 1, ...HERO, ...def.hero, ...(this.app.gold ? GOLD : {}), at: { x: at[0], z: at[1], ry: at[2] || 0, y: at[3] ?? this.space.floor(at[0], at[1]) } }); this.me.self = true; this.feet ||= new Walk(this.me, this, def.walk); this.cam = new Follow(R.camera, this.space, {}); this.board(def.first?.(this) || this.feet, true); this.cam.snap(this.me, at[4]);
@@ -36,8 +37,9 @@ export class World {
   // what was put off while the world was being built: pictures worked out here (paintMap), done now, and pictures drawn on the card (surfaces, clouds), a piece each time round while the
   // shaders go on compiling behind it all. A third value in what is yielded means there is nothing to do but wait a moment
   *owed(f) { const R = this.R; R.warm(); this.turnOver(); while (R.later.length) for (const _ of R.later.shift()) { void _; yield [f]; } }
-  turnOver() { const R = this.R; let wait = true; R.soon = R.soon.filter(g => { const r = g.next(); if (r.value !== 'wait') wait = false; return !r.done; }); return wait; }
-  *settle(f) { const R = this.R; R.warmAll(); while (R.soon.length) yield [f, , this.turnOver()]; for (const w of R.ready()) yield [f, , w]; R.proof(); }
+  // (no more than some milliseconds of it at a time: a dozen answers of the second thread may lie there at once)
+  turnOver() { const R = this.R, t = performance.now(); let wait = true; R.soon = R.soon.filter(g => { if (performance.now() - t > 12) { wait = false; return true; } const r = g.next(); if (r.value !== 'wait') wait = false; return !r.done; }); return wait; }
+  *settle(f) { const R = this.R; R.warmAll(); while (R.soon.length) { const wait = this.turnOver(); R.warm(); /* while there is only waiting left, the page takes some of the second thread's work back */ yield [f, , wait && !(R.soon.length && lend())]; } for (const w of R.ready()) yield [f, , w]; R.proof(); }
   // ---- building helpers
   mat(o = {}) { const k = keyOf(o); let m = this.mats.get(k); if (!m) this.mats.set(k, m = this.R.surface(this.tex, o)); return m; }
   // put a Geo in the world. o: surface options, plus cast, dens, ground, actor, cells: [w, d] to split a big one so that parts out of sight cost nothing, rims: 1 for ground whose cells must meet without a crack

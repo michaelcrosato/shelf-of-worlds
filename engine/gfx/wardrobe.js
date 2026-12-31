@@ -1,6 +1,6 @@
 // The wardrobe: every piece of clothing, hat and bag, cut from bent sheets with hems, collars, cuffs, pockets, buttons and folds.
 // q is the level of detail: 0 the player, 1 near, 2 middle. Pieces are drawn on a body at rest and follow its bones.
-import { B, SK, SR, hash, sm, clamp, mix, bell, lin, on, chain } from './figure.js';
+import { B, SK, SR, hash, sm, clamp, mix, bell, lin, on, chain } from './parts.js';
 const PI = Math.PI, { sin, cos, max, min, abs, hypot, sign, sqrt, floor } = Math;
 // the body under the clothes: height, half width, half depth, middle
 const TOR = [[.40, .150, .124, 0], [.80, .147, .117, -.006], [.86, .144, .113, -.006], [.92, .138, .106, -.004], [.98, .125, .097, 0], [1.04, .121, .094, .002], [1.10, .129, .098, .002], [1.16, .143, .104, .001], [1.22, .155, .107, -.001], [1.28, .159, .103, -.004], [1.32, .143, .091, -.007], [1.35, .110, .076, -.010], [1.375,

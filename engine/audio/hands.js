@@ -1,7 +1,7 @@
 // What you do and what answers: steps on every ground, jumps and landings, things picked up, doors, water, animals, birds, and the small tunes that say "found" and "done".
 // Each is written as a take: a hit, a body and a tail. It is worked out in a few different versions and the machine never plays the same one twice running.
 // CORE[name](t, o): t is a Take, o is what play() was given. LOUD says how loud each should be to the ear (signals -18, what you do -20 to -24, small things under that).
-import { Take, chance, bit, noise, filter, SOFT, RATE } from './forge.js';
+import { Take, chance, bit, noise, filter, SOFT, RATE, company, gentle, level } from './forge.js';
 const { max, min, PI, sin, floor, exp } = Math, rnd = (a, b) => a + (b - a) * chance();
 const grit = (t, n, at, len, lo, hi, k = .5, s = [.003, .009], how = 1) => t.scatter(n, at, len, w => t.hiss(w, rnd(...s), k * rnd(.35, 1), { f: rnd(lo, hi), q: rnd(1.4, 2.6), a: .0018 }), how);
 const drop = (t, at, lo, hi, k) => { const f = rnd(lo, hi); t.tone(f, at, rnd(.025, .06), k, { to: f * rnd(1.4, 2), a: .002 }); };
@@ -90,3 +90,7 @@ export const LONG = new Set(['gust', 'gong', 'ship', 'whale', 'siren', 'rumble',
 // small bright things that are meant to be bright
 export const BRIGHT = new Set(['dolphin', 'coins', 'clink', 'tick', 'tip', 'bird', 'insects', 'over', 'chirp', 'hook', 'chime', 'bell', 'take', 'done', 'order']);
 void Take; void noise; void SOFT; void RATE; void exp; void max;
+// ---- one version of a sound, made from nothing: here, or on the second thread. a: how it is asked for; r: how fine; db: how loud
+export const struck = (name, set, a, r, db) => { const t = new Take(r); (set === 'bird' ? BIRDS[name] : set === 'step' ? STEPS[name] : CORE[name])(t, a); return brought(t.done(), name, set, r, db); };
+// brought to its loudness, with the overtones a phone needs and without what tires the ear
+export const brought = (x, name, set, r, db) => { if (set !== 'bird') { x = company(x, r); if (!BRIGHT.has(name)) x = gentle(x, r); } return { x: level(x, r, db, { win: .15, roof: set === 'step' ? -13 : db > -21 ? -8 : -11 }), r }; };

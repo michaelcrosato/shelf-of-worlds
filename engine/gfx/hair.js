@@ -1,6 +1,6 @@
 // Hair. A style is a cap of combed clumps, each running from where it starts (a crown, a parting, a knot) to where it ends, plus whatever hangs or sticks out.
 // Styles: short, crop, messy, side, bob, long, waves, pony, bun, topknot, braids, plait, afro, locs, curly, fringe (a ring round a bald head), wrap (a tied scarf), bald
-import { B, SK, SR, hairline, hash, wave, sm, clamp, mix, bell, lin, on, outside } from './figure.js';
+import { B, SK, SR, hairline, hash, wave, sm, clamp, mix, bell, lin, on, outside } from './parts.js';
 const PI = Math.PI, { sin, cos, max, min, abs, hypot, atan2, sqrt, acos } = Math;
 export const HAIRS = ['short', 'crop', 'messy', 'side', 'bob', 'long', 'waves', 'pony', 'bun', 'topknot', 'braids', 'plait', 'afro', 'locs', 'curly', 'fringe', 'wrap', 'bald'];
 // styles that hide the ears, and how each looks to people far off: [back hair, knot, size of the head of hair]

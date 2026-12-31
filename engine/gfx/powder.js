@@ -1,0 +1,20 @@
+// Snow in the air: what skis throw up, what falls off a branch, breath, the puff somebody falls into. Soft lit discs that swell, drag and sink; one drawing call, and nothing is made anew while it runs.
+//   const P = new Powder(W, { max: 300 });   P.put(x, y, z, vx, vy, vz, size, life, fall)      P.puff(x, y, z, n, speed, size)      P.update(dt)
+import * as THREE from 'three';
+const { random, exp, max, min } = Math;
+export class Powder {
+  constructor(W, o = {}) {
+    const R = W.R, n = this.n = o.max || 300, g = this.g = new THREE.BufferGeometry(), at = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.p = at('position', 3); this.q = at('aQ', 4); this.v = new Float32Array(n * 5); this.i = 0; this.live = 0; const U = R.U;
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uRes: U.uRes, uGain: U.uGain, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uSkyUp: U.uSkyUp, uSkySide: U.uSkySide },
+      // aQ: how much of its life is left, how big, how dense, its own number
+      vertexShader: 'in vec4 aQ; uniform vec2 uRes; uniform vec3 uSunDir; out vec3 vQ; out float vB; void main(){ vec4 v=viewMatrix*vec4(position,1.); float l=aQ.x,s=aQ.y*(1.+(1.-l)*1.9); vQ=vec3(aQ.z*l*(2.-l)*smoothstep(.25,1.3,-v.z),aQ.w,l); vB=pow(max(0.,dot(normalize(position-cameraPosition),uSunDir)),3.); gl_Position=l>0.?projectionMatrix*v:vec4(2.,2.,2.,1.); gl_PointSize=min(uRes.y*.34,uRes.y*projectionMatrix[1][1]*.5*s/max(.3,-v.z)); }',
+      fragmentShader: 'precision highp float; in vec3 vQ; in float vB; out vec4 o; uniform vec3 uSunDir,uSunCol,uSkyUp,uSkySide; uniform float uGain; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } void main(){ vec2 q=gl_PointCoord*2.-1.; float r=length(q),w=n(q*2.3+vQ.y*37.)*.6+n(q*5.1+vQ.y*91.)*.4; float a=smoothstep(1.,.15,r+(w-.5)*.75)*vQ.x*(.45+.9*w); if(a<.004) discard; float up=clamp(.55-q.y*.45+(w-.5)*.5,0.,1.); vec3 c=vec3(.86,.90,.97)*(uSunCol*(.16+.24*up+.55*vB*(1.-a))+uSkyUp*(.45+.3*up)+uSkySide*.25); a=min(a,.92); o=vec4(c*uGain*a,a); }' });
+    this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.userData.noRain = this.mesh.userData.noMirror = true; R.fx.add(this.mesh);
+  }
+  put(x, y, z, vx, vy, vz, size = .3, life = .9, fall = 3.2, dens = .5) { const i = this.i, a = this.p.array, q = this.q.array, v = this.v; this.i = (i + 1) % this.n; a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z; q[i * 4] = 1; q[i * 4 + 1] = size; q[i * 4 + 2] = dens; q[i * 4 + 3] = random(); v[i * 5] = vx; v[i * 5 + 1] = vy; v[i * 5 + 2] = vz; v[i * 5 + 3] = 1 / life; v[i * 5 + 4] = fall; this.live = max(this.live, life); }
+  puff(x, y, z, n = 14, sp = 2, size = .4, life = 1.1) { for (let i = 0; i < n; i++) { const a = random() * 6.283, v = sp * (.3 + random()); this.put(x + Math.cos(a) * .2, y + random() * .25, z + Math.sin(a) * .2, Math.cos(a) * v, sp * (.35 + random() * .7), Math.sin(a) * v, size * (.6 + random() * .8), life * (.6 + random() * .7), 2.6, .55); } }
+  update(dt) {
+    if (this.live <= 0) { this.mesh.visible = false; return; } this.live -= dt; this.mesh.visible = true; const a = this.p.array, q = this.q.array, v = this.v, d = exp(-dt * 2.4); for (let i = 0; i < this.n; i++) { const j = i * 4; if (q[j] <= 0) continue; const k = i * 5, p = i * 3; q[j] = max(0, q[j] - v[k + 3] * dt); v[k] *= d; v[k + 2] *= d; v[k + 1] = v[k + 1] * d - v[k + 4] * dt; a[p] += v[k] * dt; a[p + 1] += v[k + 1] * dt; a[p + 2] += v[k + 2] * dt; } this.p.needsUpdate = this.q.needsUpdate = true;
+  }
+}
+void min;

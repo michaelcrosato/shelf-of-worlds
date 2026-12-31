@@ -90,7 +90,8 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 | 15 | **Valley of giants**; deliveries by boat in the market; the river by raft in the jungle | done, 31 December |
 | 16 | After bedtime in the toy room, with a marble run you build yourself; a first screen, a shelf room and settings fit for twenty worlds; playing without a network; a finer picture on a real graphics card, and a steadier one on a phone | done, 31 December |
 | 17 | A second round of care, over the newest worlds and every second chapter, played from the first minute by thumb; a launch on the moon | done, 31 December |
-| 18 on | A night stage in the canyon, a kite day in the park, a ski run in the village; other languages; whatever a real phone, a real controller and real ears find | |
+| 18 | A day on skis above the snow village; every world opens with less script on the page | done, 31 December |
+| 19 on | What a real phone, a real controller, a real graphics card and real ears find, before anything else. Then a night stage in the canyon and a kite day in the park; other languages; steps over 50 ms while a world opens | |
 
 The order may change when somebody has played it on a real phone. That is worth more than any line above.
 

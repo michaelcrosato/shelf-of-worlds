@@ -9,7 +9,22 @@
 import '../fast.js';
 import * as THREE from 'three';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), NIL = [0, 0], NIL1 = [1, 1], BH = new Float64Array(3), BI = new Float64Array(3), BP = new Float64Array(3), BQ = new Float64Array(3);
+// a place seen from another: what Matrix4.compose, Euler and multiply do, number for number, but with nothing made anew on the way. A world does this some ten thousand times while it opens
+function moved(a, x, y, z, ry, rx, rz, sx, sy, sz) {
+  const M = new THREE.Matrix4(), o = M.elements, c1 = Math.cos(rx / 2), c2 = Math.cos(ry / 2), c3 = Math.cos(rz / 2), s1 = Math.sin(rx / 2), s2 = Math.sin(ry / 2), s3 = Math.sin(rz / 2), qx = s1 * c2 * c3 + c1 * s2 * s3, qy = c1 * s2 * c3 - s1 * c2 * s3, qz = c1 * c2 * s3 - s1 * s2 * c3, qw = c1 * c2 * c3 + s1 * s2 * s3;
+  const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2, b11 = (1 - (yy + zz)) * sx, b21 = (xy + wz) * sx, b31 = (xz - wy) * sx, b12 = (xy - wz) * sy, b22 = (1 - (xx + zz)) * sy, b32 = (yz + wx) * sy, b13 = (xz + wy) * sz, b23 = (yz - wx) * sz, b33 = (1 - (xx + yy)) * sz;
+  for (let i = 0; i < 4; i++) { const p = a[i], q = a[i + 4], r = a[i + 8], s = a[i + 12]; o[i] = p * b11 + q * b21 + r * b31 + s * 0; o[i + 4] = p * b12 + q * b22 + r * b32 + s * 0; o[i + 8] = p * b13 + q * b23 + r * b33 + s * 0; o[i + 12] = p * x + q * y + r * z + s * 1; } return M;
+}
+// cosines and sines all the way round, for one ring after another. how: the two ways a turned shape and a tube have always counted
+let TURN = new Float64Array(130), TN = -1, T0 = 0, T1 = 0, TH = false; function turned(n, a0, a1, how = false) {
+  if (n === TN && a0 === T0 && a1 === T1 && how === TH) return TURN; if (TURN.length < n * 2 + 2) TURN = new Float64Array(n * 2 + 2); for (let i = 0; i <= n; i++) { const a = how ? i / n * Math.PI * 2 : a0 + (a1 - a0) * i / n; TURN[i * 2] = Math.cos(a); TURN[i * 2 + 1] = Math.sin(a); } TN = n; T0 = a0; T1 = a1; TH = how; return TURN;
+}
+// how normals turn with it: the inverse, turned over (Matrix3.getNormalMatrix)
+function upright(o, m) {
+  const a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10], t11 = i * e - f * h, t12 = f * g - i * d, t13 = h * d - e * g, det = a * t11 + b * t12 + c * t13; if (det === 0) { o.fill(0); return; } const k = 1 / det;
+  o[0] = t11 * k; o[3] = (c * h - i * b) * k; o[6] = (f * b - c * e) * k; o[1] = t12 * k; o[4] = (i * a - c * g) * k; o[7] = (c * d - f * a) * k; o[2] = t13 * k; o[5] = (b * g - h * a) * k; o[8] = (e * a - b * d) * k;
+}
 
 // Surface names -> layers of the texture array. A world picks its own list with useSurfaces() before it builds anything.
 export const LAYER = {};
@@ -34,11 +49,9 @@ export class Geo {
     return this;
   }
   push(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) {
-    this.st.push(this.m);
-    const q = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? V(...s) : V(s, s, s));
-    this.m = this.m.clone().multiply(q); this.nm.getNormalMatrix(this.m); return this;
+    this.st.push(this.m); const many = typeof s === 'object'; this.m = moved(this.m.elements, x, y, z, ry, rx, rz, many ? s[0] : s, many ? s[1] : s, many ? s[2] : s); upright(this.nm.elements, this.m.elements); return this;
   }
-  pop() { this.m = this.st.pop(); this.nm.getNormalMatrix(this.m); return this; }
+  pop() { this.m = this.st.pop(); upright(this.nm.elements, this.m.elements); return this; }
   v(x, y, z, nx, ny, nz, u, w, col, ao) {
     const e = this.m.elements, k = this.nm.elements, X = k[0] * nx + k[3] * ny + k[6] * nz, Y = k[1] * nx + k[4] * ny + k[7] * nz, Z = k[2] * nx + k[5] * ny + k[8] * nz, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1), s = this.s, c = col || s.c;
     this.n.push(X * l, Y * l, Z * l); this.t.push(u, w); this.c.push(c[0], c[1], c[2], ao ?? c[3] ?? s.a); this.f.push(s.l, s.g, s.r, s.m);
@@ -50,32 +63,33 @@ export class Geo {
   pick(a) { return a[Math.min(a.length - 1, Math.floor(this._r() * a.length))]; }
 
   // flat patch: origin o, edges a and b (normal = a x b), split into cells no larger than seg
-  patch(o, a, b, seg = 9, uo = [0, 0]) {
-    const la = Math.hypot(...a), lb = Math.hypot(...b), na = Math.max(1, Math.ceil(la / seg)), nb = Math.max(1, Math.ceil(lb / seg));
-    const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], k = this.s.u, st = this.p.length / 3;
-    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const s = i / na, t = j / nb; this.v(o[0] + a[0] * s + b[0] * t, o[1] + a[1] * s + b[1] * t, o[2] + a[2] * s + b[2] * t, ...n, uo[0] + s * la * k, uo[1] + t * lb * k); }
-    for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const q = st + j * (na + 1) + i; this.i.push(q, q + 1, q + na + 2, q, q + na + 2, q + na + 1); }
+  patch(o, a, b, seg = 9, uo = NIL) { return this._flat(o[0], o[1], o[2], a[0], a[1], a[2], b[0], b[1], b[2], seg, uo[0], uo[1]); }
+  // the same with every number by itself. A flat patch has one normal and one colour, so both are worked out once and not for each corner
+  _flat(ox, oy, oz, ax, ay, az, bx, by, bz, seg, u0, u1) {
+    const la = Math.sqrt(ax * ax + ay * ay + az * az), lb = Math.sqrt(bx * bx + by * by + bz * bz), na = Math.max(1, Math.ceil(la / seg)), nb = Math.max(1, Math.ceil(lb / seg)), nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, st = this.p.length / 3, S = this.s, w = S.u, c = S.c, c3 = c[3] ?? S.a, { p, n, t, c: C, f } = this, I = this.i;
+    const e = this.m.elements, k = this.nm.elements, e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], e12 = e[12], e13 = e[13], e14 = e[14], X = k[0] * nx + k[3] * ny + k[6] * nz, Y = k[1] * nx + k[4] * ny + k[7] * nz, Z = k[2] * nx + k[5] * ny + k[8] * nz, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1), N0 = X * l, N1 = Y * l, N2 = Z * l;
+    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const q = i / na, r = j / nb, x = ox + ax * q + bx * r, y = oy + ay * q + by * r, z = oz + az * q + bz * r; n.push(N0, N1, N2); t.push(u0 + q * la * w, u1 + r * lb * w); C.push(c[0], c[1], c[2], c3); f.push(S.l, S.g, S.r, S.m); p.push(e0 * x + e4 * y + e8 * z + e12, e1 * x + e5 * y + e9 * z + e13, e2 * x + e6 * y + e10 * z + e14); }
+    for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const q = st + j * (na + 1) + i; I.push(q, q + 1, q + na + 2, q, q + na + 2, q + na + 1); }
     return this;
   }
   // a four-cornered patch, corners going round anticlockwise as seen from its front
   quad(a, b, c, d, seg = 99) {
     const n = cross(sub(b, a), sub(d, a)), la = len(sub(b, a)), lb = len(sub(d, a)), k = this.s.u, na = Math.max(1, Math.ceil(la / seg)), nb = Math.max(1, Math.ceil(lb / seg)), st = this.p.length / 3;
-    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const s = i / na, t = j / nb, q = [0, 1, 2].map(e => (a[e] * (1 - s) + b[e] * s) * (1 - t) + (d[e] * (1 - s) + c[e] * s) * t); this.v(...q, ...n, s * la * k, t * lb * k); }
+    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const s = i / na, t = j / nb, o = 1 - s, r = 1 - t; this.v((a[0] * o + b[0] * s) * r + (d[0] * o + c[0] * s) * t, (a[1] * o + b[1] * s) * r + (d[1] * o + c[1] * s) * t, (a[2] * o + b[2] * s) * r + (d[2] * o + c[2] * s) * t, n[0], n[1], n[2], s * la * k, t * lb * k); }
     for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const q = st + j * (na + 1) + i; this.i.push(q, q + 1, q + na + 2, q, q + na + 2, q + na + 1); }
     return this;
   }
   // box with chamfered edges, centred
   box(w, h, d, bv = .012, seg = 9) {
     const x = w / 2, y = h / 2, z = d / 2, b = Math.min(bv, x * .45, y * .45, z * .45), X = x - b, Y = y - b, Z = z - b;
-    const F = (o, a, c) => this.patch(o, a, c, seg, [this._r(), this._r()]);
-    F([-X, -Y, z], [2 * X, 0, 0], [0, 2 * Y, 0]); F([X, -Y, -z], [-2 * X, 0, 0], [0, 2 * Y, 0]); F([x, -Y, Z], [0, 0, -2 * Z], [0, 2 * Y, 0]);
-    F([-x, -Y, -Z], [0, 0, 2 * Z], [0, 2 * Y, 0]); F([-X, y, Z], [2 * X, 0, 0], [0, 0, -2 * Z]); F([-X, -y, -Z], [2 * X, 0, 0], [0, 0, 2 * Z]);
+    this._flat(-X, -Y, z, 2 * X, 0, 0, 0, 2 * Y, 0, seg, this._r(), this._r()); this._flat(X, -Y, -z, -2 * X, 0, 0, 0, 2 * Y, 0, seg, this._r(), this._r()); this._flat(x, -Y, Z, 0, 0, -2 * Z, 0, 2 * Y, 0, seg, this._r(), this._r());
+    this._flat(-x, -Y, -Z, 0, 0, 2 * Z, 0, 2 * Y, 0, seg, this._r(), this._r()); this._flat(-X, y, Z, 2 * X, 0, 0, 0, 0, -2 * Z, seg, this._r(), this._r()); this._flat(-X, -y, -Z, 2 * X, 0, 0, 0, 0, 2 * Z, seg, this._r(), this._r());
     if (b < .004 || Math.max(w, h, d) < .13) return this;
-    const H = [x, y, z], I = [X, Y, Z];
-    for (let c = 0; c < 3; c++) { const A = (c + 1) % 3, B = (c + 2) % 3; for (const s1 of [1, -1]) for (const s2 of [1, -1]) { // the 12 edges
-      const p = [0, 0, 0], q = [0, 0, 0], e = [0, 0, 0]; p[A] = s1 * H[A]; p[B] = s2 * I[B]; p[c] = -I[c]; q[A] = s1 * I[A]; q[B] = s2 * H[B]; q[c] = -I[c]; e[c] = 2 * I[c];
-      const f = s1 * s2 > 0, o = f ? p : q, r = f ? q : p; this.patch(o, [r[0] - o[0], r[1] - o[1], r[2] - o[2]], e, seg); } }
-    if (b > .02) for (const a of [1, -1]) for (const c of [1, -1]) for (const e of [1, -1]) { const n = [a, c, e], t = [this.v(a * x, c * Y, e * Z, ...n, 0, 0), this.v(a * X, c * y, e * Z, ...n, .1, 0), this.v(a * X, c * Y, e * z, ...n, 0, .1)]; if (a * c * e > 0) this.i.push(...t); else this.i.push(t[0], t[2], t[1]); }
+    const H = BH, I = BI, p = BP, q = BQ; H[0] = x; H[1] = y; H[2] = z; I[0] = X; I[1] = Y; I[2] = Z;
+    for (let c = 0; c < 3; c++) { const A = (c + 1) % 3, B = (c + 2) % 3; for (let s1 = 1; s1 > -2; s1 -= 2) for (let s2 = 1; s2 > -2; s2 -= 2) { // the 12 edges
+      p[A] = s1 * H[A]; p[B] = s2 * I[B]; p[c] = -I[c]; q[A] = s1 * I[A]; q[B] = s2 * H[B]; q[c] = -I[c];
+      const f = s1 * s2 > 0, o = f ? p : q, r = f ? q : p, L = 2 * I[c]; this._flat(o[0], o[1], o[2], r[0] - o[0], r[1] - o[1], r[2] - o[2], c === 0 ? L : 0, c === 1 ? L : 0, c === 2 ? L : 0, seg, 0, 0); } }
+    if (b > .02) for (let a = 1; a > -2; a -= 2) for (let c = 1; c > -2; c -= 2) for (let e = 1; e > -2; e -= 2) { const t0 = this.v(a * x, c * Y, e * Z, a, c, e, 0, 0), t1 = this.v(a * X, c * y, e * Z, a, c, e, .1, 0), t2 = this.v(a * X, c * Y, e * z, a, c, e, 0, .1); if (a * c * e > 0) this.i.push(t0, t1, t2); else this.i.push(t0, t2, t1); }
     return this;
   }
   // a plain box standing on the pen, sides only where asked: for big simple masses
@@ -88,11 +102,11 @@ export class Geo {
   // rings: list of [radius, y]; a turned shape around y
   lathe(pts, n = 16, o = {}) {
     if (!o.col && !o.a1 && !o.keep) { let R = 0; for (const p of pts) R = Math.max(R, p[0]); n = R < .035 ? Math.min(n, 7) : R < .09 ? Math.min(n, 10) : R < .16 ? Math.min(n, 14) : n; }
-    const st = this.p.length / 3, m = pts.length, a0 = o.a0 || 0, a1 = o.a1 || Math.PI * 2; let ln = 0;
+    const st = this.p.length / 3, m = pts.length, a0 = o.a0 || 0, a1 = o.a1 || Math.PI * 2, wide = Math.max(.2, Math.PI * 2 * (o.ur ?? pts[m >> 1][0])), uu = this.s.u, col = o.col, CS = turned(n, a0, a1); let ln = 0;
     for (let j = 0; j < m; j++) {
       if (j) ln += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
       const p = pts[Math.max(0, j - 1)], q = pts[Math.min(m - 1, j + 1)]; let nr = q[1] - p[1], ny = -(q[0] - p[0]); const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
-      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, c = Math.cos(a), s = Math.sin(a), r = pts[j][0]; this.v(c * r, pts[j][1], -s * r, c * nr, ny, -s * nr, i / n * Math.max(.2, Math.PI * 2 * (o.ur ?? pts[m >> 1][0])) * this.s.u, ln * this.s.u, o.col?.(i / n, j / (m - 1), i, j)); }
+      const r = pts[j][0], y = pts[j][1]; for (let i = 0; i <= n; i++) { const c = CS[i * 2], s = CS[i * 2 + 1]; this.v(c * r, y, -s * r, c * nr, ny, -s * nr, i / n * wide * uu, ln * uu, col?.(i / n, j / (m - 1), i, j)); }
     }
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const q = st + j * (n + 1) + i; this.i.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
     return this;
@@ -106,26 +120,25 @@ export class Geo {
   sphere(r, n = 10, m = 7, sy = 1, col) { const P = []; for (let j = 0; j <= m; j++) { const a = -Math.PI / 2 + Math.PI * j / m; P.push([Math.max(.0001, Math.cos(a) * r), Math.sin(a) * r * sy]); } return this.lathe(P, n, { col, ur: r }); }
   tube(pts, r, n = 6, o = {}) {
     if (typeof r === 'number' && !o.keep) n = r < .009 ? Math.min(n, 3) : r < .016 ? Math.min(n, 4) : r < .03 ? Math.min(n, 5) : n;
-    const P = pts.map(p => V(...p)), m = P.length, st = this.p.length / 3, T = V(), S = V(), U = V(); let up = V(0, 1, 0), ln = 0;
+    const P = pts.map(p => V(...p)), m = P.length, st = this.p.length / 3, T = V(), S = V(), U = V(), CS = turned(n, 0, Math.PI * 2, true); let up = V(0, 1, 0), ln = 0;
     for (let j = 0; j < m; j++) {
       const a = P[o.closed ? (j - 1 + m) % m : Math.max(0, j - 1)], b = P[o.closed ? (j + 1) % m : Math.min(m - 1, j + 1)]; T.subVectors(b, a).normalize();
       if (Math.abs(T.dot(up)) > .98) up = Math.abs(T.y) > .9 ? V(1, 0, 0) : V(0, 1, 0); S.crossVectors(T, up).normalize(); U.crossVectors(S, T).normalize(); up.copy(U);
       if (j) ln += P[j].distanceTo(P[j - 1]); const R = typeof r === 'function' ? r(j / (m - 1)) : r;
-      for (let i = 0; i <= n; i++) { const g = i / n * Math.PI * 2, c = Math.cos(g), s = Math.sin(g), x = S.x * c + U.x * s, y = S.y * c + U.y * s, z = S.z * c + U.z * s; this.v(P[j].x + x * R, P[j].y + y * R, P[j].z + z * R, x, y, z, i / n * (o.ur ?? .2), ln * this.s.u, o.col?.(j / (m - 1), i / n)); }
+      for (let i = 0; i <= n; i++) { const c = CS[i * 2], s = CS[i * 2 + 1], x = S.x * c + U.x * s, y = S.y * c + U.y * s, z = S.z * c + U.z * s; this.v(P[j].x + x * R, P[j].y + y * R, P[j].z + z * R, x, y, z, i / n * (o.ur ?? .2), ln * this.s.u, o.col?.(j / (m - 1), i / n)); }
     }
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const q = st + j * (n + 1) + i; this.i.push(q, q + n + 2, q + 1, q, q + n + 1, q + n + 2); }
     return this;
   }
   // any surface from a function of (u,v); both adds the back face
   surf(fn, nu, nv, o = {}) {
-    const k = this.s.u, L = o.size || [1, 1], pts = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pts.push(fn(i / nu, j / nv));
-    const at = (i, j) => pts[j * (nu + 1) + i], wrap = o.wrap, N = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const a = at(wrap ? (i - 1 + nu) % nu : Math.max(0, i - 1), j), b = at(wrap ? (i + 1) % nu : Math.min(nu, i + 1), j), c = at(i, Math.max(0, j - 1)), d = at(i, Math.min(nv, j + 1));
-      const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...n) || 1; N.push(n.map(v => v / l)); }
-    for (const sg of o.both === false ? [1] : [1, -1]) {
-      const st = this.p.length / 3;
-      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i, j), n = N[j * (nu + 1) + i], h = sg < 0 ? (o.thick ?? .006) : 0; this.v(p[0] - n[0] * h, p[1] - n[1] * h, p[2] - n[2] * h, n[0] * sg, n[1] * sg, n[2] * sg, i / nu * L[0] * k, j / nv * L[1] * k, o.col?.(i / nu, j / nv, sg)); }
+    const k = this.s.u, L = o.size || NIL1, wrap = o.wrap, w = nu + 1, all = w * (nv + 1) * 3, P = new Float64Array(all), N = new Float64Array(all), col = o.col; for (let j = 0, q = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = fn(i / nu, j / nv); P[q++] = p[0]; P[q++] = p[1]; P[q++] = p[2]; }
+    for (let j = 0, q = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, q += 3) {
+      const a = (j * w + (wrap ? (i - 1 + nu) % nu : i > 0 ? i - 1 : 0)) * 3, b = (j * w + (wrap ? (i + 1) % nu : i < nu ? i + 1 : nu)) * 3, c = ((j > 0 ? j - 1 : 0) * w + i) * 3, d = ((j < nv ? j + 1 : nv) * w + i) * 3;
+      const x0 = P[b] - P[a], x1 = P[b + 1] - P[a + 1], x2 = P[b + 2] - P[a + 2], y0 = P[d] - P[c], y1 = P[d + 1] - P[c + 1], y2 = P[d + 2] - P[c + 2], n0 = x1 * y2 - x2 * y1, n1 = x2 * y0 - x0 * y2, n2 = x0 * y1 - x1 * y0, l = Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2) || 1; N[q] = n0 / l; N[q + 1] = n1 / l; N[q + 2] = n2 / l; }
+    for (let sg = 1; sg > (o.both === false ? 0 : -2); sg -= 2) {
+      const st = this.p.length / 3, h = sg < 0 ? (o.thick ?? .006) : 0;
+      for (let j = 0, q = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, q += 3) { const n0 = N[q], n1 = N[q + 1], n2 = N[q + 2]; this.v(P[q] - n0 * h, P[q + 1] - n1 * h, P[q + 2] - n2 * h, n0 * sg, n1 * sg, n2 * sg, i / nu * L[0] * k, j / nv * L[1] * k, col?.(i / nu, j / nv, sg)); }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = st + j * (nu + 1) + i; if (sg > 0) this.i.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); else this.i.push(q, q + nu + 2, q + 1, q, q + nu + 1, q + nu + 2); }
     }
     return this;
@@ -146,8 +159,11 @@ export class Geo {
   }
   // copy another kit's shape in at the pen
   add(g, tint) {
-    const st = this.p.length / 3, n = g.p.length / 3, a = this._v; for (let i = 0; i < n; i++) { a.set(g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]).applyMatrix4(this.m); this.p.push(a.x, a.y, a.z); a.set(g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2]).applyMatrix3(this.nm).normalize(); this.n.push(a.x, a.y, a.z); this.t.push(g.t[i * 2], g.t[i * 2 + 1]); for (let e = 0; e < 4; e++) { this.c.push(g.c[i * 4 + e] * (tint && e < 3 ? tint[e] : 1)); this.f.push(g.f[i * 4 + e]); } }
-    for (const q of g.i) this.i.push(q + st); return this;
+    const st = this.p.length / 3, n = g.p.length / 3, e = this.m.elements, k = this.nm.elements, { p, n: N, t: T, c: C, f: F } = this, P = g.p, Q = g.n, U = g.t, D = g.c, G = g.f, t0 = tint ? tint[0] : 1, t1 = tint ? tint[1] : 1, t2 = tint ? tint[2] : 1, I = this.i, J = g.i;
+    for (let i = 0, o = 0, q = 0; i < n; i++, o += 3, q += 4) {
+      const x = P[o], y = P[o + 1], z = P[o + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]), a = Q[o], b = Q[o + 1], c = Q[o + 2], X = k[0] * a + k[3] * b + k[6] * c, Y = k[1] * a + k[4] * b + k[7] * c, Z = k[2] * a + k[5] * b + k[8] * c, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1);
+      p.push((e[0] * x + e[4] * y + e[8] * z + e[12]) * w, (e[1] * x + e[5] * y + e[9] * z + e[13]) * w, (e[2] * x + e[6] * y + e[10] * z + e[14]) * w); N.push(X * l, Y * l, Z * l); T.push(U[i * 2], U[i * 2 + 1]); C.push(D[q] * t0, D[q + 1] * t1, D[q + 2] * t2, D[q + 3] * 1); F.push(G[q], G[q + 1], G[q + 2], G[q + 3]); }
+    for (let i = 0; i < J.length; i++) I.push(J[i] + st); return this;
   }
   // stretch everything drawn so far
   scale(x, y, z) { for (let i = 0; i < this.p.length; i += 3) { this.p[i] *= x; this.p[i + 1] *= y; this.p[i + 2] *= z; } return this; }
@@ -162,9 +178,11 @@ export class Geo {
 // normals, texture coordinates, colours and looks in bytes; the shaders undo this (DECODE in glsl.js)
 export function packLook(g, n, N, T, C, F) {
   const a = new Int8Array(n * 4), c = new Uint8Array(n * 4), f = new Uint8Array(n * 4), sq = Math.sqrt, b = v => v > 0 ? v < 255 ? v + .5 | 0 : 255 : 0, t = v => v > 1 ? 127 : v < -1 ? -127 : Math.round(v * 127);
-  for (let i = 0, o = 0, q = 0; i < n; i++, o += 4, q += 3) {
-    a[o] = t(N[q]); a[o + 1] = t(N[q + 1]); a[o + 2] = t(N[q + 2]); c[o] = b(sq(C[o] / 2) * 255); c[o + 1] = b(sq(C[o + 1] / 2) * 255); c[o + 2] = b(sq(C[o + 2] / 2) * 255);
-    c[o + 3] = b(C[o + 3] * 255); f[o] = F[o]; f[o + 1] = F[o + 1] ? b(sq(F[o + 1] / 16) * 255) : 0; f[o + 2] = b((F[o + 2] * .5 + .5) * 255); f[o + 3] = b(F[o + 3] * 255);
+  // most corners have the look of the one before them, and many its normal too, so those are only copied
+  let n0 = NaN, n1 = NaN, n2 = NaN, c0 = NaN, c1 = NaN, c2 = NaN, c3 = NaN, f1 = NaN, f2 = NaN, f3 = NaN; for (let i = 0, o = 0, q = 0; i < n; i++, o += 4, q += 3) {
+    const x = N[q], y = N[q + 1], z = N[q + 2]; if (x === n0 && y === n1 && z === n2) { a[o] = a[o - 4]; a[o + 1] = a[o - 3]; a[o + 2] = a[o - 2]; } else { a[o] = t(n0 = x); a[o + 1] = t(n1 = y); a[o + 2] = t(n2 = z); }
+    const r = C[o], s = C[o + 1], u = C[o + 2]; if (r === c0 && s === c1 && u === c2) { c[o] = c[o - 4]; c[o + 1] = c[o - 3]; c[o + 2] = c[o - 2]; } else { c[o] = b(sq((c0 = r) / 2) * 255); c[o + 1] = b(sq((c1 = s) / 2) * 255); c[o + 2] = b(sq((c2 = u) / 2) * 255); } c[o + 3] = C[o + 3] === c3 ? c[o - 1] : b((c3 = C[o + 3]) * 255);
+    f[o] = F[o]; const g1 = F[o + 1], g2 = F[o + 2], g3 = F[o + 3]; if (g1 === f1 && g2 === f2 && g3 === f3) { f[o + 1] = f[o - 3]; f[o + 2] = f[o - 2]; f[o + 3] = f[o - 1]; } else { f[o + 1] = (f1 = g1) ? b(sq(g1 / 16) * 255) : 0; f[o + 2] = b(((f2 = g2) * .5 + .5) * 255); f[o + 3] = b((f3 = g3) * 255); }
   }
   g.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aFx', new THREE.BufferAttribute(f, 4, true));
 }

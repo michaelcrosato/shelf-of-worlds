@@ -76,3 +76,13 @@ function written(Q) {
   for (let p = 0; p < parts.length; p += 2) { const c = parts[p], L = lists[parts[p + 1] - 1], Z = skins[parts[p + 1] - 1]; let e = at[c * K + parts[p + 1]]; for (let q = C[c * 2]; q < C[c * 2 + 1]; q++) { const i = O[q] * 3; if (!(Z[O[q]] > 0)) continue; out[e++] = L[i]; out[e++] = L[i + 1]; out[e++] = L[i + 2]; } }
   Q.table = { n, K, box, at, num, fine, whole: I.length, bytes: big ? 4 : 2 }; return out;
 }
+// the same shape with fewer triangles, once for each size, all behind each other in one list: { index, L: [[from, how many], ...] }; null when none is worth it. q: { P, N, ns, I, C } as above
+export function thinned(q, fine) {
+  const I = q.I, L = [[0, I.length]], all = [I]; let n = I.length, now = I; for (const c of fine) { const h = fewer(q, I, c); if (h && h.length < now.length * .8) { L.push([n, h.length]); all.push(h); n += h.length; now = h; } else L.push(L.at(-1)); } if (n === I.length) return null;
+  const out = new I.constructor(n); let w = 0; for (const a of all) { out.set(a, w); w += a.length; } return { index: out, L };
+}
+// corners closer than size are drawn together
+export function fewer(q, I, size) {
+  const job = coarser(q.P, q.N, q.ns, I, [size], q.C); let r; while (!(r = job.next()).done); const [[L], S, [Z]] = r.value; let n = 0, a = 0, b = 0; for (let t = 0; t < I.length / 3; t++) { a += S[t]; if (Z[t] > 0) { n += 3; b += Z[t]; } } if (n > I.length * .72 || b < a * .8) return null;
+  const out = new I.constructor(n); let w = 0; for (let i = 0; i < I.length; i++) if (Z[i / 3 | 0] > 0) out[w++] = L[i]; return out;
+}

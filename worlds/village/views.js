@@ -2,6 +2,7 @@
 import { THREE } from '../../engine/world.js';
 import { runPoint, height } from './plan.js';
 import { startFight, toss } from './snow.js';
+import SKI from './skiviews.js';
 const { PI, atan2, sin, cos } = Math, lit = W => { W.lit = true; W.fin = 1; W.light(1); W.singing = true; W.flare = 1; };
 // on the sled, s metres down the run at v metres a second, for k seconds
 const ride = (s, v, k) => W => { const S = W.sled, q = runPoint(s), f = runPoint(s + 1.5), ry = atan2(f.x - q.x, f.z - q.z); W.board(S, true); Object.assign(S, { x: q.x, z: q.z, y: height(q.x, q.z), ry, vx: sin(ry) * v, vz: cos(ry) * v }); W.cam.snap({ ...W.me, x: q.x, y: S.y, z: q.z }, ry + PI); return { t: k }; };
@@ -42,5 +43,7 @@ export default {
   two: W => { const go = (x, z, tx, tz, k) => { const ry = atan2(tx - x, tz - z); W.off(x, z, ry); W.cam.snap(W.me, ry + PI); W.cam.pitch = -.02; if (k) { W.arm.on = true; W.arm.k = k; W.input.held = q => q === 'use'; } }; go(5.0, 18.6, -1.2, 13.4, .62); W.as(W.two, () => go(-1.2, 13.4, 5.0, 18.6, .2)); return { t: .18 }; },
   race2: W => { for (const [p, s, d] of [[W.first, 60, -1.1], [W.two, 64.5, 1.2]]) W.as(p, () => { ride(s, 11.5, .8)(W); const S = W.sled, r = S.ry; S.x += cos(r) * d; S.z -= sin(r) * d; S.y = height(S.x, S.z); W.input.move.x = -.25; }); return { t: .7 }; },
   cover: W => { W.off(0, 40, PI); lit(W); for (const { p } of W.walkers.list) if (Math.hypot(p.x - 1.7, p.z - 19) < 9) p.visible = false; // nobody walking across the front of the picture
-    return { eye: [1.7, 1.55, 19.6], at: [-.2, 6.3, 1], fov: 74, t: .5 }; }
+    return { eye: [1.7, 1.55, 19.6], at: [-.2, 6.3, 1], fov: 74, t: .5 }; },
+  // the second chapter
+  ...SKI
 };

@@ -1,5 +1,7 @@
-// The snow village from start to finish on the real page, with a controller, then sledding by keys or by touch. Run: node tests/worlds/village.mjs [pad|keys|touch]
+// The snow village from start to finish on the real page, with a controller, then sledding by keys or by touch. Run: node tests/worlds/village.mjs [pad|keys|touch | ski]
 import { openPage, ok, end } from '../page.mjs';
+// the second chapter has a file of its own: node tests/worlds/village.mjs ski [pad|keys|touch]
+if (process.argv[2] === 'ski') await import('./village-ski.mjs');
 import { runPoint, onRun, TOW, TREE, GATE, height, ICE, POND } from '../../worlds/village/plan.js';
 const how = process.argv[2] || 'pad', P = await openPage(how === 'touch' ? { touch: true, w: 844, h: 390 } : {}), W = await P.open('village'), { app } = P, me = W.me, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), prompt = () => P.$('#prompt').textContent, said = () => P.$('#say').textContent, go = (x, z) => { me.x = x; me.z = z; me.y = W.space.floor(x, z, 90); W.feet.vx = W.feet.vz = 0; P.run(.2); };
 // which way to lean to follow the run: -1 .. 1, as a player would

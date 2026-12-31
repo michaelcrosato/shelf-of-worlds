@@ -87,7 +87,7 @@ export class First {
     if (this.big === src) return; const m = this.layers[1 - this.front], A = about(w), go = () => { if (this.shown !== job || !m.isConnected) return; this.layers[this.front].classList.remove('on'); m.classList.add('on'); this.front = 1 - this.front; this.big = src; }; m.style.objectPosition = `${A.at[0]}% ${A.at[1]}%`; m.src = src; if (!m.decode) return go(); m.decode().then(go, () => { if (src === small(w)) go(); });
   }
   // the code of a world comes over while you look at its picture
-  ahead(w) { clearTimeout(this.sendT); if (save() || (this.sent ||= new Set()).has(w.id)) return; this.sendT = setTimeout(() => { if (this.app.state !== 'pick') return; this.sent.add(w.id); w.load?.().catch?.(() => { this.sent.delete(w.id); }); }, 700); }
+  ahead(w) { clearTimeout(this.sendT); if (save() || (this.sent ||= new Set()).has(w.id)) return; this.sendT = setTimeout(() => { if (this.app.state !== 'pick') return; this.sent.add(w.id); w.load?.().then?.(m => this.app.early?.(m?.world)).catch?.(() => { this.sent.delete(w.id); }); }, 700); }
   // slide just far enough that what you are on has something on both sides of it
   see(b) {
     const S = this.shelf; /* none yet where the page goes straight into a world */ if (!S) return; const r = b?.getBoundingClientRect?.(), q = S.getBoundingClientRect?.(); if (!r?.width || !q?.width || !S.scrollTo) return; const behavior = this.app.calm ? 'auto' : 'smooth'; if (this.upright) { const m = min(q.height * .22, (q.height - r.height) / 2), y = r.top < q.top + m ? r.top - q.top - m : r.bottom > q.bottom - m ? r.bottom - q.bottom + m : 0; if (abs(y) > 2) S.scrollTo({ top: S.scrollTop + y, behavior }); return; }

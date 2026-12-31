@@ -8,7 +8,7 @@
 // The body is a kind for gfx/beast.js: one skeleton, one mesh and one drawing call for all the cats of a world. The coat is worked out for each dot in the shader, from where on the resting body it lies.
 import * as THREE from 'three';
 import { Geo } from '../gfx/geo.js';
-import { Pack, grown } from '../gfx/beast.js';
+import { Pack, grown, ahead, ripe } from '../gfx/beast.js';
 import { amble } from './paws.js';
 import { teach } from '../audio/motor.js';
 import { LOUD, NEAR } from '../audio/hands.js';
@@ -234,5 +234,5 @@ export function makeCat(W, id, o = {}) {
   const c = catOf(id); if (!c) return null; const cat = new Cat(W, c, { x: 0, z: 0, ...o }, { known: true, still: o.still, spot: o.spot, places: o.places, walk: !!o.places, size: o.size, label: o.label, tight: true, bowl: c.fish && o.bowl !== false, round: .055, r: o.r }); if (c.fish && o.bowl !== false) cat.big *= .20; if (!c.fish) NOW(grown(CAT)); cat.born(); return minded(W, cat);
 }
 export function hide(W, id, places, o = {}) {
-  const c = catOf(id); if (!c) return null; const [at, ...rest] = places, cat = W.cat = new Cat(W, c, at, { ...o, places: rest }), job = (function* () { if (!c.fish) yield* grown(CAT); yield; cat.born(); if (cat.known && o.meet) { const [x, z, ry, y] = o.meet, b = cat.b; if (c.fish) { cat.at1 = at; cat.at = { x, z, y, ry }; b.x = x; b.z = z; b.y = y; minded(W, cat); return; } cat.at0 = { ...at, y: b.y }; b.perch = undefined; b.x = x; b.z = z; b.y = W.space.floor(x, z, y === undefined ? 1e4 : y + .4); b.ry = ry || 0; cat.s = 'meet'; cat.strike('sit', true); } minded(W, cat); })(); if (W.R.later) W.R.later.push(job); else NOW(job); return cat;
+  const c = catOf(id); if (!c) return null; const [at, ...rest] = places, cat = W.cat = new Cat(W, c, at, { ...o, places: rest }), job = (function* () { if (!c.fish) { if (W.R.soon) yield* ripe(CAT); yield* grown(CAT); } yield; cat.born(); if (cat.known && o.meet) { const [x, z, ry, y] = o.meet, b = cat.b; if (c.fish) { cat.at1 = at; cat.at = { x, z, y, ry }; b.x = x; b.z = z; b.y = y; minded(W, cat); return; } cat.at0 = { ...at, y: b.y }; b.perch = undefined; b.x = x; b.z = z; b.y = W.space.floor(x, z, y === undefined ? 1e4 : y + .4); b.ry = ry || 0; cat.s = 'meet'; cat.strike('sit', true); } minded(W, cat); })(); if (W.R.soon && !c.fish && ahead(CAT).length) W.R.soon.push(job); else if (W.R.later) W.R.later.push(job); else NOW(job); return cat;
 }

@@ -4,27 +4,20 @@
 import { len2 } from '../fast.js';
 import * as THREE from 'three';
 import { Geo, packLook } from '../gfx/geo.js';
-import { sculpt, smin, ball, limb } from '../gfx/sculpt.js';
+import { sculpt, limb } from '../gfx/sculpt.js';
+import { N, NB, B, at, paw, dogField, DOG } from './dogform.js';
+import { ask, forget } from '../beside.js';
 const { sin, cos, max, min, abs, PI, hypot, floor, random } = Math, COLS = 72;
-// name, parent, resting place, facing +z
-const N = [['root', -1, 0, .40, -.04], ['hips', 0, 0, .41, -.20], ['chest', 0, 0, .41, .06], ['neck', 2, 0, .465, .205], ['head', 3, 0, .625, .315], ['earL', 4, .046, .716, .325], ['earR', 4, -.046, .716, .325], ['fL', 2, .066, .385, .165], ['fL2', 7, .070, .255, .135], ['fL3', 8, .070, .115, .160], ['fR', 2, -.066, .385, .165], ['fR2', 10, -.070, .255, .135], ['fR3', 11, -.070, .115, .160], ['hL', 1, .064, .390, -.215], ['hL2', 13, .076, .265, -.150], ['hL3', 14, .072, .145, -.265], ['hR', 1, -.064, .390, -.215], ['hR2', 16, -.076, .265, -.150], ['hR3', 17, -.072, .145, -.265], ['tail', 1, 0, .452, -.300], ['tail2', 19, 0, .555, -.415]], NB = N.length, B = Object.fromEntries(N.map((b, i) => [b[0], i])), at = i => [N[i][2], N[i][3], N[i][4]];
 // where each bone's flesh is: [bone, from, to, radius]
-const paw = { fL3: [.070, .022, .190], fR3: [-.070, .022, .190], hL3: [.072, .022, -.232], hR3: [-.072, .022, -.232] };
 const SEG = [['hips', [0, .41, -.27], [0, .405, -.13], .09], ['chest', [0, .40, -.05], [0, .40, .19], .11], ['neck', [0, .47, .20], [0, .60, .305], .06], ['head', [0, .672, .345], [0, .645, .49], .05], ['earL', [.052, .712, .325], [.088, .628, .335], .02], ['earR', [-.052, .712, .325], [-.088, .628, .335], .02], ...['fL', 'fR', 'hL', 'hR'].flatMap(n => [[n, at(B[n]), at(B[n + '2']), .04], [n + '2', at(B[n + '2']), at(B[n + '3']), .026], [n + '3', at(B[n + '3']), paw[n + '3'], .022]]), ['tail', [0, .452, -.30], [0, .555, -.415], .02], ['tail2', [0, .555, -.415], [0, .70, -.43], .03]].map(([n, a, b, r]) => [B[n], a, b, r]);
 const PART = { coat: 1, under: 2, dark: 3, collar: 4 };
-function field(x, y, z) {
-  const X = abs(x), leg = (P, r) => { let d = limb(X, y, z, P[0], P[1], r[0], r[1]); d = smin(d, limb(X, y, z, P[1], P[2], r[1], r[2]), .02); d = smin(d, limb(X, y, z, P[2], P[3], r[2], r[2] * 1.02), .015); return smin(d, ball(X, y, z, [P[3][0], .021, P[3][2] + .012], [.034, .023, .044]), .018); }, q = n => at(B[n]);
-  let d = ball(x, y, z, [0, .395, .125], [.108, .128, .135]); d = smin(d, ball(x, y, z, [0, .400, -.02], [.104, .114, .150]), .06); d = smin(d, ball(x, y, z, [0, .422, -.205], [.096, .100, .115]), .07); d = smin(d, limb(x, y, z, [0, .445, .175], [0, .620, .310], .090, .066), .05);
-  let h = ball(x, y, z, [0, .688, .340], [.076, .070, .078]); h = smin(h, limb(x, y, z, [0, .664, .392], [0, .652, .470], .045, .037), .030); h = smin(h, ball(X, y, z, [.042, .656, .388], [.034, .032, .040]), .02); h = smin(h, ball(X, y, z, [.031, .722, .392], [.024, .014, .020]), .014); d = smin(d, h, .045);
-  d = smin(d, leg([q('fL'), q('fL2'), q('fL3'), paw.fL3], [.052, .034, .026]), .035); d = smin(d, leg([q('hL'), q('hL2'), q('hL3'), paw.hL3], [.072, .043, .025]), .035); d = smin(d, ball(X, y, z, [.052, .375, -.205], [.044, .085, .075]), .03);
-  const ear = max(ball(X, y, z, [.082, .672, .328], [.032, .078, .052]), -(X - .050)); d = smin(d, ear, .010); let t = limb(x, y, z, [0, .452, -.285], [0, .505, -.375], .028, .034); t = smin(t, limb(x, y, z, [0, .505, -.375], [0, .600, -.430], .034, .044), .02); t = smin(t, limb(x, y, z, [0, .600, -.430], [0, .715, -.415], .044, .012), .02); d = smin(d, t, .025);
-  return d + .0026 * sin(z * 95 + y * 60) * sin(y * 120 + x * 70) * min(1, y * 3); // a little fur
-}
 let SHAPES = null;
+// whoever brings this file in will want the dogs: the second thread begins at once, and what is not there in time is carved here
+const EARLY = DOG.fine.map(h => ask('dog', h, () => sculpt(dogField, DOG.lo, DOG.hi, h))), carved = h => { const j = EARLY[DOG.fine.indexOf(h)], m = j?.got; if (j) { forget(j); EARLY[DOG.fine.indexOf(h)] = null; } return m ? { p: Array.from(m.p), n: Array.from(m.n), i: Array.from(m.i) } : sculpt(dogField, DOG.lo, DOG.hi, h); };
 // the two shapes, one at a time: a world may do this just before it lets the dogs in (yield* sculpted()), so that the page does not stand still for both
 export function* sculpted() { const L = SHAPES || []; if (L.length < 1) { L.push(build(.0188)); SHAPES = L; yield; } if (L.length < 2) { L.push(build(.034)); yield; } }
 function build(h, cap) {
-  const S = sculpt(field, [-.14, -.02, -.50], [.14, .79, .56], h), n = S.p.length / 3, g = new Geo(2), uv = [], col = [], fx = [], W = [], I = [], P = []; const pl = g.set({ l: 'plastic' }).s.l; g.p = S.p; g.n = S.n; g.i = S.i;
+  const S = carved(h), n = S.p.length / 3, g = new Geo(2), uv = [], col = [], fx = [], W = [], I = [], P = []; const pl = g.set({ l: 'plastic' }).s.l; g.p = S.p; g.n = S.n; g.i = S.i;
   for (let v = 0; v < n; v++) { const x = S.p[v * 3], y = S.p[v * 3 + 1], z = S.p[v * 3 + 2]; let D = []; for (const [b, a, c, r] of SEG) { if (a[0] * x < -1e-4 && abs(a[0]) > .01) continue; D.push([b, max(.0015, limb(x, y, z, a, c, r * .55, r * .55))]); } D.sort((a, b) => a[1] - b[1]); D = D.slice(0, 3); const w = D.map(d => 1 / d[1] ** 2.7), s = w.reduce((a, b) => a + b, 0); for (let k = 0; k < 4; k++) { I.push(D[k]?.[0] ?? 0); W.push(D[k] ? w[k] / s : 0); }
     // the pattern of the coat: pale below, on the chest, the muzzle, a blaze, the feet and the tip of the tail; dark ears and a saddle
     const X = abs(x), ny = S.n[v * 3 + 1], ear = X > .058 && y > .585 && z > .26 && z < .388, head = z > .28 && y > .58, blaze = head && X < .016 + .020 * max(0, z - .40) * 9 && !ear, muz = head && z > .418 && y < .682; let p = 1; if (ear) p = 3; else if (blaze || muz) p = 2; else if (y < .10 || z > .19 && y < .47 && y > .30 && X < .058 || ny < -.45 && y > .27 && y < .40 || y > .625 && z < -.36) p = 2; else if (y > .455 && z < .10 && z > -.24 && X < .075) p = 3; P.push(p); const k = .82 + .18 * sin(z * 70 + y * 40 + x * 55) * sin(y * 90 - z * 30); col.push(k, k, k, ny < -.3 ? .62 : .78 + .22 * min(1, max(0, ny + .6))); uv.push(x * 3, z * 3 + y * 3); fx.push(pl, 0, .46, 0); }

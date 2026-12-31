@@ -1,0 +1,16 @@
+// The music of the mountain. It is the village's own quiet tune (song.js) on the morning after: twice as quick, plucked and light. It opens as you gain speed, bass and drums and strings coming in one by one, and
+// among the firs it falls back to a few notes and the snow. "Lights coming down" is for the evening: the same tune sung slowly, with bells far off.
+import { score, part, lean, under, broken, line, hits, held, maybe, shift } from '../../engine/audio/score.js';
+export const DOWN = level => score({ bpm: 124, beats: 4, form: 'I A A B A C B', mid: 65, bass: 41, n: 4, level, parts: {
+  I: { chords: 'Fmaj9 | Bbmaj7 | Fmaj9 | C7sus' },
+  A: { chords: 'Fmaj9 | Bbmaj7 | Dm9 | C6 | Fmaj9 | Bbmaj7 | Gm9 | C7sus', tune: `a5q f5q. e5e d5q | f5h. -q | a5q. g5e e5q c5q | d5q e5h. | a5q c6q. a5e g5q | f5h. d5q | bb4q. d5e f5q a5q | g5h. -q` },
+  B: { chords: 'Bbmaj7 | C | Am7 | Dm7 | Gm7 | C7sus | Fmaj9 | C7sus C7', tune: `d5q. f5e bb5q a5q | g5h. e5q | a5q. g5e e5q c5q | f5h. a5q | bb5q. a5e g5q d5q | g5q f5q. g5e a5q | a5h. f5q | g5h e5h` },
+  C: { chords: 'Dm9 | Am7 | Bbmaj7 | Fmaj9 | Dm9 | Am7 | Gm9 | C7sus C7', tune: `a5h. f5q | e5h. -q | d5q. e5e f5q d5q | c5h. -q | a5h. c6q | a5h. g5q | bb5q. a5e g5q f5q | g5h c6h` }
+}, band({ sec, i, pass, c, next, mel, h }) {
+  const P = [part('pluck', .10 + .05 * h, broken(c, i % 2 ? '0 2 1 3 2 1 3 2' : '0 1 2 3 1 2 3 4', .5, 2)), part('glass', .055, maybe(c, 2, 12, .5, .5, 2))]; if (sec !== 'I') P.push(part(sec === 'C' ? 'flute' : 'mallet', sec === 'C' ? .19 : .17, lean(mel))); if (h > .22) P.push(part('bass', .15 + .05 * h, line(c, next, [[0, 0, 1.4], [1.5, 0, .5, .6], [2, c.length > 1 ? 0 : 5, 1.6]])), hits('shaker', .03 + .06 * h, [0, .5, 1, 1.5, 2, 2.5, 3, 3.5].map((b, j) => [b, j % 2 ? 1 : .55])));
+  if (h > .42) P.push(hits('kick', .11 + .06 * h, [0, 2, [2.5, .5]]), hits('rim', .05, [1, 3]), part('nylon', .08, broken(c, 'x 1 x 2 x 1 x 3', .5, 2, 0))); if (h > .62) P.push(part('strings', .10, held(c, 12)), part('horn', .10, shift(under(mel, c), -12)), hits('hat', .04, [.5, 1.5, 2.5, 3.5])); if (h > .82) P.push(hits('snare', .055, [1, 3]), sec !== 'I' && part('strings', .11, shift(mel, 12)), i % 4 === 3 && part('bell', .07, [[0, c[0].up[0] + 24, 3]])); void pass; return P; } });
+export const LIGHTS = () => score({ bpm: 63, beats: 4, form: 'I A B A', mid: 63, bass: 41, n: 4, parts: {
+  I: { chords: 'Dm9 | Bbmaj7 | Fmaj9 | C6' },
+  A: { chords: 'Dm9 | Bbmaj7 | Fmaj9 | C6 | Dm9 | Bbmaj7 | Gm9 | A7sus', tune: `-q a4q f4q. e4e | d4h. f4q | a4q. g4e e4q c4q | d4h e4h | -q a4q c5q. a4e | f4h. d4q | bb3q. d4e f4q a4q | e4h d4h` },
+  B: { chords: 'Bbmaj7 | C | Am7 | Dm7 | Gm7 | C7sus | Fmaj9 | Fmaj9', tune: `d4h. f4q | e4q. g4e c5h | a4q. g4e e4q c4q | f4h. -q | g4q. a4e bb4q g4q | f4q. d4e g4h | a4w | -w` }
+}, band({ sec, i, pass, c, next, mel }) { const P = [part('hum', .22, held(c, 0, .2)), part('harp', .10, broken(c, '0 1 2 3 4 3 2 1', .5, 3)), part('bass', .12, line(c, next, [[0, 0, 3.4]])), part('bell', .06, maybe(c, 2, 24, .55, 1, 2))]; if (sec !== 'I') P.push(part('choir', .28, lean(mel)), part('choir', .14, shift(under(mel, c), 0))); if (sec === 'B' || pass > 0) P.push(part('strings', .09, held(c, 12))); void i; return P; } });

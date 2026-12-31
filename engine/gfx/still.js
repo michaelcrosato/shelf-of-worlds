@@ -3,7 +3,8 @@
 //   new Still(geometry, material, { cells: [x, z], fine: [.04, .12, .36] })      cells: no cell may be larger than this; fine: sizes in metres that are drawn together, one list for each
 // A Still is a Mesh like any other for everything else: visible, renderOrder, material, a parent.
 import * as THREE from 'three';
-import { sorted, coarser, rest } from './cells.js';
+import { sorted, thinned, fewer, rest } from './cells.js';
+import { ask, until } from '../beside.js';
 let NOW = null, crew = null, ID = 0; const JOBS = new Map(), shapeOf = g => { const N = g.attributes.normal; return { P: g.attributes.position.array, N: N?.array, ns: N?.itemSize || 3, I: g.index.array, C: g.attributes.aCol?.array }; };
 const put = (g, r) => { if (g.userData.early) g.dispose(); g.setIndex(new THREE.BufferAttribute(r.index, 1)); g.userData.sorted = r.table; };
 function* here(g, o) { const r = yield* sorted(shapeOf(g), o); put(g, r); }
@@ -23,18 +24,17 @@ export function sort(R, g, o) {
 }
 export { rest };
 // the same shape with fewer triangles: corners closer than size are drawn together. Shares its corners with the first; null when it would not be worth it
-export function thinner(g, size) {
-  const q = shapeOf(g), I = q.I, job = coarser(q.P, q.N, q.ns, I, [size], q.C); let r; while (!(r = job.next()).done); const [[L], S, [Z]] = r.value; let n = 0, a = 0, b = 0; for (let t = 0; t < I.length / 3; t++) { a += S[t]; if (Z[t] > 0) { n += 3; b += Z[t]; } } if (n > I.length * .72 || b < a * .8) return null;
-  const out = new I.constructor(n); let w = 0; for (let i = 0; i < I.length; i++) if (Z[i / 3 | 0] > 0) out[w++] = L[i]; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(out, 1)); h.boundingSphere = g.boundingSphere; return h;
-}
-// a still mesh of many copies draws its shorter lists when even its nearest copy is far enough off
+export function thinner(g, size) { const q = shapeOf(g), I = fewer(q, q.I, size); if (!I) return null; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(I, 1)); h.boundingSphere = g.boundingSphere; return h; }
+// a still mesh of many copies draws its shorter lists when even its nearest copy is far enough off (lists: thinned in cells.js). While a world opens they are made beside the page
 // roams: the copies move about, so how near the nearest is has to be looked at each time
-export function relist(mesh, fine, roams) {
-  const g = mesh.geometry; if (!g.userData.lists) { const I = g.index.array, L = [[0, I.length]], all = [I]; let n = I.length, now = g; for (const c of fine) { const h = thinner(g, c); if (h && h.index.count < now.index.count * .8) { L.push([n, h.index.count]); all.push(h.index.array); n += h.index.count; now = h; } else L.push(L.at(-1)); } if (n === I.length) return g.userData.lists = null; const out = new I.constructor(n); let w = 0; for (const a of all) { out.set(a, w); w += a.length; } g.setIndex(new THREE.BufferAttribute(out, 1)); g.userData.lists = { L, fine }; g.drawRange.count = I.length; }
-  if (roams) mesh.userData.roams = true; mesh.onBeforeRender = short; return g.userData.lists;
+export function relist(mesh, fine, roams, R) {
+  const g = mesh.geometry; if (roams) mesh.userData.roams = true; if (g.userData.lists === undefined && !g.userData.asked) {
+    const put = r => { g.userData.asked = null; if (!r) { g.userData.lists = null; return; } g.setIndex(new THREE.BufferAttribute(r.index, 1)); g.userData.lists = { L: r.L, fine }; g.drawRange.count = r.L[0][1]; }, q = shapeOf(g), job = R?.soon && q.I.length > 3000 ? ask('thin', { shape: q, fine }, () => thinned(q, fine)) : null;
+    if (job) { g.userData.asked = job; R.soon.push(until(job, put)); } else put(thinned(q, fine)); }
+  if (g.userData.lists === null) return null; mesh.onBeforeRender = short; return g.userData.lists;
 }
 const C0 = new THREE.Vector3(); function short(r, scene, cam, g) {
-  const q = g.userData.lists, S = this.userData.roams ? null : this.boundingSphere, H = (r.getRenderTarget()?.height || r.domElement.height) * .5 * cam.projectionMatrix.elements[5], flat = cam.isOrthographicCamera; let k = 0; if (S) { const px = flat ? H : H / Math.max(.5, C0.copy(S.center).applyMatrix4(this.matrixWorld).distanceTo(E.setFromMatrixPosition(cam.matrixWorld)) - S.radius * this.matrixWorld.getMaxScaleOnAxis()), big = this.userData.big ||= largest(this); frame = -1; while (k < q.fine.length && q.fine[k] * big * px < (flat ? 1.1 : Still.dots)) k++; } else if (this.userData.roams && !flat) { const A = this.instanceMatrix.array, e = E.setFromMatrixPosition(cam.matrixWorld), o = this.matrixWorld.elements; let near = 1e9, big = 0; for (let i = 0; i < this.count * 16; i += 16) { const w = A[i] * A[i] + A[i + 1] * A[i + 1] + A[i + 2] * A[i + 2]; if (!w) continue; if (w > big) big = w; const d = (A[i + 12] + o[12] - e.x) ** 2 + (A[i + 13] + o[13] - e.y) ** 2 + (A[i + 14] + o[14] - e.z) ** 2; if (d < near) near = d; } const px = H / Math.max(.5, Math.sqrt(near) - (g.boundingSphere?.radius || 1)) * Math.sqrt(big); while (k < q.fine.length && q.fine[k] * px < Still.dots) k++; } else if (flat) while (k < q.fine.length && q.fine[k] * H < .7) k++;
+  const q = g.userData.lists; if (!q) return; const S = this.userData.roams ? null : this.boundingSphere, H = (r.getRenderTarget()?.height || r.domElement.height) * .5 * cam.projectionMatrix.elements[5], flat = cam.isOrthographicCamera; let k = 0; if (S) { const px = flat ? H : H / Math.max(.5, C0.copy(S.center).applyMatrix4(this.matrixWorld).distanceTo(E.setFromMatrixPosition(cam.matrixWorld)) - S.radius * this.matrixWorld.getMaxScaleOnAxis()), big = this.userData.big ||= largest(this); frame = -1; while (k < q.fine.length && q.fine[k] * big * px < (flat ? 1.1 : Still.dots)) k++; } else if (this.userData.roams && !flat) { const A = this.instanceMatrix.array, e = E.setFromMatrixPosition(cam.matrixWorld), o = this.matrixWorld.elements; let near = 1e9, big = 0; for (let i = 0; i < this.count * 16; i += 16) { const w = A[i] * A[i] + A[i + 1] * A[i + 1] + A[i + 2] * A[i + 2]; if (!w) continue; if (w > big) big = w; const d = (A[i + 12] + o[12] - e.x) ** 2 + (A[i + 13] + o[13] - e.y) ** 2 + (A[i + 14] + o[14] - e.z) ** 2; if (d < near) near = d; } const px = H / Math.max(.5, Math.sqrt(near) - (g.boundingSphere?.radius || 1)) * Math.sqrt(big); while (k < q.fine.length && q.fine[k] * px < Still.dots) k++; } else if (flat) while (k < q.fine.length && q.fine[k] * H < .7) k++;
   g.drawRange.start = q.L[k][0]; g.drawRange.count = q.L[k][1];
 }
 const largest = m => { const a = m.instanceMatrix.array; let s = 0; for (let i = 0; i < m.count * 16; i += 16) s = Math.max(s, Math.hypot(a[i], a[i + 1], a[i + 2])); return s || 1; };

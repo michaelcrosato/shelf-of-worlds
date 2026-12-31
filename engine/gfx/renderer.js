@@ -5,6 +5,7 @@
 //   R.begin(look); R.add(mesh, { cast: true }); yield* R.finish(world); ... each frame: R.render(dt)
 import '../fast.js';
 import * as THREE from 'three';
+import { kept, keep } from './atlas.js';
 import { Still, aimed, listen, relist } from './still.js';
 import { COMMON, GRID, SUN, SURF_VERT, SURF_FRAG, DEPTH_FRAG } from './glsl.js';
 import { skyDome } from './sky.js';
@@ -77,6 +78,7 @@ export class Renderer {
   own(x) { this.owned.add(x); return x; } // freed when the next world opens
   // ---- worlds
   begin(look) { // clear the stage for a new world
+    this.paints = 0;
     if (this.pair) this.share(null); this.optic = null; this.ending = null; this.through = null; this.free(); this.look = look; this.world = null; const U = this.U, s = this.scene; s.add(this.fx, this.dome); this.castStatic = new THREE.Scene(); this.castActors = new THREE.Scene(); this.actorPairs = []; this.env = null; this.finished = false; this.fresh.length = 0; this.packs = []; this.seen.clear(); Still.dots = this.quality.dots || 1; this.castStatic.matrixAutoUpdate = this.castActors.matrixAutoUpdate = false; this.edges();
     U.uWet.value = look.wet || 0; U.uGain.value = look.gain ?? 1; U.uFin.value = 0; U.uWind.value.set(...(look.wind || [1, 0, .25, 0])); U.uSnow.value = look.snow || 0; U.uCloudSh.value.set(...(look.cloudShade || [0, 0, 0, 0])); U.uFill.value.set(...(look.fill || [0, 0, 0])); U.uSunCol.value.set(...(look.sunCol || [0, 0, 0])); if (look.sky) U.uSunDir.value.set(...look.sky.sun).normalize(); U.uBoxA.value.set(0, 0, 0, 0);
     U.uVis.value = this.openVis; U.uBounce.value = this.black; U.uGround.value = this.black; U.uMap.value.set(0, 0, 1, 1); for (const k of ['uSh0', 'uSh1', 'uSh2']) U[k].value = this.noShadow.depthTexture; for (const k of ['uVolR', 'uVolG', 'uVolB', 'uVolC']) U[k].value = this.blank3; U.uEnvOn.value = 0; U.uEnv.value = this.blankCube ||= new THREE.CubeTexture([]); U.uRainH.value = this.black;
@@ -106,8 +108,8 @@ export class Renderer {
   // add a mesh to the world. o: { cast (throws shadows), actor (moves), dens (how solid it is to sky light), ground, mirror:false (left out of reflections) }
   add(mesh, o = {}) {
     if (!mesh.parent) (o.parent || this.root || this.scene).add(mesh); if (mesh.material?.isShaderMaterial) { const m = mesh.material, k = mesh.isInstancedMesh ? 2 : 1; if ((m.userData.kind ||= k) !== k && m.userData.twin !== m) mesh.material = this.twin(m); } this.fresh.push(mesh); const D = mesh.userData; D.ground = o.ground; if (o.mirror === false) D.noMirror = true; if (!o.actor) { mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = o.auto ?? false; }
-    const lists = this.quality.fine && mesh.isInstancedMesh && !mesh.fill && !mesh.material.userData.o?.cut && !mesh.material.transparent && mesh.geometry.index?.count > 900; if (lists) { if (!o.actor && !mesh.boundingSphere) mesh.computeBoundingSphere(); relist(mesh, this.quality.fine, o.actor); }
-    if (o.cast) { const s = mesh.material.userData.o || {}, m = this.castMaterial(s, o.dens ?? 1, mesh.material.side, !!mesh.isInstancedMesh), T = mesh.isInstancedMesh ? (() => { const q = new THREE.InstancedMesh(mesh.geometry, m, 0); q.instanceMatrix = mesh.instanceMatrix; q.count = mesh.count; q.boundingSphere = mesh.boundingSphere; return q; })() : new (mesh.still !== undefined ? Still : THREE.Mesh)(mesh.geometry, m); T.matrixAutoUpdate = false; T.frustumCulled = mesh.frustumCulled; mesh.updateWorldMatrix(true, false); T.matrix.copy(mesh.matrixWorld); T.matrixWorld.copy(mesh.matrixWorld); T.userData.src = mesh; if (lists && mesh.geometry.userData.lists) relist(T, this.quality.fine, o.actor); this.fresh.push(T); if (o.actor) { this.castActors.add(T); this.actorPairs.push([mesh, T]); } else this.castStatic.add(T); D.caster = T; }
+    const lists = this.quality.fine && mesh.isInstancedMesh && !mesh.fill && !mesh.material.userData.o?.cut && !mesh.material.transparent && mesh.geometry.index?.count > 900; if (lists) { if (!o.actor && !mesh.boundingSphere) mesh.computeBoundingSphere(); relist(mesh, this.quality.fine, o.actor, this); }
+    if (o.cast) { const s = mesh.material.userData.o || {}, m = this.castMaterial(s, o.dens ?? 1, mesh.material.side, !!mesh.isInstancedMesh), T = mesh.isInstancedMesh ? (() => { const q = new THREE.InstancedMesh(mesh.geometry, m, 0); q.instanceMatrix = mesh.instanceMatrix; q.count = mesh.count; q.boundingSphere = mesh.boundingSphere; return q; })() : new (mesh.still !== undefined ? Still : THREE.Mesh)(mesh.geometry, m); T.matrixAutoUpdate = false; T.frustumCulled = mesh.frustumCulled; mesh.updateWorldMatrix(true, false); T.matrix.copy(mesh.matrixWorld); T.matrixWorld.copy(mesh.matrixWorld); T.userData.src = mesh; if (lists && mesh.geometry.userData.lists !== null) relist(T, this.quality.fine, o.actor, this); this.fresh.push(T); if (o.actor) { this.castActors.add(T); this.actorPairs.push([mesh, T]); } else this.castStatic.add(T); D.caster = T; }
     return mesh;
   }
   castMaterial(s, dens, side, many = true) {
@@ -117,7 +119,7 @@ export class Renderer {
   // ---- the ground's height as a picture, from world.map.height(x, z)
   heightTexture(W) { const m = W.map, n = m.hres || 256, h = new Uint16Array(n * n * 4); this.heightRows(m, h, n, 0, n); return this.heightMade(h, n); }
   // the same in slices, for a world that is opening
-  *measure(W) { const m = W.map; if (!m || m.ground) return; const n = m.hres || 256, h = new Uint16Array(n * n * 4), q = Math.max(16, n >> 3); for (let j = 0; j < n; j += q) { this.heightRows(m, h, n, j, Math.min(n, j + q)); yield; } m.ground = this.heightMade(h, n); }
+  *measure(W) { const m = W.map; if (!m || m.ground) return; const n = m.hres || 256, h = new Uint16Array(n * n * 4), q = 8, key = `${this.place}:high:${n}:${m.org}:${m.size}:${m.wide?.size || ''}`, F = THREE.DataUtils.toHalfFloat, old = m.height && kept(key, (b, i) => b[i * 4] === F(m.height(m.org[0] + (i % n + .5) / n * m.size[0], m.org[1] + ((i / n | 0) + .5) / n * m.size[1]))); if (old) { h.set(old); m.ground = this.heightMade(h, n); return; } for (let j = 0; j < n; j += q) { this.heightRows(m, h, n, j, Math.min(n, j + q)); yield; } if (m.height) keep(key, h.slice(), n * n); m.ground = this.heightMade(h, n); }
   // m.wide: a larger, coarser map for the sea beyond, in the green channel
   heightRows(m, h, n, j0, j1) { const F = THREE.DataUtils.toHalfFloat, [x0, z0] = m.org, [w, d] = m.size, O = m.wide; if (m.height) for (let j = j0; j < j1; j++) for (let i = 0; i < n; i++) { h[(j * n + i) * 4] = F(m.height(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d)); if (O) h[(j * n + i) * 4 + 1] = F(m.height(O.org[0] + (i + .5) / n * O.size[0], O.org[1] + (j + .5) / n * O.size[1])); } }
   heightMade(h, n) { const t = this.own(new THREE.DataTexture(h, n, n, THREE.RGBAFormat, HF)); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }

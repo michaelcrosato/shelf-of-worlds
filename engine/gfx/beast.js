@@ -6,8 +6,9 @@
 // towards a sound), b.flat (ears back), b.wag, b.gape (mouth), b.hush. After update: b.mouth, b.paw (where the last paw came down) and b.on(leg) called for each.
 import { len2, len3 } from '../fast.js';
 import * as THREE from 'three';
-import { Geo, packLook } from './geo.js';
-import { sculpt, smin, ball, limb } from './sculpt.js';
+import { Geo, packLook, LAYER } from './geo.js';
+import { grow, smin, ball, limb } from './sculpt.js';
+import { ask, wait, forget } from '../beside.js';
 const { sin, cos, max, min, abs, PI, hypot, floor, random, exp, sqrt, atan2, asin, round } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t, wrap = a => atan2(sin(a), cos(a)), frac = v => v - floor(v);
 const noise = (x, y, z) => sin(x * 1.7 + y * 2.3 + 1) * sin(y * 1.9 - z * 1.3 + 2) * sin(z * 2.1 + x * .7);
 // name and parent. Numbers 21, 22 and 23 are left out: that is where the colours of the coat are kept (see SURF_VERT in glsl.js)
@@ -43,32 +44,29 @@ const sign = v => v < 0 ? -1 : 1;
 // a kind made from another by bending its shape: f(x, y, z) -> [x, y, z] moves every place, colours are asked for at the old place. One mesh serves them all, so another animal costs next to nothing
 export const bent = (K, o, f) => { const m = p => f(p[0], p[1], p[2]), J = {}; for (const q in K.J) J[q] = Array.isArray(K.J[q][0]) ? K.J[q].map(m) : m(K.J[q]); return { ...K, ...o, base: K, bend: f, J, nose: [...m(K.nose), K.nose[3]] }; };
 
-// ---- growing the shape
-function fieldOf(K) {
-  const J = K.J, L = K.legs, F = K.flesh, ft = K.foot, legs = [[J.f, L.f], [J.h, L.h]], bones = legs.map(([p, r]) => [0, 1, 2].map(i => [p[i], p[i + 1], r[i], r[i + 1]])), top = max(J.f[0][1], J.h[0][1]) + .06;
-  return (x, y, z) => {
-    const X = abs(x); let d = 9; for (const f of F) { const a = f[1] ? X : x; d = d > 8 ? f[0] === 'ball' ? ball(a, y, z, f[2], f[3]) : limb(a, y, z, f[2], f[3], f[4], f[5]) : smin(d, f[0] === 'ball' ? ball(a, y, z, f[2], f[3]) : limb(a, y, z, f[2], f[3], f[4], f[5]), f[f.length - 1]); }
-    if (y < top) for (let i = 0; i < 2; i++) { const P = legs[i][0]; let q = 9; for (const b of bones[i]) q = q > 8 ? limb(X, y, z, b[0], b[1], b[2], b[3]) : smin(q, limb(X, y, z, b[0], b[1], b[2], b[3]), .012); const t = P[3], e = P[4]; q = smin(q, ball(X, y, z, [t[0], ft[1] * .96, (t[2] + e[2]) / 2 + .004], ft), .012); d = smin(d, q, y > .2 ? .03 : .008); }
-    return d;
-  };
-}
-// a finer mesh where the head is (warp: from here on, that many times as fine), and big empty blocks passed over
-function* grow(K, h) {
-  const f = fieldOf(K), [zw, yw] = K.warp, un = (v, w) => v < w[0] ? v : w[0] + (v - w[0]) / w[1], wa = (v, w) => v < w[0] ? v : w[0] + (v - w[0]) * w[1], lo = [K.lo[0], wa(K.lo[1], yw), wa(K.lo[2], zw)], hi = [K.hi[0], wa(K.hi[1], yw), wa(K.hi[2], zw)], S = 4 * h, far = S * 1.05, N = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / S) + 2), C = new Float32Array(N[0] * N[1] * N[2]);
-  yield; for (let k = 0, o = 0; k < N[2]; k++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) C[o++] = f(lo[0] + (i + .5) * S, un(lo[1] + (j + .5) * S, yw), un(lo[2] + (k + .5) * S, zw)); yield;
-  const g = (x, y, z) => { const c = C[(floor((z - lo[2]) / S + 1e-6) * N[1] + floor((y - lo[1]) / S + 1e-6)) * N[0] + floor((x - lo[0]) / S + 1e-6)]; return c > far || c < -far ? c : f(x, un(y, yw), un(z, zw)); }; const m = sculpt(g, lo, hi, h); yield; const e = h * .3;
-  for (let v = 0; v < m.p.length; v += 3) { const x = m.p[v], y = m.p[v + 1] = un(m.p[v + 1], yw), z = m.p[v + 2] = un(m.p[v + 2], zw), a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = sqrt(a * a + b * b + c * c) || 1; m.n[v] = a / l; m.n[v + 1] = b / l; m.n[v + 2] = c / l; } return m;
-}
-const SHAPES = new Map(), MESH = new Map();
+// ---- growing the shape (the mesh itself: grow in sculpt.js)
+const SHAPES = new Map(), MESH = new Map(), AHEAD = new Map(), FINE = [.0162, .027], fine = (Q, i, detail) => FINE[i] * (Q.grain || 1) / (i ? 1 : detail);
+// the meshes of a kind, asked for on the second thread ahead of time; and the same, waited for (R.soon). Whoever cannot wait just asks for grown(), which makes what is not there yet
+export function ahead(K, detail = 1) { const Q = K.base || K; if (MESH.has(Q)) return []; let L = AHEAD.get(Q); if (!L) { const P = {}; for (const k of ['J', 'legs', 'flesh', 'foot', 'warp', 'lo', 'hi']) P[k] = Q[k]; L = [0, 1].map(i => ask('beast', { K: P, h: fine(Q, i, detail) }, () => { const g = grow(P, fine(Q, i, detail)); let r; while (!(r = g.next()).done); return r.value; })); if (!L[0]) return []; AHEAD.set(Q, L); } return L; }
+export function* ripe(K, detail) { for (const j of ahead(K, detail)) yield* wait(j); }
+const plain = m => ({ p: Array.from(m.p), n: Array.from(m.n), i: Array.from(m.i) });
 // the shapes of a kind, a step at a time: near and far. yield* grown(FOX) while a world opens
-export function* grown(K, detail = 1) { const pl = new Geo(2).set({ l: 'plastic' }).s.l; let L = SHAPES.get(K); if (L?.pl === pl) return L; /* each world numbers its surfaces in its own way */ const Q = K.base || K; let M = MESH.get(Q); if (!M) { M = []; for (const [i, h] of [[0, .0162], [1, .027]]) { M.push(yield* grow(Q, h * (Q.grain || 1) / (i ? 1 : detail))); yield; } MESH.set(Q, M); } L = []; for (const i of [0, 1]) { L.push(skin(K, M[i], i)); yield; } L.pl = pl; SHAPES.set(K, L); return L; }
+export function* grown(K, detail = 1) { const pl = new Geo(2).set({ l: 'plastic' }).s.l; let L = SHAPES.get(K); if (L?.pl === pl) return L; if (L && (L = numbered(L, pl))) { SHAPES.set(K, L); return L; } const Q = K.base || K; let M = MESH.get(Q); if (!M) { M = []; const A = AHEAD.get(Q); AHEAD.delete(Q); for (const i of [0, 1]) { const j = A?.[i]; if (j) forget(j); M.push(j?.got ? plain(j.got) : yield* grow(Q, fine(Q, i, detail))); yield; } MESH.set(Q, M); } L = []; for (const i of [0, 1]) { L.push(skin(K, M[i], i)); yield; } L.pl = pl; L.names = LAYER.list; SHAPES.set(K, L); return L; }
+// each world numbers its surfaces in its own way: the same shapes with the numbers of this one, or null when it lacks a surface they need
+function numbered(L, pl) { const to = L.names.map(n => LAYER[n]), M = []; for (const G of L) { const a = G.attributes.aFx.array.slice(); for (let i = 0; i < a.length; i += 4) { const n = to[a[i]]; if (n === undefined) return null; a[i] = n; } const T = new THREE.InstancedBufferGeometry(); for (const k in G.attributes) T.setAttribute(k, G.attributes[k]); T.setAttribute('aFx', new THREE.BufferAttribute(a, 4, true)); T.setIndex(G.index); T.boundingSphere = G.boundingSphere; M.push(T); } M.pl = pl; M.names = LAYER.list; return M; }
 function skin(K, m, lod) {
   const J = (K.base || K).J, nose = (K.base || K).nose, n = m.p.length / 3, g = new Geo(2), uv = [], col = [], fx = [], I = [], W = [], P = [], hair = [], pl = g.set({ l: 'plastic' }).s.l; g.p = m.p.slice(); g.n = m.n.slice(); g.i = m.i.slice();
   const seg = [['hips', J.hips, [0, J.hips[1], J.tail1[2] + .03], .06], ['waist', J.waist, [0, J.waist[1], J.hips[2] + .05], .06], ['chest', J.chest, [0, J.chest[1] - .02, J.neck[2] - .02], .07], ['neck', J.neck, J.neck2, .05], ['neck2', J.neck2, J.head, .045], ['head', [0, J.head[1] + .02, J.head[2] + .02], [0, nose[1], nose[2]], .034], ...[1, 2, 3, 4, 5].map(i => ['tail' + i, J['tail' + i], J['tail' + (i + 1)], .03]), ...LEGS.flatMap(L => { const p = (L.f ? J.f : J.h).map(q => [q[0] * L.s, q[1], q[2]]), r = L.f ? K.legs.f : K.legs.h; return [0, 1, 2, 3].map(i => [L.n + (i + 1), p[i], p[i + 1], max(.012, r[i])]); })].map(([b, a, c, r]) => [B[b], a, c, r * K.seg, b]);
+  // which bones a corner hangs on: the four nearest, each the less the further off it is. (Written out in plain numbers: ten thousand corners ask thirty bones)
+  const SN = seg.length, S9 = new Float64Array(SN * 9), SF = new Uint8Array(SN), near = new Float64Array(4), who = new Int32Array(4), tw = new Float64Array(4); seg.forEach(([b, a, c, r, nm], q) => { const x = c[0] - a[0], y = c[1] - a[1], z = c[2] - a[2]; S9.set([a[0], a[1], a[2], x, y, z, x * x + y * y + z * z || 1, r, (nm[0] === 'f' ? J.f : J.h)[0][1] + .035], q * 9); SF[q] = (abs(a[0]) > .008 ? 1 : 0) | (b > 14 ? 2 : 0) | (nm[0] === 't' ? 4 : 0) | (nm === 'head' || nm === 'neck2' ? 8 : 0); });
+  const rump = J.tail1[2] - .01, hip = J.h[0][1] - .06, root = J.tail1[2] + .03, nape = J.neck[2] - .02;
   for (let v = 0; v < n; v++) {
-    const x = m.p[v * 3], y = m.p[v * 3 + 1], z = m.p[v * 3 + 2], nr = [m.n[v * 3], m.n[v * 3 + 1], m.n[v * 3 + 2]]; let D = [];
-    for (const [b, a, c, r, nm] of seg) { if (abs(a[0]) > .008 && a[0] * x < -1e-4) continue; const leg = b > 14; if (leg && (y > (nm[0] === 'f' ? J.f : J.h)[0][1] + .035 || z < J.tail1[2] - .01 && y > J.h[0][1] - .06)) continue; if (nm[0] === 't' && z > J.tail1[2] + .03) continue; if ((nm === 'head' || nm === 'neck2') && z < J.neck[2] - .02) continue; D.push([b, max(.002, limb(x, y, z, a, c, r, r))]); }
-    D.sort((a, b) => a[1] - b[1]); D = D.slice(0, 4); const w = D.map(d => 1 / d[1] ** 2.6), s = w.reduce((a, b) => a + b, 0); for (let k = 0; k < 4; k++) { I.push(D[k]?.[0] ?? 0); W.push(D[k] ? w[k] / s : 0); }
+    const x = m.p[v * 3], y = m.p[v * 3 + 1], z = m.p[v * 3 + 2], nr = [m.n[v * 3], m.n[v * 3 + 1], m.n[v * 3 + 2]]; let D = 0;
+    for (let q = 0, o = 0; q < SN; q++, o += 9) {
+      const f = SF[q], ax = S9[o]; if (f & 1 && ax * x < -1e-4) continue; if (f & 2 && (y > S9[o + 8] || z < rump && y > hip)) continue; if (f & 4 && z > root) continue; if (f & 8 && z < nape) continue;
+      const px = x - ax, py = y - S9[o + 1], pz = z - S9[o + 2], bx = S9[o + 3], by = S9[o + 4], bz = S9[o + 5], t = max(0, min(1, (px * bx + py * by + pz * bz) / S9[o + 6])), e = px - bx * t, g = py - by * t, h = pz - bz * t, d = max(.002, sqrt(e * e + g * g + h * h) - S9[o + 7]);
+      let k = D < 4 ? D++ : d < near[3] ? 3 : -1; if (k < 0) continue; while (k > 0 && near[k - 1] > d) { near[k] = near[k - 1]; who[k] = who[k - 1]; k--; } near[k] = d; who[k] = seg[q][0]; }
+    let s = 0; for (let k = 0; k < D; k++) s += tw[k] = 1 / near[k] ** 2.6; for (let k = 0; k < 4; k++) { I.push(k < D ? who[k] : 0); W.push(k < D ? tw[k] / s : 0); }
     const [p, k, len] = K.paint(x, y, z, nr), c = K.comb(x, y, z); P.push(p); hair.push(c[0], c[1], c[2], len); const ao = nr[1] < -.3 ? .66 : .80 + .20 * clamp(nr[1] + .6, 0, 1); col.push(k, k, k, ao); uv.push(x * 3, z * 3 + y * 3); fx.push(pl, 0, .60, 0);
   }
   // hard little things: ears, nose, eyes with a light in them

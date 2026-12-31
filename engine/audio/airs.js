@@ -64,8 +64,11 @@ export const AIRS = {
   // rate: { k, hard }: loose ground thrown up, or rubber on tarmac
   skid: { db: -21, layers: [{ sec: 4, make: R => R.bed('white', 1100, 'band', .6, .3, [5, .3]).bed('pink', 420, 'band', .7, .5, [2.4, .3]).drops(420, () => tick(900, 3600, 1.8, [.004, .014]), [.1, .7]), gain: v => 1 - (v.hard || 0) * .8, speed: v => .75 + .4 * (v.k || 0) }, { sec: 3, make: R => R.hum(610, .22, n => 1 / n ** .9, [7, .4]).hum(633, .2, n => 1 / n ** .9, [11, .4]).hum(905, .06, n => 1 / n, [5, .6]).bed('pink', 900, 'band', .8, .3), gain: v => v.hard || 0, speed: v => .84 + .3 * (v.k || 0) }], live: { kind: 'lowpass', f: v => 2200 + 2600 * (v.k || 0) } }
 };
-// one turn, worked out now if it was not yet, and kept until it is not wanted for a while
+// one turn, worked out from nothing
+export function ring(kind, i = -1) { const A = AIRS[kind], L = i < 0 ? A : A.layers[i], R = new Ring(L.sec, L.rate || A.rate || SOFT); L.make(R); R.through('high', 58); level(R.d, R.r, A.db, { win: R.sec, roof: -3 }); return { x: R.d, r: R.r, ring: true }; }
+// the same, worked out now if it was not yet, and kept until it is not wanted for a while. has, given: is it there, and here is one that was made on another thread
 const KEPT = new Map();
-export function air(kind, i = -1) { const key = kind + i, A = AIRS[kind], L = i < 0 ? A : A.layers[i]; let q = KEPT.get(key); if (!q) { const R = new Ring(L.sec, L.rate || A.rate || SOFT); L.make(R); R.through('high', 58); level(R.d, R.r, A.db, { win: R.sec, roof: -3 }); KEPT.set(key, q = { x: R.d, r: R.r, ring: true }); } q.used = STAMP.n; return q; }
+export function air(kind, i = -1) { const key = kind + i; let q = KEPT.get(key); if (!q) KEPT.set(key, q = ring(kind, i)); q.used = STAMP.n; return q; }
+export const has = (kind, i = -1) => KEPT.has(kind + i), given = (kind, i, q) => { if (!has(kind, i)) KEPT.set(kind + i, { ...q, used: STAMP.n }); };
 export const STAMP = { n: 0 }, tidy = () => { STAMP.n++; for (const [k, q] of KEPT) if (q.used < STAMP.n - 1) KEPT.delete(k); };
 void exp; void PI; void sin; void Take; void noise; void wave;

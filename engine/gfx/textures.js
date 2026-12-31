@@ -2,6 +2,8 @@
 // Each entry fills S { c colour, h height, r roughness, m metal } for a tile u in 0..1 that repeats without a seam.
 import * as THREE from 'three';
 import { LAYER } from './geo.js';
+import { leafMips } from './mips.js';
+import { ask, until } from '../beside.js';
 
 const LIB = /* glsl */`precision highp float; precision highp int; in vec2 vUv; out vec4 o; uniform int uL; uniform float uPass,uPx;
 float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -132,7 +134,16 @@ export function surfaceSingle(R, name, size = 1024) {
 
 // ---- cut-out leaf cards, drawn on a canvas: a sheet of 4 x 2 sprays
 // kinds: broad (elm, oak), willow, needle (pine), blossom, reed, fern, ivy, flower
+// The sheets of the last few worlds are kept (six megabytes at most). The smaller pictures are made on the second thread while a world opens
+const SHEETS = new Map(); let sheets = 0;
 export function leafSheet(R, kinds, size = 1024) {
+  const t = R.own(new THREE.DataTexture(null, size, size / 2, THREE.RGBAFormat, THREE.UnsignedByteType)); t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(4, R.renderer.capabilities.getMaxAnisotropy()); t.cell = i => [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, (i % 4 + 1) / 4, 1 - Math.floor(i / 4) / 2];
+  const put = lev => { t.image = { data: lev[0].data, width: size, height: size / 2 }; t.mipmaps = lev; t.needsUpdate = true; };
+  const key = size + JSON.stringify(kinds), old = SHEETS.get(key); if (old) { SHEETS.delete(key); SHEETS.set(key, old); put(old); return t; }
+  const d0 = new Uint8ClampedArray(sprays(kinds, size)), n = kinds.length, done = lev => { put(lev); SHEETS.set(key, lev); sheets += size * size * 2.67; for (const [k, l] of SHEETS) { if (sheets <= 6e6) break; SHEETS.delete(k); sheets -= l[0].width ** 2 * 2.67; } };
+  const job = R.soon ? ask('mips', { d: d0, size, n }, () => leafMips(new Uint8ClampedArray(d0), size, n)) : null; if (job) R.soon.push(until(job, done)); else done(leafMips(d0, size, n)); return t;
+}
+function sprays(kinds, size) {
   const cv = document.createElement('canvas'); cv.width = size; cv.height = size / 2; const x = cv.getContext('2d', { willReadFrequently: true }), W = size / 4; x.clearRect(0, 0, size, size / 2);
   let sd = 7; const rnd = (a = 0, b = 1) => { sd = sd * 16807 % 2147483647; return a + (b - a) * (sd % 9973) / 9973; }, css = (c, k) => `rgb(${c.map(v => Math.round(255 * Math.min(1, Math.sqrt(v * k)))).join(',')})`;
   const leaf = (px, py, a, l, w, c, o = {}) => { x.save(); x.translate(px, py); x.rotate(a); const g = x.createLinearGradient(0, -w, 0, w); g.addColorStop(0, css(c, 1.18)); g.addColorStop(.5, css(c, .92)); g.addColorStop(.52, css(c, .74)); g.addColorStop(1, css(c, .98)); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(l * .25, -w * 1.25, l * .75, -w, l, 0); x.bezierCurveTo(l * .75, w, l * .25, w * 1.25, 0, 0); x.fill(); if (!o.plain) { x.strokeStyle = css(c, 1.5); x.lineWidth = Math.max(.6, w * .09); x.beginPath(); x.moveTo(0, 0); x.lineTo(l * .92, 0); x.stroke(); } x.restore(); };
@@ -158,20 +169,5 @@ export function leafSheet(R, kinds, size = 1024) {
     flower(cx, cy, c = [1, 1, 1]) { for (let i = 0; i < 26; i++) { const X = cx + rnd(-.40, .40) * W, h = W * rnd(.35, .85), Y = cy + W * .49 - h; x.strokeStyle = css([.22, .40, .13], rnd(.7, 1.1)); x.lineWidth = W * .010; x.beginPath(); x.moveTo(X + rnd(-9, 9), cy + W * .49); x.lineTo(X, Y); x.stroke(); leaf(X, Y + h * .5, rnd(-2.6, -.5), W * .10, W * .02, [.24, .42, .14], { plain: 1 }); const q = W * rnd(.026, .040); for (let k = 0; k < 6; k++) { x.fillStyle = css(c, rnd(.82, 1.08)); x.beginPath(); x.ellipse(X + Math.cos(k * 1.047) * q, Y + Math.sin(k * 1.047) * q * .8, q * .72, q * .55, k * 1.047, 0, 7); x.fill(); } x.fillStyle = css([.95, .70, .15], 1); x.beginPath(); x.arc(X, Y, q * .5, 0, 7); x.fill(); } }
   };
   kinds.forEach((k, i) => { const cx = (i % 4 + .5) * W, cy = (Math.floor(i / 4) + .5) * W; x.save(); x.beginPath(); x.rect(cx - W / 2 + 2, cy - W / 2 + 2, W - 4, W - 4); x.clip(); Array.isArray(k) ? draw[k[0]](cx, cy, ...k.slice(1)) : draw[k](cx, cy); x.restore(); });
-  // mips that keep their coverage: each smaller picture is thickened until as much of it shows as in the first. Counting how many dots have each strength once is
-  // enough to find by how much, so nothing is counted twice
-  const d0 = new Uint8ClampedArray(x.getImageData(0, 0, size, size / 2).data), lev = [], n0 = new Uint32Array(256); let w = size, h = size / 2, d = d0; bleed(d, w, h, 6);
-  const tally = (d, w, h, i) => { const cw = w / 4, ch = h / 2, X = (i % 4) * cw, Y = Math.floor(i / 4) * ch; n0.fill(0); for (let y = 0; y < ch; y++) for (let o = ((Y + y) * w + X) * 4 + 3, e = o + cw * 4; o < e; o += 4) n0[d[o]]++; return cw * ch; }, over = (k, n) => { let c = 0; for (let v = 0; v < 256; v++) if (Math.round(Math.min(255, v * k)) > 107) c += n0[v]; return c / n; }, want = kinds.map((_, i) => over(1, tally(d, w, h, i))); lev.push({ data: d, width: w, height: h });
-  while (w > 8 && h > 4) { const nw = w >> 1, nh = h >> 1, q = new Uint8ClampedArray(nw * nh * 4), st = w * 4; for (let y = 0; y < nh; y++) for (let e = 0, o = y * 2 * st, t = y * nw * 4; e < nw; e++, o += 8, t += 4) { const k0 = d[o + 3] + 4, k1 = d[o + 7] + 4, k2 = d[o + st + 3] + 4, k3 = d[o + st + 7] + 4, ws = k0 + k1 + k2 + k3; for (let c = 0; c < 3; c++) q[t + c] = (d[o + c] * k0 + d[o + 4 + c] * k1 + d[o + st + c] * k2 + d[o + st + 4 + c] * k3) / ws; q[t + 3] = (ws - 16) / 4; } w = nw; h = nh;
-    const out = new Uint8ClampedArray(q); kinds.forEach((_, i) => { const n = tally(q, w, h, i); let lo = .5, hi = 6, k = 1; for (let it = 0; it < 9; it++) { k = (lo + hi) / 2; if (over(k, n) > want[i]) hi = k; else lo = k; } const cw = w / 4, ch = h / 2, X = (i % 4) * cw, Y = Math.floor(i / 4) * ch; for (let y = 0; y < ch; y++) for (let o = ((Y + y) * w + X) * 4 + 3, e = o + cw * 4; o < e; o += 4) out[o] = Math.min(255, q[o] * k); }); lev.push({ data: out, width: w, height: h }); d = q; }
-  while (w > 1 || h > 1) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); const l = lev.at(-1), q = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i++) for (let e = 0; e < 4; e++) q[i * 4 + e] = l.data[Math.min(l.data.length - 4, i * 8) + e]; lev.push({ data: q, width: w, height: h }); }
-  for (const l of lev) { const st = l.width * 4, f = new Uint8Array(l.data.length); for (let y = 0; y < l.height; y++) f.set(l.data.subarray(y * st, (y + 1) * st), (l.height - 1 - y) * st); l.data = f; }
-  const t = R.own(new THREE.DataTexture(lev[0].data, size, size / 2, THREE.RGBAFormat, THREE.UnsignedByteType)); t.mipmaps = lev; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(4, R.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
-  t.cell = i => [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, (i % 4 + 1) / 4, 1 - Math.floor(i / 4) / 2]; t.canvas = cv; return t;
-}
-// spread leaf colour into the clear parts, so edges never pick up black. Only the rim of what was filled last can spread further
-function bleed(d, w, h, n) {
-  const N = w * h, C = new Uint32Array(d.buffer, d.byteOffset, N), on = new Uint8Array(N + 1), solid = i => C[i] & 0xffffff; let rim = []; for (let i = 0; i < N; i++) if (solid(i)) on[i] = 1; else if (d[i * 4 + 3] > 8) on[i] = 2;
-  const beside = (i, f) => { const x = i % w; if (x < w - 1) f(i + 1); if (x) f(i - 1); if (i + w < N) f(i + w); if (i >= w) f(i - w); }; let r = 0, g = 0, b = 0, c = 0; const add = q => { if (on[q] === 1) { const o = q * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; c++; } }, ask = q => { if (!on[q]) { on[q] = 3; next.push(q); } }; let next = [];
-  for (let i = 0; i < N; i++) if (on[i] === 1) beside(i, ask); for (let k = 0; k < n && next.length; k++) { rim = next; next = []; const v = new Uint8Array(rim.length * 3); rim.forEach((i, j) => { r = g = b = c = 0; beside(i, add); if (c) { v[j * 3] = r / c; v[j * 3 + 1] = g / c; v[j * 3 + 2] = b / c; } }); rim.forEach((i, j) => { const o = i * 4; d[o] = v[j * 3]; d[o + 1] = v[j * 3 + 1]; d[o + 2] = v[j * 3 + 2]; on[i] = solid(i) ? 1 : 2; }); if (k < n - 1) for (const i of rim) if (on[i] === 1) beside(i, ask); }
+  return x.getImageData(0, 0, size, size / 2).data;
 }

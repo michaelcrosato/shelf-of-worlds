@@ -6,6 +6,8 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 
 ## Opening a world
 
+Much of the pure number work is done beside the page: `engine/beside.js` hands bodies, animals, sounds, leaf sheets, thinned shapes and part of the lamp light to a second thread (`beside-worker.js`), and the page does it itself where threads are refused, break or stay silent. What is the same from world to world (light grids, ground maps, leaf sheets) is kept in memory under a fixed ceiling, so that the next world opens faster. `node tests/opening.mjs [world ...]` measures it.
+
 1. **Everything is asked for at once.** `index.html` lists the engine's own files, so the browser fetches them side by side. The code of the world you are looking at on the first screen comes over while you read about it.
 2. **A world builds itself in slices** (`World.open`). `build` is a generator: each `yield` lets the page draw the loading line, and may bring new words. A step should stay under about 100 ms on a desktop, since a phone takes three to four times as long. Heavy loops belong in plain functions that the generator calls: browsers never make a loop inside a generator fast.
 3. **Work that can wait is put off.** `R.later` holds jobs for this thread that are done a slice at a time (painted maps, people's bodies). `R.soon` holds jobs that run on beside it (surfaces and clouds drawn on the card, the sorting of still shapes on a second thread).

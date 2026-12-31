@@ -78,9 +78,12 @@ const KEPT = new Map();
 const near = (V, midi) => V.one ? 60 : round(midi / (V.step || 4)) * (V.step || 4);
 export const ready = (voice, midi) => KEPT.has(voice + near(BAND[voice] || BAND.felt, midi));
 export function note(voice, midi) {
-  const V = BAND[voice] || BAND.felt, root = near(V, midi), key = voice + root; let q = KEPT.get(key);
-  if (!q) { const r = V.rate || SOFT, f = 440 * 2 ** ((root - 69) / 12), m = V.make(f, r); level(m.x, r, -20 + (TRIM[voice] || 0), { win: V.die ? (V.one ? .12 : .3) : 1, roof: -5 }); q = { x: m.x, r, f: m.f || f, a: m.a, b: m.b, one: V.one, die: V.die, rel: V.rel ?? .16, voice }; if (V.die) { const n = round(.02 * r), B = []; for (let i = 0; i < m.x.length; i += n) { let s = 0; for (let j = i; j < min(m.x.length, i + n); j++) s += m.x[j] * m.x[j]; B.push(s); } let j = B.length - 1; const p = max(...B) * 6e-4; while (j > 0 && B[j] < p) j--; q.ear = (j + 1) * .02; } KEPT.set(key, q); }
-  q.used = STAMP.n; return q;
+  const key = keyed(voice, midi); let q = KEPT.get(key); if (!q) KEPT.set(key, q = played(voice, midi)); q.used = STAMP.n; return q;
+}
+export const keyed = (voice, midi) => voice + near(BAND[voice] || BAND.felt, midi), given = (voice, midi, q) => { if (!ready(voice, midi)) KEPT.set(keyed(voice, midi), { ...q, used: STAMP.n }); }; // a note that was made on another thread
+// one note, made from nothing
+export function played(voice, midi) {
+  const V = BAND[voice] || BAND.felt, root = near(V, midi), r = V.rate || SOFT, f = 440 * 2 ** ((root - 69) / 12), m = V.make(f, r); level(m.x, r, -20 + (TRIM[voice] || 0), { win: V.die ? (V.one ? .12 : .3) : 1, roof: -5 }); const q = { x: m.x, r, f: m.f || f, a: m.a, b: m.b, one: V.one, die: V.die, rel: V.rel ?? .16, voice }; if (V.die) { const n = round(.02 * r), B = []; for (let i = 0; i < m.x.length; i += n) { let s = 0; for (let j = i; j < min(m.x.length, i + n); j++) s += m.x[j] * m.x[j]; B.push(s); } let j = B.length - 1; const p = max(...B) * 6e-4; while (j > 0 && B[j] < p) j--; q.ear = (j + 1) * .02; } return q;
 }
 export const STAMP = { n: 0 }, speed = (q, midi) => q.one ? 1 : 440 * 2 ** ((midi - 69) / 12) / q.f;
 // forget the notes of a world that was left two worlds ago

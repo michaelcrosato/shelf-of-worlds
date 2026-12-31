@@ -4,7 +4,7 @@ import { openPage, ok, end } from './page.mjs'; import { CHAPTERS } from '../wor
 const ask = process.argv.slice(2), ids = Object.keys(CHAPTERS).filter(k => !ask.length || ask.includes(k)); console.warn = () => { };
 const P = await openPage({ touch: true, w: 390, h: 844 }), A = P.app, goal = () => (P.$('#goal .line')?.textContent || '').trim(), said = () => P.$('#say').textContent, wait = async id => { for (let i = 0; i < 6000 && !(A.state === 'play' && A.world?.id === id); i++) await new Promise(r => setTimeout(r, 20)); }, cover = () => !P.$('#load').classList.contains('off');
 // what its goal says when it has just begun
-const SAYS = { harbour: /Tie down/, market: /arch/, reef: /tune/, sky: /rings/, jungle: /beautiful/, fair: /ghost car/, fox: /old stone/, toys: /soldier|drum/, moon: /seedlings/ };
+const SAYS = { harbour: /Tie down/, market: /arch/, reef: /tune/, sky: /rings/, jungle: /beautiful/, fair: /ghost car/, fox: /old stone/, toys: /soldier|drum/, moon: /seedlings/, village: /Dig out/ };
 for (const id of ids) {
   const c = CHAPTERS[id]; localStorage.clear(); if (id === 'fox') { A.open(id, false, c.id); await wait(id); P.run(11); ok(/evening when all four/.test(said()), 'fox: too early, and it says so', said()); localStorage.setItem('pw:fox:quest', '[0,1,2,3]'); A.world.close(); A.world = null; A.state = 'none'; }
   A.open(id, false, c.id); await wait(id); ok(P.$('#load .ltitle').textContent === c.title, `${id}: its own name while it opens`, P.$('#load .ltitle').textContent); let n = 0; while (cover() && n++ < 60) P.run(.1); ok(n < 60, `${id}: stands after ${(n / 10).toFixed(1)} s`); ok(SAYS[id].test(goal()), `${id}: the goal is its own`, goal()); P.run(1.5); ok(SAYS[id].test(goal()), `${id}: and stays so`, goal());

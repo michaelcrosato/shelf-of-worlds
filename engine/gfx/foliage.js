@@ -1,6 +1,7 @@
 // Trees, hedges, flowers and grass that move in the wind. Trees are grown by a few rules, then many share one shape.
 import * as THREE from 'three';
 import { Pack, thinner } from './still.js';
+import { kept, keep } from './atlas.js';
 import { Geo, random, LAYER } from './geo.js';
 import { COMMON, SUN, GRID } from './glsl.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math;
@@ -36,8 +37,8 @@ export function growTree(kind, seed, o = {}) {
 }
 // turn leaf cards into a mesh. keep: share of the cards kept, grow: how much bigger the rest get
 export function leafGeo(t, sheet, keep = 1, seed = 5, big = 1) { // big: how much of the lost cover the remaining cards make up for (under 1 leaves gaps for the sun)
-  const g = new Geo(seed), R = random(seed + 3), cell = sheet.cell(t.K.sheet), grow = big / Math.sqrt(keep), rough = .1; g.s = { l: 0, c: [1, 1, 1], a: 1, g: 0, r: rough, m: 0, u: 1 }; const uv = (u, v) => [cell[0] + (cell[2] - cell[0]) * u, cell[1] + (cell[3] - cell[1]) * v];
-  const quad = (c, X, Y, N, col, ao) => { const st = g.p.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [0, 1, 2].map(e => c[e] + X[e] * (u - .5) + Y[e] * (v - .5)), n = [0, 1, 2].map(e => N[e] + (X[e] * (u - .5) + Y[e] * (v - .5)) * .22); g.v(...p, ...n, ...uv(u, v), col, ao); } g.i.push(st, st + 1, st + 2, st, st + 2, st + 3); };
+  const g = new Geo(seed), R = random(seed + 3), cell = sheet.cell(t.K.sheet), grow = big / Math.sqrt(keep), rough = .1; g.s = { l: 0, c: [1, 1, 1], a: 1, g: 0, r: rough, m: 0, u: 1 };
+  const quad = (c, X, Y, N, col, ao) => { const st = g.p.length / 3; for (let q = 0; q < 4; q++) { const u = q === 1 || q === 2 ? 1 : 0, v = q > 1 ? 1 : 0, a = u - .5, b = v - .5; g.v(c[0] + X[0] * a + Y[0] * b, c[1] + X[1] * a + Y[1] * b, c[2] + X[2] * a + Y[2] * b, N[0] + (X[0] * a + Y[0] * b) * .22, N[1] + (X[1] * a + Y[1] * b) * .22, N[2] + (X[2] * a + Y[2] * b) * .22, cell[0] + (cell[2] - cell[0]) * u, cell[1] + (cell[3] - cell[1]) * v, col, ao); } g.i.push(st, st + 1, st + 2, st, st + 2, st + 3); };
   t.cards.forEach((c, i) => { if (keep < 1 && (i * .618 % 1) > keep) return; const v = R(.78, 1.16), col = [t.K.col[0] * v * R(.92, 1.1), t.K.col[1] * v, t.K.col[2] * v * R(.85, 1.1)];
     if (c.pine) { const ca = cos(c.a), sa = sin(c.a), L = c.len, d = [ca * cos(c.dr), sin(c.dr), sa * cos(c.dr)], s = [-sa, 0, ca], up = [-ca * sin(c.dr), cos(c.dr), -sa * sin(c.dr)], w = c.w * (keep < 1 ? 1.25 : 1); for (const tilt of keep < 1 ? [i % 2 ? .72 : -.72] : [-.45, .45]) { const X = s.map((q, e) => (q * cos(tilt) + up[e] * sin(tilt)) * w), Y = d.map(q => q * L), m = c.p.map((q, e) => q + d[e] * L * .5); quad(m, X, Y, up.map((q, e) => q * .8 + d[e] * .55), col, c.ao); } return; }
     const s = c.s * grow; if (c.hang) { const a = R(0, PI), X = [cos(a) * s * .95, 0, sin(a) * s * .95], Y = [0, s * 1.35, 0]; const m = [c.p[0], c.p[1] - s * .45, c.p[2]]; quad(m, X, Y, [c.n[0], c.n[1] * .5 + .3, c.n[2]], col, c.ao); quad(m, [-X[2], 0, X[0]], Y, [c.n[0], c.n[1] * .5 + .3, c.n[2]], col, c.ao); return; }
@@ -94,13 +95,15 @@ export class Grass {
 // where that is not enough: at edges, paths and shores. While a world opens the painting is put on R.later, and World.open does it a slice at a time before anything is drawn with it
 export function paintMap(R, map, n, paint) {
   if (R.quality?.tex <= 256 && n > 512) n >>= 1; const a = new Uint8Array(n * n * 4), t = R.own(new THREE.DataTexture(a, n, n)); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = min(4, R.quality?.aniso || 4);
-  const job = painting(a, n, map, paint, t); if (R.later) R.later.push(job); else for (const _ of job) void _; return t;
+  const job = painting(a, n, map, paint, t, `${R.place}:${R.paints = (R.paints || 0) + 1}:${n}:${map.org}:${map.size}`); if (R.later) R.later.push(job); else for (const _ of job) void _; return t;
 }
-function* painting(a, n, map, paint, t) {
-  const [x0, z0] = map.org, [w, d] = map.size, done = new Uint8Array(n * n), B = 8, at = (i, j) => { const q = j * n + i, o = q * 4; if (done[q]) return o; done[q] = 1; const c = paint(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d); for (let e = 0; e < 4; e++) a[o + e] = max(0, min(255, (c[e] || 0) * 255)); return o; }, L = new Int32Array(9);
+function* painting(a, n, map, paint, t, key) {
+  const [x0, z0] = map.org, [w, d] = map.size, done = new Uint8Array(n * n), B = 8, some = [], at = (i, j) => { const q = j * n + i, o = q * 4; if (done[q]) return o; done[q] = 1; if (some.length < 400 && !(q % 13)) some.push(q); const c = paint(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d); for (let e = 0; e < 4; e++) a[o + e] = max(0, min(255, (c[e] || 0) * 255)); return o; }, L = new Int32Array(9);
   const block = (i, j, s) => { const x = min(n - 1, i + s), z = min(n - 1, j + s); if (x - i < s || z - j < s || s < 2) { for (let q = j; q < min(n, j + s); q++) for (let p = i; p < min(n, i + s); p++) at(p, q); return; } const h = s >> 1; L[0] = at(i, j); L[1] = at(x, j); L[2] = at(i, z); L[3] = at(x, z); L[4] = at(i + h, j + h); L[5] = at(i + h, j); L[6] = at(i, j + h); L[7] = at(x, j + h); L[8] = at(i + h, z); const A = L[0], C = L[1], D = L[2], E = L[3];
     let far = 0; for (let e = 0; e < 4; e++) { const p = a[A + e], q = a[C + e], r = a[D + e], u = a[E + e]; far = max(far, abs((p + q + r + u) / 4 - a[L[4] + e]), abs((p + q) / 2 - a[L[5] + e]), abs((p + r) / 2 - a[L[6] + e]), abs((q + u) / 2 - a[L[7] + e]), abs((r + u) / 2 - a[L[8] + e])); }
     if (far > 5) { block(i, j, h); block(i + h, j, h); block(i, j + h, h); block(i + h, j + h, h); return; } for (let q = 0; q < s; q++) for (let p = 0; p < s; p++) { const k = (j + q) * n + i + p; if (done[k]) continue; const f = p / s, g = q / s, o = k * 4; for (let e = 0; e < 4; e++) a[o + e] = (a[A + e] * (1 - f) + a[C + e] * f) * (1 - g) + (a[D + e] * (1 - f) + a[E + e] * f) * g + .5; } };
-  for (let j = 0; j < n; j += B) { for (let i = 0; i < n; i += B) block(i, j, B); yield; } t.needsUpdate = true;
+  // the same world a second time: as it was, if it is still so
+  const old = kept(key, (b, q) => { done[q] = 0; const o = at(q % n, q / n | 0); return a[o] === b[o] && a[o + 1] === b[o + 1] && a[o + 2] === b[o + 2] && a[o + 3] === b[o + 3]; }); if (old) { a.set(old); t.needsUpdate = true; return; } some.length = 0; done.fill(0);
+  let t0 = performance.now(); for (let j = 0; j < n; j += B) for (let i = 0; i < n; i += B) { block(i, j, B); if (performance.now() - t0 > 10) { yield; t0 = performance.now(); } } if (some.length) keep(key, a.slice(), n * n, new Int32Array(some)); t.needsUpdate = true;
 }
 void GRID; void LAYER;

@@ -1,0 +1,27 @@
+// The lines skis leave. One long ribbon lies on the snow for each skier, and what is under it is darkened and lit as if it were pressed in: two fine grooves on a groomed way, one deep trough with
+// a wall on both sides in new snow. It stays until the ribbon is used up, some kilometres later, and can be seen from far off: that is the joy of it.
+//
+//   const L = new Lines(W, { max: 5000 });     L.put(x, y, z, tx, tz, wide, deep, side)  every metre or so       L.lift()  the skis have left the snow
+// wide: half the width in metres. deep: 0 grooves .. 1 trough. side: -1 .. 1, which edge digs in
+import * as THREE from 'three';
+export class Lines {
+  constructor(W, o = {}) {
+    const R = W.R, n = this.n = o.max || 4000, g = this.g = new THREE.BufferGeometry(), at = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * 2 * s), s); a.setUsage(THREE.DynamicDrawUsage); a.whole = true; a.onUpload(() => { a.whole = false; }); g.setAttribute(k, a); return a; }; this.a = at('position', 3); this.b = at('aB', 4); this.c = at('aC', 4); const I = new Uint32Array(n * 6); for (let i = 0; i < n; i++) { const a = i * 2, b = (i + 1) % n * 2; I.set([a, a + 1, b, b, a + 1, b + 1], i * 6); } g.setIndex(new THREE.BufferAttribute(I, 1)); g.setDrawRange(0, 0); this.i = 0; this.count = 0; this.s = 0; this.on = false; this.px = this.pz = 0; this.full = false;
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uSunDir: R.U.uSunDir, uK: this.k = { value: 1 }, uFar: { value: o.far || 900 } },
+      vertexShader: `in vec4 aB,aC; uniform vec3 uSunDir; uniform float uFar; out vec2 vQ; out vec4 vC; out float vL,vD; void main(){ vec3 p=position; float d=length(cameraPosition-p),w=aB.z; float k=max(1.,d*.0011/w); p.xz+=vec2(-aB.y,aB.x)*aC.x*w*k; p.y+=.012; vQ=vec2(aC.x,aC.y); vC=vec4(aB.w,aC.z,aC.w,1./k); vec2 l=normalize(uSunDir.xz); vL=dot(vec2(-aB.y,aB.x),l); vD=d; vec4 v=viewMatrix*vec4(p,1.); if(d>uFar){ gl_Position=vec4(2.,2.,2.,1.); return; } v.xyz*=1.-(.006+min(.03,d*.00022)); gl_Position=projectionMatrix*v; }`,
+      // q runs -1..1 across. The slope of the profile, held against the sun, says which wall is bright and which lies in shade
+      fragmentShader: `precision highp float; in vec2 vQ; in vec4 vC; in float vL,vD; out vec4 o; uniform float uK; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        float groove(float q,float s){ float x=abs(q-s*.10*vC.y)-.40,a=abs(x); return -smoothstep(.17,.09,a)+.35*exp(-pow((a-.24)/.07,2.)); }
+        float trough(float q,float s){ float a=abs(q),r=.10*(n(vec2(s*2.2,q*2.))-.5); return -smoothstep(.62,.18,a+r)*.95+.75*exp(-pow((a-.68+r)/.17,2.))*(.55+.9*n(vec2(s*3.,sign(q)*4.)))-.25*smoothstep(.10,.04,abs(a-.22)); }
+        float D(float q){ return mix(groove(q,sign(q)),trough(q,vQ.y),vC.x); }
+        void main(){ if(vC.z<.02) discard; float e=.03+fwidth(vQ.x)*.7,q=vQ.x,d=D(q),g=(D(q+e)-D(q-e))/(2.*e),deep=vC.x; float lit=-g*vL*mix(.17,.36,deep); vec3 f=lit>0.?vec3(1.+min(lit,.60)):mix(vec3(1.),vec3(.44,.57,.86),min(-lit*1.35,.85)); f*=mix(vec3(1.),mix(vec3(.80,.86,.95),vec3(.60,.70,.88),deep),clamp(-d,0.,1.)); f*=1.+.08*max(d,0.); float fine=mix(smoothstep(60.,20.,vD),1.,deep*.7+.1); f=mix(mix(vec3(1.),vec3(.74,.81,.92),.6+.4*deep),f,fine); float k=vC.z*smoothstep(1.,mix(.90,.70,vC.x),abs(q))*mix(.55,1.,vC.w)*uK; o=vec4(mix(vec3(1.),f,k),1.); }` });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.userData.noRain = this.mesh.userData.noMirror = true; (R.root || R.scene).add(this.mesh);
+  }
+  row(i, x, y, z, tx, tz, w, deep, side, on) { const a = this.a.array, b = this.b.array, c = this.c.array; for (let e = 0; e < 2; e++) { const j = i * 2 + e, p = j * 3, q = j * 4; a[p] = x; a[p + 1] = y; a[p + 2] = z; b[q] = tx; b[q + 1] = tz; b[q + 2] = w; b[q + 3] = deep; c[q] = e ? 1 : -1; c[q + 1] = this.s; c[q + 2] = side; c[q + 3] = on; } }
+  put(x, y, z, tx, tz, wide, deep, side = 0, k = 1) {
+    const d = Math.hypot(x - this.px, z - this.pz); if (this.on) this.s += d; this.px = x; this.pz = z; if (this.s > 4000) this.s -= 4000; this.row(this.i, x, y, z, tx, tz, wide, deep, side, this.on ? k : 0); this.on = true; const i0 = this.i; this.i = (this.i + 1) % this.n; if (!this.i) this.full = true; /* the oldest goes */ this.row(this.i, x, y, z, tx, tz, wide, deep, side, 0); const w = Math.min(this.n, Math.max(this.count, i0 + 1)); this.count = w; this.g.setDrawRange(0, (this.full ? this.n : w) * 6); this.touch(i0); this.touch(this.i);
+  }
+  // only what is new is sent to the card; all of it after a long time out of sight
+  touch(i) { for (let k = 0; k < 3; k++) { const a = k ? k > 1 ? this.c : this.b : this.a; if (!a.whole) { if (a.updateRanges.length > 60) { a.clearUpdateRanges(); a.whole = true; } else a.addUpdateRange(i * 2 * a.itemSize, 2 * a.itemSize); } a.needsUpdate = true; } }
+  lift() { this.on = false; } clear() { this.i = this.count = 0; this.full = this.on = false; this.g.setDrawRange(0, 0); }
+}

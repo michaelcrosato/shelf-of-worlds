@@ -58,7 +58,11 @@ const all = {
     { id: 'bell', kind: 'tell', what: 'bell', row: /bell/i, title: 'Ring it from below', words: 'Hit the tower bell with a snowball.' },
     { id: 'top', kind: 'place', at: [14, -143, 12], sky: 'dawn', title: 'First light on top', words: 'Let the dawn come, and be at the top of the hill.' },
     { id: 'tree', kind: 'photo', of: [0, 7, 3], from: 50, title: 'The great fir', words: 'Bring back a picture of the big tree on the square.' },
-    { id: 'cat', kind: 'cat', title: 'Small prints in the snow', words: 'Find the village cat, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Small prints in the snow', words: 'Find the village cat, and stroke it.' },
+    { id: 'tracks', kind: 'tell', what: 'skirun', row: /^First tracks$/, title: 'First tracks', words: 'Get the old lift going, and ski the mountain down to the great fir.' },
+    { id: 'hillfolk', kind: 'tell', what: 'skifind', least: 3, row: /^First tracks$/, title: 'Who lives up there', words: 'Ski past three of the seven things on the mountain.' },
+    { id: 'skiair', kind: 'tell', what: 'skiair', least: 1.1, row: /^First tracks$/, title: 'Nothing underneath', words: 'On skis, be in the air for more than a second.' },
+    { id: 'torches', kind: 'tell', what: 'torches', row: /^First tracks$/, title: 'Lights coming down', words: 'Ask Old Bram by the lift about the torches, and lead them down.' }
   ],
   sky: [
     { id: 'rings', kind: 'run', trial: 'rings', under: 108, title: 'Rings before breakfast', words: 'Fly the morning rings in 1:48.' },

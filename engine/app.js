@@ -4,7 +4,11 @@ import { Renderer } from './gfx/renderer.js';
 import { Input, isPad, padChip } from './input/input.js';
 import { UI, Hud } from './ui/ui.js';
 import { Sound } from './audio/sound.js';
-import { World } from './world.js';
+import { World, HERO } from './world.js';
+import { threads } from './beside.js';
+import { sew } from './gfx/outfit.js';
+import { ahead } from './gfx/beast.js';
+import { CAT } from './play/cat.js';
 import { Darkroom } from './ui/darkroom.js';
 import { Passport, memory } from './ui/passport.js';
 import { Daily } from './play/day.js';
@@ -12,6 +16,7 @@ import { Gauge } from './ui/gauge.js';
 import { apply, Captions, FIRST } from './ui/settings.js';
 import { CHAPTERS } from '../worlds/shelves.js';
 const $ = id => document.getElementById(id), KEY = 'playable-worlds:settings', tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
+const WAY = [[0, 0], [.18, .05], [.6, .17], [.75, .34], [.82, .52], [.86, .74], [.9, .93], [1, 1]];
 const LEVELS = [1, .87, .76, .66, .56], CARDS = 'playable-worlds:cards', same = (a, b) => !!a && !!b && (a.keys ? !!b.keys : a.pad === b.pad);
 // how strong a phone's graphics are, by name: 0 weak, 1 middling, 2 strong. Browsers may keep the name to themselves, and then memory and cores have to do
 export function strength(name = '', nav = globalThis.navigator || {}) {
@@ -39,6 +44,8 @@ export class App {
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); if (this.worlds.some(w => w.id === want)) return this.open(want, false, part); this.pick(); return Promise.resolve();
   }
   hash(h) { try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch { } }
+  // while you read about a world on the first screen, the second thread makes what nearly every world needs, and the clothes you wear in this one (def)
+  early(def) { if (this.state !== 'pick' || !threads()) return; if (!this.begun) { this.begun = true; ahead(CAT); for (const q of [3, 4]) sew({}, q); for (const n of ['take', 'done', 'jump', 'land']) this.sound.early(n, 1); } if (def?.hero) sew({ hero: 1, ...HERO, ...def.hero }, 0); }
   // the first screen (ui/first.js). id: the world you come out of
   pick(id) { this.state = 'pick'; this.input.setMenu(true); this.ui.hud(false); this.ui.pick(this.worlds, id); }
   latest() { let b = null; for (const w of this.worlds) { const c = this.cards[w.id]; if (!w.home && c?.at && c.t > (this.cards[b?.id]?.t || 0)) b = w; } return b; }
@@ -56,11 +63,17 @@ export class App {
     try { old?.renderer.dispose(); } catch { } try { this.R = new Renderer(this.canvas, { quality: this.tier(), ...(gl && !gl.isContextLost() ? { context: gl } : {}), ...(this.gl || {}) }); } catch (e) { console.error(e); this.ui.wrong('The picture did not come back. Reload the page to go on. What you found is kept.', 'Reload', () => location.reload()); return; }
     this.R.setQuality(this.tier(), this.phone); this.lost = false; this.trips = 0; this.state = 'none'; this.size(); if (!id) return this.pick(); const part = this.mid; this.mid = undefined; this.kept = at && !part ? { id, at } : null; return this.open(id, false, part);
   }
+  // the loading line. It goes by the clock (how long this world took here the last time, or else the last world) and by the steps that are done, of which the first are quick and the last slow
+  // (WAY: a step's own number, and how much of the time has mostly gone by then). So it moves evenly, and only when something has been done
+  line(id, t0) {
+    const S = this.set.took ||= {}, T = S[id] || S.last || (this.phone ? 6000 : 2500), known = !!S[id]; let w = 0; return (step, done) => { const t = performance.now() - t0, x = t / T; if (done) { S[id] = S.last = Math.round(t); this.saved(); return 1; }
+      while (w < WAY.length - 2 && step > WAY[w + 1][0]) w++; const [a, p] = WAY[w], [b, q] = WAY[w + 1], g = p + (q - p) * Math.max(0, Math.min(1, (step - a) / (b - a))), c = x < .9 ? x : .9 + .09 * (1 - Math.exp((.9 - x) * 2.5)); return known ? Math.max(c, g - .12) : (g + c) / 2; };
+  }
   // go: carry on from where you left it. part: the second chapter, by its name in worlds/shelves.js, and straight into it
   async open(id, go, part) {
     const w = this.worlds.find(q => q.id === id); if (!w || this.state === 'load' && this.now === w) return; if (go && this.cards[id]?.at) this.kept = { id, at: this.cards[id].at }; const job = ++this.job; this.dark.off(); this.book.shut(); this.now = w; this.state = 'load'; this.input.setMenu(true); this.ui.hud(false); this.ui.closePick(); $('menu').hidden = true; this.ui.mode = null; this.ui.theme(w.theme); const ch = part && CHAPTERS[id]?.id === part ? CHAPTERS[id] : null; this.ui.loading(ch ? { ...w, title: ch.title } : w); const both = this.two || this.again, T0 = performance.now(); this.solo(); this.again = both; this.world?.close(); this.world = null; this.hash(id); this.hist.length = 0;
-    try { const mod = await w.load(); if (job !== this.job) return; const files = await mod.world.fetch?.(this, f => { if (job === this.job) this.ui.progress(f * .3, 'Fetching the models'); }); if (job !== this.job) return; this.R.setQuality(this.tier(), this.phone); this.size(); await tick(); const W = new World(this, { ...mod.world, ...w, theme: this.ui.themed(w.theme), build: mod.world.build }), g = W.open(); W.files = files; let t = performance.now(), r; const from = files ? .3 : 0; while (!(r = g.next()).done) { this.ui.progress(from + (1 - from) * r.value[0], r.value[1]); const wait = r.value[2]; if (wait || performance.now() - t > 28) { await tick(wait ? 12 : 0); if (job !== this.job) { W.close(); return; } if (this.lost) return; t = performance.now(); } }
-      if (this.kept?.id === id && this.kept.at?.every(Number.isFinite) && W.mover === W.feet) { const [x, z, ry, y] = this.kept.at; W.me.x = x; W.me.z = z; W.me.ry = ry; W.me.y = W.feet.scheme === 'swim' && y !== undefined ? y : W.space.floor(x, z, y === undefined ? 1e4 : y + .6); W.cam.snap(W.me); } this.kept = null; this.world = W; W.step(1 / 60, true); this.R.world = W.state; this.R.render(1 / 60); await tick(); if (job !== this.job) return; this.ui.progress(1); if (!ch) this.ui.loading(null); this.ui.hud(true); this.state = 'play'; this.input.setMenu(false); window.dispatchEvent?.(new Event('52in1:playing')); /* the site it stands on may time how long that took */ this.input.device === 'touch' || this.canvas.focus?.({ preventScroll: true }); this.ui.hints(); if (!this.begin(W, part)) W.def.hello?.(W); if (ch) this.lift(W, ch); this.took = { id, ms: performance.now() - T0 }; this.day.begin(W); if (this.input.device === 'touch' && !this.set.met) this.ui.teach(); this.warm = 45; this.keep(); this.input.pairing = !!W.def.two; if (both && this.again) { this.again = null; if (W.def.two) this.join(both.own[1], both.own[0]); else this.ui.note('This world is for one. Player two can rest their thumbs.'); } this.last = performance.now();
+    try { const mod = await w.load(); if (job !== this.job) return; const files = await mod.world.fetch?.(this, f => { if (job === this.job) this.ui.progress(f * .3, 'Fetching the models'); }); if (job !== this.job) return; this.R.setQuality(this.tier(), this.phone); this.size(); await tick(); const W = new World(this, { ...mod.world, ...w, theme: this.ui.themed(w.theme), build: mod.world.build }), g = W.open(); W.files = files; let t = performance.now(), r; const from = files ? .3 : 0, line = this.line(id, t); while (!(r = g.next()).done) { this.ui.progress(from + (1 - from) * line(r.value[0]), r.value[1]); const wait = r.value[2]; if (wait || performance.now() - t > 28) { await tick(wait ? 12 : 0); if (job !== this.job) { W.close(); return; } if (this.lost) return; t = performance.now(); } }
+      if (this.kept?.id === id && this.kept.at?.every(Number.isFinite) && W.mover === W.feet) { const [x, z, ry, y] = this.kept.at; W.me.x = x; W.me.z = z; W.me.ry = ry; W.me.y = W.feet.scheme === 'swim' && y !== undefined ? y : W.space.floor(x, z, y === undefined ? 1e4 : y + .6); W.cam.snap(W.me); } this.kept = null; this.world = W; W.step(1 / 60, true); this.R.world = W.state; this.R.render(1 / 60); await tick(); if (job !== this.job) return; this.ui.progress(1); if (!ch) this.ui.loading(null); this.ui.hud(true); this.state = 'play'; this.input.setMenu(false); window.dispatchEvent?.(new Event('52in1:playing')); /* the site it stands on may time how long that took */ this.input.device === 'touch' || this.canvas.focus?.({ preventScroll: true }); this.ui.hints(); if (!this.begin(W, part)) W.def.hello?.(W); if (ch) this.lift(W, ch); this.took = { id, ms: performance.now() - T0 }; line(1, true); this.day.begin(W); if (this.input.device === 'touch' && !this.set.met) this.ui.teach(); this.warm = 45; this.keep(); this.input.pairing = !!W.def.two; if (both && this.again) { this.again = null; if (W.def.two) this.join(both.own[1], both.own[0]); else this.ui.note('This world is for one. Player two can rest their thumbs.'); } this.last = performance.now();
     } catch (e) { this.fault = e; this.state = 'none'; this.now = null; if (navigator.onLine === false) { console.warn(e); return this.ui.wrong(`${w.title} is not on this device yet, and there is no network just now. The worlds you have opened before still work.`, 'Back to the shelf', () => { this.fault = null; this.ui.loading(null); this.pick(id); }); } console.error(e); this.ui.wrong(`${w.title} did not finish opening.`, 'Try again', () => { if ((this.tries = (this.tries || 0) + 1) > 1) location.reload(); else { this.fault = null; this.open(id); } }); }
   }
   // straight into the second chapter. Where that cannot be done, the world simply opens

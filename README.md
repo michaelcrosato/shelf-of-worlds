@@ -9,7 +9,7 @@ Twenty small 3D worlds, and the room they stand in, that you can walk, ride, ska
 | **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, throw a ball for the dog, and bring a band back its sheet music | Drawn in code |
 | **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, wake an old mosaic, and go down in a small yellow submarine | Drawn in code |
 | **Harbour at golden hour** | Take a launch out, fish, follow dolphins to the island, climb the lighthouse, and dance on the quay after dark | Drawn in code |
-| **Snow village** | Ride a sled run, win a snowball fight, build a snowman, and find five lost lanterns for the big tree | Drawn in code |
+| **Snow village** | Ride a sled run, win a snowball fight, find five lost lanterns for the big tree, and take the old lift up to ski down by day and by torchlight | Drawn in code |
 | **Sky islands** | Glide the morning post between seven islands above the clouds, and race the Cloud Cup against five others | Drawn in code |
 | **Canyon rally** | Slide a small car round a desert loop, against the clock or three rivals | Drawn in code |
 | **Toy room** | As tall as a pencil: drive the train, mend the great domino chain, and build a marble run of your own while the child sleeps | Drawn in code |
@@ -30,7 +30,7 @@ Most worlds also have a timed run with medals and a ghost of your best try. The 
 
 - **A cat in every world.** Listen for it, come close slowly and stroke it. From then on it knows you.
 - **A card of the day.** One small task a day, the same for everybody, with a mark in the passport when it is done. A day missed is simply blank.
-- **Second chapters.** Nine worlds go on after their first story: a storm in the harbour, the canals by boat, a night in the toy room, a race in the sky, a launch from the moon and more. You can go straight to one from the first screen.
+- **Second chapters.** Ten worlds go on after their first story: a storm in the harbour, the canals by boat, a night in the toy room, a race in the sky, a launch from the moon, a day on skis and more. You can go straight to one from the first screen.
 - **On a phone's home screen, and without a network.** Add the page to your home screen, and the worlds you have opened start without a connection.
 - **How it runs.** A page in the menu that measures how smoothly the worlds run on your own device. What it finds stays there.
 
