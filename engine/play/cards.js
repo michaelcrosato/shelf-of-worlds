@@ -29,7 +29,11 @@ const all = {
     { id: 'ship', kind: 'place', at: [6, -104, 20, -33], title: 'The second ledge', words: 'Dive to the great ship below the ruins.' },
     { id: 'plaza', kind: 'place', at: [0, -43, 11, -23], title: 'The drowned square', words: 'Swim down to the mosaic, and stay a moment.' },
     { id: 'wreck', kind: 'photo', of: [-33, -22, -46], from: 30, title: 'Old ribs', words: 'Bring back a picture of the small wreck below the wall.' },
-    { id: 'cat', kind: 'cat', title: 'Whiskers under water', words: 'Find the one in the cave with the whiskers, and tickle it.' }
+    { id: 'cat', kind: 'cat', title: 'Whiskers under water', words: 'Find the one in the cave with the whiskers, and tickle it.' },
+    { id: 'wall', kind: 'run', trial: 'wall', under: 54, title: 'Over the edge', words: 'Take Pudding down the wall and back in 54 seconds.' },
+    { id: 'answers', kind: 'tell', what: 'answers', least: 5, row: /Pudding/, title: 'A long conversation', words: 'Down in Pudding, get five jellies to answer your lamp.' },
+    { id: 'foot', kind: 'place', at: [2, -149, 11, -71], row: /Pudding/, title: 'The foot of the wall', words: 'Take Pudding over the edge, down to the foot of the wall, and wait a moment.' },
+    { id: 'deepshot', kind: 'tell', what: 'deepshot', least: 4, of: 'stars', row: /Pudding/, title: 'A portrait from below', words: 'From Pudding, bring back a picture worth four stars of somebody below the edge.' }
   ],
   harbour: [
     { id: 'channel', kind: 'run', trial: 'channel', under: 40, title: 'Out by the channel', words: 'Take the launch down the channel in 40 seconds.' },
@@ -103,13 +107,15 @@ const all = {
     { id: 'cat', kind: 'cat', title: 'Two yellow eyes', words: 'Find the black cat behind the chimney, and stroke it.' }
   ],
   fair: [
-    { id: 'late', kind: 'run', trial: 'late', under: 55, title: 'Nearly closing time', words: 'Get to the last ride in 55 seconds.' },
+    { id: 'late', kind: 'run', trial: 'late', under: 72, title: 'Nearly closing time', words: 'Get to the last ride in 1:12.' },
     { id: 'rings', kind: 'tell', what: 'rings', least: 4, row: /Hoopla/, title: 'Hoops', words: 'Score 4 at the hoopla.' },
     { id: 'tins', kind: 'tell', what: 'tins', least: 5, row: /Tin tumble/, title: 'Five tins', words: 'Knock down five tins with three balls.' },
     { id: 'corks', kind: 'tell', what: 'corks', least: 3, row: /Cork alley/, title: 'Three ducks', words: 'Hit three ducks at the cork alley.' },
     { id: 'ride', kind: 'tell', what: 'ride', row: /Every ride/, title: 'Go on, then', words: 'Get on any ride at the fair.' },
     { id: 'wheel', kind: 'photo', of: [-3, 17.6, -56], from: 110, title: 'The big wheel', words: 'Bring back a picture of the big wheel.' },
-    { id: 'cat', kind: 'cat', title: 'Lucky colours', words: 'Find the fair\'s own cat, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Lucky colours', words: 'Find the fair\'s own cat, and stroke it.' },
+    { id: 'polite', kind: 'tell', what: 'haunt', least: 4, row: /Polite ghosts/, title: 'Good manners', words: 'Light up four polite ghosts in one ride through the dark.' },
+    { id: 'boo', kind: 'tell', what: 'boo', least: 9, row: /under a sheet/, title: 'Short of one ghost', words: 'Score 9 in a shift under a sheet.' }
   ],
   fox: [
     { id: 'year', kind: 'run', trial: 'year', under: 88, title: 'A year in a minute or so', words: 'Run through the year in 1:28.' },
@@ -148,6 +154,15 @@ const all = {
     { id: 'morning', kind: 'place', at: [-2.75, 5.9, 2.2], sky: 'morning', title: 'First light', words: 'Let the morning come, and stand at a window in the hall.' },
     { id: 'moon', kind: 'photo', of: [100, 2.6, 198.6], from: 14, title: 'A moon under glass', words: 'Bring back a picture of the moon in the conservatory.' },
     { id: 'cat', kind: 'cat', title: 'It likes the tick', words: 'Find the cat of the house, and stroke it.' }
+  ],
+  paint: [
+    { id: 'wet', kind: 'run', trial: 'wet', under: 84, title: 'Still wet', words: 'Draw one wet line from the pass to the lake in 1:24.' },
+    { id: 'bloom', kind: 'tell', what: 'bloom', least: 12, title: 'A dozen awake', words: 'Paint until twelve trees or houses have come alive.' },
+    { id: 'wood', kind: 'tell', what: 'wood', least: 5, row: /Little woods/, title: 'Five that were not drawn', words: 'Lay blue on yellow until five little trees stand there.' },
+    { id: 'dusk', kind: 'tell', what: 'dusk', row: /Red in the sky/, title: 'Make it evening', words: 'Paint the sky red, and wait for the light to follow.' },
+    { id: 'hill', kind: 'place', at: [10, -37, 7], sky: 'night', title: 'White stars', words: 'Let it be ink night, and stand under the great tree.' },
+    { id: 'mill', kind: 'photo', of: [47, 23, 55], from: 60, title: 'Sails for a frame', words: 'Bring back a picture of the windmill.' },
+    { id: 'cat', kind: 'cat', title: 'Finish the cat', words: 'Find the cat that was left half coloured, and stroke it.' }
   ]
 };
 export const ORDER = Object.keys(all);

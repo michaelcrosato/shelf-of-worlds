@@ -13,3 +13,18 @@ export const SONG = (level, awake = () => false) => score({
     if (awake()) P.push(part('hum', .10, held(c, 0, .1)), part('bell', .05, up ? [] : [[2, c[0].up[2] + 24, 2]])); if (h > .55) P.push(hits('shaker', .05, [[1, .7], 1.5, [3, .7], 3.5]), hits('kick', .10, [0, [2, .7]])); return P;
   }
 });
+
+// "Half a tune": for the deep. Two slow bars ask something, low on a horn, and then there is room: nobody answers. Once both of them have been brought together, a voice does.
+export const DEEP = (level, whole = () => false) => score({
+  bpm: 46, beats: 4, form: 'I A B A C', mid: 59, bass: 35, n: 4, level, parts: {
+    I: { chords: 'Bmaj7 | Emaj9' },
+    A: { chords: 'Bmaj7 | G#m7 | Emaj9 | F#7sus | Bmaj7 | Emaj7', tune: `b3h. f#4q | e4h. d#4q | f#4w | -w | -w | -w` },
+    B: { chords: 'C#m9 | G#m7 | Emaj7 | F#7sus', tune: `-h g#4q b4q | d#5h. c#5q | b4w | a#4h -h` },
+    C: { chords: 'Emaj9 | D#m7 | C#m9 | F#7sus', tune: `g#4w | f#4h. -q | e4h d#4h | f#4w` }
+  },
+  band({ sec, i, c, next, mel, h }) {
+    const P = [part('pad', .15, held(c, 0, .5)), part('bass', .15, line(c, next, [[0, 0, 3.6]]))]; if (sec === 'A') { P.push(part('horn', .20, lean(mel))); if (whole()) { const A = i === 3 ? [[0, 71, 1.9], [2, 70, 1], [3, 66, .95]] : i === 4 ? [[0, 68, 1], [1, 64, 1], [2, 59, 2]] : null; if (A) P.push(part('hum', .24, A), part('glass', .10, A.map(([b, n, l]) => [b, n + 12, l]))); } }
+    if (sec === 'B') P.push(part('glass', .22, lean(mel))); if (sec === 'C') P.push(part('felt', .20, mel), part('choir', .07, held(c, 0, .3))); if (sec !== 'I' && i % 2) P.push(part('bell', .05, maybe(c, 2, 24, .5, 1, 2))); if (h > .4) P.push(part('mallet', .07, broken(c, 'x x 2 x x 4 x 3', .5, 3)));
+    return P;
+  }
+});

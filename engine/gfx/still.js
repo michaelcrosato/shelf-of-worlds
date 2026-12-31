@@ -57,7 +57,7 @@ export class Still extends THREE.Mesh {
       const m = c.num[i * K + k], at = c.at[i * K + k]; if (!m) continue; sum += m; if (at === end && (k > 1 || last > 1 || flat)) { N[n - 1] += m; if (d < F[n - 1]) F[n - 1] = d; } else { S[n] = at * c.bytes; N[n] = m; F[n++] = d; } end = at + m; last = k; }
     // nearest first, so that what is behind is not painted for nothing
     if (!flat) for (let q = 1; q < n; q++) { const f = F[q], a = S[q], m = N[q]; let p = q - 1; if (F[p] <= f) continue; while (p >= 0 && F[p] > f) { F[p + 1] = F[p]; S[p + 1] = S[p]; N[p + 1] = N[p]; p--; } F[p + 1] = f; S[p + 1] = a; N[p + 1] = m; }
-    this.shown = n; g.drawRange.start = n ? 0 : g.index.count + 3; g.drawRange.count = n ? Math.min(sum, g.index.count) : 0; NOW = this; /* (nothing in view: a stretch past the end, so that no call is made at all) */
+    this.shown = n; g.drawRange.start = n ? 0 : g.index.count + 3; g.drawRange.count = n ? Math.min(sum, g.index.count) : 0; NOW = n ? this : null; /* (nothing in view: a stretch past the end, so that no call is made at all, and nothing is left waiting for the next thing drawn) */
   }
 }
 Still.dots = 1;

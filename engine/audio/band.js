@@ -54,6 +54,8 @@ export const BAND = {
   pad: { rel: .5, make: (f, r) => held(f, r, { a: low(f, (n, hz) => 1 / n ** 1.5 * (hz > 1500 ? .3 : 1)), vo: [[1, .4], [1.005, .3], [.9955, .3]], attack: .45, lead: .7, lap: 2.8 }) },
   choir: { rel: .22, step: 3, make: (f, r) => held(f, r, { a: (n, hz) => 1 / n ** .75 * formant(hz, [[520, 130, 1], [900, 170, .5], [2500, 350, .12]]), vo: [[1, .3], [1.005, .26], [.9952, .26], [1.0022, .2]], vib: [5.1, .0045, 1], attack: .13, lead: .34, lap: 2.4, breath: [.012, 2600, .7] }) },
   hum: { rel: .2, step: 3, make: (f, r) => held(f, r, { a: (n, hz) => 1 / n ** 1.2 * formant(hz, [[300, 160, 1], [1000, 200, .12]]), vo: [[1, .4], [1.004, .3], [.996, .3]], vib: [4.8, .004, 1], attack: .14, lead: .34, lap: 2.4 }) },
+  // a bent saw with a bow drawn over its back: nearly one pure note that leans into the next and shivers
+  saw: { rel: .22, step: 3, make: (f, r) => held(f, r, { a: n => [0, 1, .10, .035, .012][n] || 0, bloom: n => n === 1 ? .3 : 0, vib: [5.6, .011, 1], attack: .13, lead: .4, lap: 1.8, breath: [.012, 3200, .8], scoop: .034 }) },
   // ---- drums. The note they are given does not matter, except for the toms
   kick: { one: 1, die: 1, make: (f, r) => ({ x: new Take(r).tone(130, 0, .22, .9, { to: 48, slide: .07, a: .002 }).tone(210, 0, .07, .35, { to: 120, a: .001 }).hiss(0, .012, .25, { f: 1800, q: .7, a: .001 }).done() }) },
   snare: { one: 1, die: 1, rate: RATE, make: (f, r) => ({ x: new Take(r).tone(195, 0, .10, .4, { to: 170, a: .001 }).tone(331, 0, .06, .2, { a: .001 }).hiss(0, .15, .5, { f: 2600, q: .4, a: .001 }).hiss(0, .03, .3, { f: 5200, q: .6, a: .001 }).done() }) },
@@ -64,12 +66,13 @@ export const BAND = {
   shaker: { one: 1, die: 1, rate: RATE, make: (f, r) => ({ x: new Take(r).hiss(0, .07, .5, { f: 5400, q: .8, a: .022 }).hiss(.05, .03, .2, { f: 6800, q: 1, a: .004 }).done() }) },
   seeds: { one: 1, die: 1, rate: RATE, make: (f, r) => { const t = new Take(r); t.scatter(16, 0, .07, w => t.hiss(w, .012, rnd(.2, .5), { f: rnd(3800, 6200), q: 3, a: .001 })); return { x: t.done() }; } },
   rim: { one: 1, die: 1, rate: RATE, make: (f, r) => ({ x: new Take(r).ring(0, [[810, .4, .05], [1720, .3, .04], [2650, .12, .025]]).hiss(0, .008, .3, { f: 3000, q: 1, a: .001 }).done() }) },
+  bones: { one: 1, die: 1, rate: RATE, make: (f, r) => ({ x: new Take(r).ring(0, [[1180, .42, .045], [2240, .28, .03], [3510, .12, .018]]).ring(.034, [[1290, .30, .04], [2390, .20, .026]]).hiss(0, .006, .3, { f: 2600, q: 1, a: .001 }).done() }) },
   clap: { one: 1, die: 1, rate: RATE, make: (f, r) => { const t = new Take(r); for (const w of [0, .011, .021]) t.hiss(w, .02, .5, { f: 1400, q: 1, a: .001 }); t.hiss(.03, .12, .35, { f: 1500, q: .8, a: .001 }); return { x: t.done() }; } },
   tom: { step: 5, die: 1, make: (f, r) => ({ x: new Take(r).tone(f * 1.5, 0, .30, .8, { to: f, slide: .06, a: .002 }).tone(f * 2.4, 0, .10, .25, { a: .001 }).hiss(0, .03, .2, { f: 1100, q: .8, a: .001 }).done(), f }) },
   claydrum: { step: 5, die: 1, make: (f, r) => ({ x: new Take(r).tone(f * 1.7, 0, .30, .7, { to: f, slide: .05, a: .002 }).tone(f * 3.1, 0, .09, .25, { to: f * 2.7, a: .001 }).hiss(0, .025, .25, { f: 900, q: .8, a: .001 }).done(), f }) }
 };
 // voices are matched by ear weighting, so that the same k is the same loudness for all of them. Drums are measured over a shorter while
-const TRIM = { bass: 1, tuba: 0, hat: -7, shaker: -7, seeds: -6, ride: -8, brush: -5, sweep: -7, rim: -5, kick: 0, snare: -3, musicbox: -1, pad: -2 };
+const TRIM = { bass: 1, tuba: 0, hat: -7, shaker: -7, seeds: -6, ride: -8, brush: -5, sweep: -7, rim: -5, bones: -5, kick: 0, snare: -3, musicbox: -1, pad: -2 };
 const KEPT = new Map();
 // the made note nearest to a wanted one: { x: numbers, r: their rate, f, a, b, ear: how long it can really be heard }. speed() says how fast to play it
 const near = (V, midi) => V.one ? 60 : round(midi / (V.step || 4)) * (V.step || 4);

@@ -147,6 +147,8 @@ export const HOLDS = {
   box(g) { g.set(armL, -.72, .1, .06); g.set(armR, -.72, -.1, -.06); g.set(foreL, -.92); g.set(foreR, -.92); },
   balloon(g) { g.set(armR, -.95, 0, -.10); g.set(foreR, -1.25); },
   phone(g, p, t, id) { g.set(armR, -.62, -.25, -.05); g.set(foreR, -1.55 + .03 * sin(t * 3 + id)); g.r[head * 3] = .30; },
-  lamp(g) { g.set(armL, -1.05, 0, .12); g.set(foreL, -.55); }
+  lamp(g) { g.set(armL, -1.05, 0, .12); g.set(foreL, -.55); },
+  // a long handle, a brush or an oar or a pole: p.grip = [right hand, left hand], each [x, y, z] in the body's own space (up from the ground, ahead), or null for a hand that swings free
+  pole(g, p) { const q = p.grip; if (!q) return; if (q[0]) grab(g, p, -1, q[0][0], q[0][1], q[0][2]); if (q[1]) grab(g, p, 1, q[1][0], q[1][1], q[1][2]); }
 };
 void root; void sign;

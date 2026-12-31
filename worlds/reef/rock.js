@@ -2,21 +2,21 @@
 import * as THREE from 'three';
 import { meshField } from '../../engine/gfx/people.js';
 import { LAYER, packLook } from '../../engine/gfx/geo.js';
-import { rock, wall, height, caveD, n3, n2, HEADS, sm, lerp } from './plan.js';
+import { rock, wall, height, caveD, n3, n2, HEADS, sm, lerp, garden } from './plan.js';
 const { min, max, abs, hypot, floor, ceil } = Math;
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-// thin crusts of colour that live on rock in the light, and barer stone deeper and underneath
-const CRUST = [[1.0, .36, .50], [.66, .42, .80], [1.0, .62, .24], [.50, .60, .36], [.95, .42, .28]], STONE = [.54, .50, .47], DEEP = [.44, .50, .58];
-function paint(x, y, z, ny) { const a = n3(x * .16, y * .16, z * .16), b = n3(x * .45 + 7, y * .45, z * .45), c = n3(x * .9, y * .9 + 5, z * .9), lit = sm((ny + .55) / 1.1) * lerp(1, .55, sm((-6 - y) / 16)), i = min(4, floor(a * 5.4)), k = CRUST[i], q = CRUST[(i + 1) % 5]; let col = mixc(mixc(STONE, DEEP, sm((-8 - y) / 14)), mixc(k, q, sm((b - .45) / .2)), sm((c * .6 + b * .4 - .34) / .20) * lit * .95); const v = .62 + .55 * c + .12 * ny; return col.map(e => e * v); }
+// thin crusts of colour that live on rock in the light, each garden with its own two, and barer stone between them, deeper down and underneath
+const CRUST = [[[1.7, .50, .74], [1.05, .58, 1.3]], [[1.65, 1.0, .40], [.88, 1.10, .50]], [[.70, .98, 1.5], [1.45, 1.38, 1.25]]], STONE = [.72, .66, .60], DEEP = [.44, .50, .58];
+function paint(x, y, z, ny) { const a = n3(x * .11, y * .13, z * .11), b = n3(x * .45 + 7, y * .45, z * .45), c = n3(x * .9, y * .9 + 5, z * .9), lit = sm((ny + .35) / 1.0) * lerp(1, .45, sm((-6 - y) / 14)), k = CRUST[garden(x, z)]; let col = mixc(mixc(STONE, DEEP, sm((-8 - y) / 14)), mixc(k[0], k[1], sm((a - .40) / .16)), sm((c * .35 + b * .65 - .43) / .14) * lit * .92); const v = .58 + .55 * c + .16 * ny; return col.map(e => e * v); }
 // the texture is laid from three sides and blended, so that it wraps round overhangs without seams; living crust shows where the paint is strong
-function stone(R, tex) {
+export function stone(R, tex) {
   const m = R.surface(tex, { bump: 1.9 }), a = 'vec4 A=texture(uAlb,vec3(vUv,vLayer)),T=texture(uNrm,vec3(vUv,vLayer));', b = 'vec3 dpx=dFdx(vP)'; let f = m.fragmentShader; if (!f.includes(a) || !f.includes(b)) throw new Error('the surface shader changed: rock.js needs a look');
   f = f.replace(a, `vec3 tw=pow(abs(N),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec4 A=vec4(0.),T=vec4(0.); vec3 tn=vec3(0.); float sc=.24,cr=${LAYER.coral}.; float cw=smoothstep(.50,.68,vn3(vP*.42+3.)*.7+vn3(vP*1.3)*.3)*smoothstep(-.25,.5,N.y);
     for(int i=0;i<3;i++){ float w=tw[i]; if(w<.06) continue; vec2 q=i==0?vP.zy:i==1?vP.xz:vP.xy; vec4 a=texture(uAlb,vec3(q*sc,vLayer)),t=texture(uNrm,vec3(q*sc,vLayer)); if(cw>.02){ a=mix(a,texture(uAlb,vec3(q*.55,cr)),cw); t=mix(t,texture(uNrm,vec3(q*.55,cr)),cw); } A+=a*w; T+=t*w; vec2 e=(t.rg*2.-1.)*w; tn+=i==0?vec3(0.,e.y,e.x):i==1?vec3(e.x,0.,e.y):vec3(e.x,e.y,0.); }`);
   const i = f.indexOf(b), j = f.indexOf('Nb=normalize(TT*im*nm.x+BB*im*nm.y+N);', i); f = f.slice(0, i) + 'Nb=normalize(N+tn*uBump);' + f.slice(j + 'Nb=normalize(TT*im*nm.x+BB*im*nm.y+N);'.length); m.fragmentShader = f; return m;
 }
 export function* reefRock(W) {
-  const R = W.R, mat = stone(R, W.tex), fine = R.qualityId === 'high' || R.qualityId === 'ultra', h = fine ? .52 : .66, out = [], pts = [];
+  const R = W.R, mat = W.stone = stone(R, W.tex), fine = R.qualityId === 'high' || R.qualityId === 'ultra', h = fine ? .52 : .66, out = [], pts = [];
   const mesh = (lo, hi, hh, only) => {
     const P = [], N = [], idx = []; meshField((x, y, z) => rock(x, y, z), lo, hi, hh, (x, y, z, a, b, c) => { P.push(x, y, z); N.push(a, b, c); }, idx); if (!idx.length) return;
     const map = new Map(), p = [], n = [], c = [], I = [];

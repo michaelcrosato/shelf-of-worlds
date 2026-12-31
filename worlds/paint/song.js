@@ -1,0 +1,13 @@
+// The music of the valley, written for it. At first only a pencil keeps time. Every colour that is found brings an instrument with it, and the tune they share is only whole when all five are there.
+import { score, part, lean, broken, line, held, under, maybe, hits } from '../../engine/audio/score.js';
+export const SONG = (level, has, night = () => false) => score({ bpm: 88, beats: 3, form: 'I A B A C B D', mid: 63, bass: 41, n: 4, level, parts: {
+  I: { chords: 'Fadd9 | Dm7 | Bbmaj7 | C7sus', tune: `-h. | -h. | -h. | -h.` },
+  A: { chords: 'F | Am7 | Bbmaj7 | F/A | Gm7 | C7sus | Dm7 | C7sus', tune: `c5q. d5e a4q | g4h e4q | f4q. g4e d5q | c5h. | bb4q. a4e g4q | f4q g4q bb4q | a4h. | -h g4q`, more: { low: `f3h. | e3h. | d3h. | a3h. | g3h d3q | c4h. | d3h a3q | c4h.` } },
+  B: { chords: 'Dm7 | Am7 | Bbmaj7 | C | Dm7 | Gm7 | C7sus | F', tune: `d5q. e5e f5q | e5q c5h | d5q. c5e bb4q | g4h. | f5q. e5e d5q | d5q bb4q g4q | c5q. bb4e g4q | f4h.`, more: { low: `d4h a3q | c4h. | bb3h f3q | c4h e4q | d4h. | bb3h g3q | c4h. | a3h.` } },
+  C: { chords: 'Bbmaj7 | C/Bb | Am7 | Dm7 | Gm7 | Am7 | Bbmaj7 | C7sus', tune: `f5h d5q | e5h c5q | c5q. b4e c5q | a4h. | bb4q d5q f5q | e5q. d5e c5q | d5h a4q | g4h.` },
+  D: { chords: 'Fadd9 | Bbmaj7/F | Fadd9 | C7sus', tune: `a5h g5q | f5h. | c5h d5q | g4h.` }
+}, band({ sec, i, pass, c, next, mel, more, h }) {
+  const n = night(), P = [hits('brush', .055 + .03 * h, i % 2 ? [0, [1.5, .5], 2] : [0, 1, [1.75, .4], 2]), h > .35 && hits('rim', .035, i % 4 === 3 ? [[1, .6], [2, .8], [2.5, .5]] : [[2, .6]])]; const on = k => has(k), count = ['blue', 'yellow', 'red', 'green', 'ink'].filter(on).length;
+  if (!count) { P.push(part('felt', .11, maybe(c, 2, 7, .5, .5, 1))); return P; }
+  P.push(part(n ? 'glass' : 'harp', .13, broken(c, h > .5 ? '0 2 1 3 2 4' : i % 2 ? '0 x 2 x 3 x' : '0 2 x 3 x x', .5, 3))); if (on('blue') && (sec !== 'C' || !on('red'))) P.push(part('flute', .20, lean(mel))); if (on('yellow')) P.push(part('kalimba', .13, broken(c, i % 2 ? 'x 3 x 2 x 4' : 'x 2 3 x 4 x', .5, 3, 1))); if (on('red')) P.push(sec === 'C' || pass % 2 ? part('clarinet', .17, lean(mel.length ? mel : [])) : part('accordion', .055, held(c, 0, .5))); if (on('green')) P.push(part('strings', .10, more?.low ? lean(more.low) : held(c, 0, .5))); if (on('green') && sec === 'B') P.push(part('nylon', .13, under(mel, c)));
+  if (on('ink')) P.push(part('bass', .17, line(c, next, [[0, 0, 1.4], [2, 5, .8]]))); else P.push(part('bass', .11, line(c, next, [[0, 0, 2.6]]))); if (count === 5 && (sec === 'B' || sec === 'D')) P.push(part('choir', .055, held(c, 0, .5)), part('bell', .05, lean(mel.filter(q => q[0] === 0)).map(([b, m, l, v]) => [b, m + 12, l, v]))); return P; } });

@@ -42,7 +42,7 @@ export function trodden(W, m) {
 // each frame: how bright the rides are, and whose shadows are worth drawing (none that fall far from anybody)
 export function moveGround(W, dt) {
   W.floor.update(dt); W.mainLit.value = .55 + .45 * (W.lit[0] || 0); const G = W.glows.value, L = W.lit, S = P.STAGE; G[0].set(P.ROUND.x, P.ROUND.z, P.ROUND.r, .45 + 1.3 * (L[3] || 0)); G[1].set(P.CHAIRS.x, P.CHAIRS.z, 6.4, .35 + 1.3 * (L[4] || 0)); G[2].set(P.WHEEL.x, P.WHEEL.z + 3, 7.5, .20 + .8 * (L[1] || 0)); G[3].set(S.x + sin(S.ry) * 2.6, S.z + cos(S.ry) * 2.6, 2.9, 1.1);
-  if ((W.quiet = (W.quiet || 1) + dt) < .4) return; W.quiet = .001; const near = (x, z) => W.everyone.some(p => hypot(p.x - x, p.z - z) < 31); for (const m of W.copies || []) { const a = m.instanceMatrix.array; let on = false; for (let i = 0; i < m.count && !on; i++) on = near(a[i * 16 + 12], a[i * 16 + 14]); m.userData.noShadow = !on; }
+  if ((W.quiet = (W.quiet || 1) + dt) < .4) return; W.quiet = .001; const near = (x, z) => W.everyone.some(p => hypot(p.x - x, p.z - z) < (W.R.quality.lod < .7 ? 17 : 31)); for (const m of W.copies || []) { const a = m.instanceMatrix.array; let on = false; for (let i = 0; i < m.count && !on; i++) on = near(a[i * 16 + 12], a[i * 16 + 14]); m.userData.noShadow = !on; }
 }
 
 // ================= the country round about

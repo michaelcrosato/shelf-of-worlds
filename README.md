@@ -1,13 +1,13 @@
 # A shelf of worlds
 
-Seventeen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
+Eighteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
 
 | World | What you do there | How it was made |
 | --- | --- | --- |
 | **The shelf room** | A loft on a quiet evening. Walk along the shelf, lean in to a model, and go through the glass into its world | Drawn in code |
 | **Night market** | Cook a shift at the noodle bar, wander down to the canal, and find five lamp cells in the rain to light the big sign | Built twice from one plan: drawn in code, and modelled in Blender. Swap between them in its menu |
 | **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, throw a ball for the dog, and bring a band back its sheet music | Drawn in code |
-| **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, and wake an old mosaic | Drawn in code |
+| **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, wake an old mosaic, and go down in a small yellow submarine | Drawn in code |
 | **Harbour at golden hour** | Take a launch out, fish, follow dolphins to the island, climb the lighthouse, and dance on the quay after dark | Drawn in code |
 | **Snow village** | Ride a sled run, win a snowball fight, build a snowman, and find five lost lanterns for the big tree | Drawn in code |
 | **Sky islands** | Glide the morning post between seven islands above the clouds | Drawn in code |
@@ -16,11 +16,12 @@ Seventeen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and
 | **Jungle temple** | Climb and swing into a sleeping temple, and steer sunbeams with old mirrors to wake it | Drawn in code |
 | **Rooftops at blue hour** | Run, vault, slide and zip over a city at dusk with six parcels to deliver | Drawn in code |
 | **Moon base** | Bound about in low gravity, drive the rover, and bring the lights back on | Drawn in code |
-| **Lantern fair** | Ride the coaster and the big wheel, and win something silly at the stalls of a travelling fair | Drawn in code |
+| **Lantern fair** | Ride the coaster and the big wheel, win something silly at the stalls, and visit the Polite Ghosts | Drawn in code |
 | **Fox wood** | Be a young fox in an old wood with four seasons side by side: follow your nose, pounce, and turn the year | Drawn in code |
 | **Night train** | Be the steward on a sleeper through snowy mountains: carry the tea, catch the mail, find whose things are whose, and drive the last climb | Drawn in code |
 | **Little golf** | Nine holes on a table top, each a model of another world. Pull back, aim, let go, alone or in turns | Drawn in code |
 | **House of doors** | Find seven door knobs in a tall old house whose doors open somewhere else altogether | Drawn in code |
+| **Painted valley** | Carry a brush as tall as you are through a half painted valley, and bring back its colour | Drawn in code, as ink and wet paint |
 
 Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did. A second controller lets a second person join in every world, on a shared screen, and in most of them the menu changes the time of day and the weather.
 
