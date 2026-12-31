@@ -24,7 +24,7 @@ const go = (n, f) => { for (let i = 0; i < n; i++) { P.app.advance(1 / 60); f?.(
 const every = new Set(['take', 'done', 'jump', 'land', 'step']), late = [], made = S.made, pro = G.compiled, tex = P.gl.sets.tex.size; S.made = function (n, o, set) { const t = performance.now(), r = made.call(this, n, o, set), ms = performance.now() - t; if (ms > 1.5) late.push([set === 'step' ? 'step' : n, ms]); return r; };
 // a walk that turns now and then, so that it sees more than one wall
 const walk = i => { if (i % 420 === 0) P.key('KeyW'); if (i % 420 === 300) P.key('KeyA'); if (i % 420 === 345) P.key('KeyA', false); };
-const places = [], seen = (n, k = 8) => { let d = 0, t = 0; go(k); for (let i = 0; i < 6; i++) { const a = G.draws, b = G.tris; go(1); d = Math.max(d, G.draws - a); t = Math.max(t, G.tris - b); } places.push([n, d, Math.round(t / 1000)]); };
+const places = [], seen = (n, k = 8) => { const D = [], T = []; go(k); for (let i = 0; i < 6; i++) { const a = G.draws, b = G.tris; go(1); D.push(G.draws - a); T.push(G.tris - b); } /* the second dearest: something that is drawn once, while a part of the world is still being made, is not what the place costs */ const hi = L => L.sort((a, b) => b - a)[1]; places.push([n, hi(D), Math.round(hi(T) / 1000)]); };
 seen('start'); go(1800, walk); const programs = (G.compiled - pro) / 2, pictures = P.gl.sets.tex.size - tex; S.made = made;
 // --- the walk goes on until the browser has settled, and then it is measured
 go(900, walk); const N = new Float64Array(64).fill(.5), pace = () => { const t = performance.now(); for (let i = 0; i < 6e5; i++) for (let j = 0; j < 16; j++) N[j] = N[j] * .7 + N[j + 16] * .2 + N[j + 32] * .1; return performance.now() - t; }; pace(); pace();

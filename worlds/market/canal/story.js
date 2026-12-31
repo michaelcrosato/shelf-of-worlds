@@ -44,7 +44,7 @@ export class Story {
     const o = Q.otter; if (hypot(o.x - b.x, o.z - b.z) < 5.5 && o.mode === 'swim' && o.m.visible && this.t > (this.fedT || 0)) return { label: 'Throw the otter a fish cake', use: () => this.feed() };
     for (const h of Q.wrack) if (!h.got && hypot(h.x - b.x, h.z - b.z) < 3.8) return { label: 'Hook it out', use: () => this.hook(h) };
     if (Q.gateK < .5 && hypot(GATE.x - b.x, GATE.z - b.z) < 15 && this.t > (this.gateT || 0)) return { label: 'Ring for the gate', use: () => this.gate() };
-    if (hypot(HOME.x - b.x, HOME.z - b.z) < 4.2 && sp < 1.6 && this.mode !== 'dark' && !(this.fresh > 0)) return { label: 'Step ashore', use: () => Q.ashore() };
+    if (hypot(HOME.x - b.x, HOME.z - b.z) < 4.2 && sp < 1.6 && this.mode !== 'dark' && !(this.fresh > 0 && !this.got)) return { label: 'Step ashore', use: () => Q.ashore() };
     if (hypot(BASIN.x - b.x, BASIN.z - b.z) < 10 && sp < 1.2 && this.t > (this.floatT || 0)) return { label: 'Set a candle afloat', use: () => this.candle() }; return null;
   }
   // a box leaves the boat. true: it gets there
