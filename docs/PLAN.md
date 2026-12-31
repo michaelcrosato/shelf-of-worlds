@@ -87,8 +87,9 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 | 12 | **Painted valley**; the ghost ride at the fair; big coral and the small submarine on the reef | done, 31 December |
 | 13 | A round of care: every world played from its first minute as a newcomer, and what confuses, bores or stutters put right; lighter on phones; sound and words | done, 31 December |
 | 14 | **Skate yard** and **Small planets**; a race in the sky; the guides brought up to date | done, 31 December |
-| 15 | **Valley of giants**; deliveries by boat in the market; the river by raft in the jungle | next |
-| 16 on | After bedtime in the toy room; languages; the sharpest pictures; steadier and quicker on small phones | |
+| 15 | **Valley of giants**; deliveries by boat in the market; the river by raft in the jungle | done, 31 December |
+| 16 | After bedtime in the toy room, with a marble run you build yourself; a first screen and a shelf room fit for twenty worlds; the finest picture on a real graphics card, and a steadier one on a phone | next |
+| 17 on | Another round of care over the seven newest worlds; the moon, canyon, park and village second chapters; other languages | |
 
 The order may change when somebody has played it on a real phone. That is worth more than any line above.
 

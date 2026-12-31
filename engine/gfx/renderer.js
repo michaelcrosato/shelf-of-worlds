@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Still, aimed, listen, relist } from './still.js';
 import { COMMON, GRID, SUN, SURF_VERT, SURF_FRAG, DEPTH_FRAG } from './glsl.js';
 import { skyDome } from './sky.js';
+import { POOL, poolUse } from './pool.js';
 
 // fine, dots: what is smaller than so many dots of the picture is drawn together further off, in these steps of metres (still.js). None at High: there everything is whole
 export const QUALITY = {
@@ -82,8 +83,8 @@ export class Renderer {
     if (light !== 'grid') { d.SUN = 1; Object.assign(u, PICK(U, SUN_U)); if (this.quality.soft4) d.SOFT4 = 1; } if (light !== 'sun') { d.GRID = 1; } Object.assign(u, PICK(U, GRID_U));
     u.uAlb = { value: tex?.alb }; u.uNrm = { value: tex?.nrm }; u.uBump = { value: o.bump ?? 1 }; u.uRim = { value: o.rim ?? 0 }; u.uTint = { value: new THREE.Color(1, 1, 1) };
     if (o.lm) { d.LM = 1; u.uLM = { value: o.lm }; u.uLMF = { value: o.lmf }; u.uLMRange = { value: o.range }; } if (o.vlit) d.VLIT = 1; if (o.skin) d.SKIN = 1;
-    if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.rooms) d.ROOMS = 1; if (o.facade !== undefined) { d.FACADE = 1; u.uFac = { value: o.facade }; } if (o.fleet) d.FLEET = 1; if (o.folk) d.FOLK = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.spark) d.SPARK = 1; if (o.terrain) { d.TERRAIN = 1; if (o.terrain.on) { const q = o.terrain.on; d.SPLATON = 1; u.uSplatOn = { value: V4([q.org[0], q.org[1], 1 / q.size[0], 1 / q.size[1]]) }; } u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; if (o.terrain.lawn) { d.LAWN = 1; u.uMask = { value: o.terrain.lawn }; } }
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: o.side ?? THREE.FrontSide, vertexShader: COMMON + (d.SUN ? SUN : '') + SURF_VERT, fragmentShader: COMMON + (d.SUN ? SUN : '') + (light !== 'sun' ? GRID : '') + SURF_FRAG });
+    if (o.pool || o.crowd && this.look.pool) poolUse(this, d, u); /* dark water near by: gfx/pool.js */ if (o.crowd) { d.CROWD = 1; u.uPose = o.crowd; } if (o.sway) { d.SWAY = 1; u.uSway = { value: V4(o.sway) }; } if (o.wag) { d.WAG = 1; u.uWag = { value: V4(o.wag) }; } if (o.cut) { d.CUT = 1; u.uLeaf = { value: o.cut }; if (this.samples > 0) d.MSAA = 1; } if (o.leaf) d.LEAF = 1; if (o.glass) d.GLASS = 1; if (o.tint) d.TINT = 1; if (o.rooms) d.ROOMS = 1; if (o.facade !== undefined) { d.FACADE = 1; u.uFac = { value: o.facade }; } if (o.fleet) d.FLEET = 1; if (o.folk) d.FOLK = 1; if (o.snow) { d.SNOW = 1; u.uSnow = U.uSnow; } if (o.spark) d.SPARK = 1; if (o.terrain) { d.TERRAIN = 1; if (o.terrain.on) { const q = o.terrain.on; d.SPLATON = 1; u.uSplatOn = { value: V4([q.org[0], q.org[1], 1 / q.size[0], 1 / q.size[1]]) }; } u.uSplat = { value: o.terrain.splat }; u.uTile = { value: V4(o.terrain.tile) }; u.uLays = { value: V4(o.terrain.lays) }; if (o.terrain.lawn) { d.LAWN = 1; u.uMask = { value: o.terrain.lawn }; } }
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: o.side ?? THREE.FrontSide, vertexShader: COMMON + (d.SUN ? SUN : '') + SURF_VERT, fragmentShader: COMMON + (d.SUN ? SUN : '') + (light !== 'sun' ? GRID : '') + (d.POOL ? POOL : '') + SURF_FRAG });
     if (d.MSAA) m.alphaToCoverage = true; m.userData.o = o; this.look?.dress?.(m, o); return m;
   }
   get samples() { return Math.min(this.quality.samples, this.maxSamples); }

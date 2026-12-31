@@ -12,7 +12,11 @@ const all = {
     { id: 'shrine', kind: 'place', at: [-26.6, -10, 3.2], title: 'The lamp over the water', words: 'Cross the little bridge and stand before the stone otter.' },
     { id: 'dry', kind: 'place', at: [-14.5, 2, 5], sky: 'clear', title: 'After the rain', words: 'Let the rain stop, then stand by the canal and look.' },
     { id: 'heron', kind: 'photo', of: [-27.1, 3.7, 1.85], from: 26, title: 'Who painted that?', words: 'Bring back a picture of the heron on the wall by the canal.' },
-    { id: 'cat', kind: 'cat', title: 'A friend among the bins', words: 'Find the market cat, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'A friend among the bins', words: 'Find the market cat, and stroke it.' },
+    { id: 'lastbox', kind: 'run', trial: 'box', under: 62, title: 'The last hot box', words: 'Bring it once round the canals in 1:02.' },
+    { id: 'otter', kind: 'tell', what: 'otter', row: /Seven boxes/, title: 'Fish cake', words: 'Take the boat out, find the otter in the quiet cut, and throw it something to eat.' },
+    { id: 'candles', kind: 'tell', what: 'candle', least: 3, row: /Seven boxes/, title: 'Three small lights', words: 'Take the boat out, and set three candles afloat in the wide basin.' },
+    { id: 'petals', kind: 'tell', what: 'petals', row: /Seven boxes/, title: 'Where the petals come down', words: 'Take the boat to the tree that hangs over the water.' }
   ],
   park: [
     { id: 'lap', kind: 'run', trial: 'lap', under: 78, title: 'Once round, briskly', words: 'Ride once round the park in 1:18.' },
@@ -100,7 +104,11 @@ const all = {
     { id: 'nest', kind: 'place', at: [58.5, 84, 9, 19.6], title: 'A nest for one', words: 'Climb the fallen giant to the platform in the first tree.' },
     { id: 'bridge', kind: 'place', at: [4, 37, 5], sky: 'rain', title: 'Rain on the bridge', words: 'Let it rain, and stand in the middle of the rope bridge.' },
     { id: 'temple', kind: 'photo', of: [0, 24, -34], from: 95, title: 'Asleep under roots', words: 'Bring back a picture of the temple.' },
-    { id: 'cat', kind: 'cat', title: 'By the great stair', words: 'Find the temple cat, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'By the great stair', words: 'Find the temple cat, and stroke it.' },
+    { id: 'white', kind: 'run', trial: 'white', under: 32, title: 'White water', words: 'Take the raft down the three steps in 32 seconds.' },
+    { id: 'faces', kind: 'tell', what: 'riverecho', row: /Down the river/, title: 'Ask the stone faces', words: 'Float into the canyon of faces and blow the shell. Somebody answers.' },
+    { id: 'paint', kind: 'tell', what: 'riverpic', row: /Down the river/, title: 'One for Orla', words: 'Go down the river, stop where you like it best, and let Orla paint it.' },
+    { id: 'mouth', kind: 'tell', what: 'mouth', row: /Down the river/, title: 'All the way to the sea', words: 'Bring the raft to the village at the mouth of the river.' }
   ],
   roofs: [
     { id: 'skyline', kind: 'run', trial: 'skyline', under: 80, title: 'The skyline, neatly', words: 'Run the skyline in 1:20.' },
@@ -185,6 +193,15 @@ const all = {
     { id: 'keeper', kind: 'place', at: [-12.9, -18.4, 3.4, 5.3], sky: 'night', title: 'The light at night', words: 'Let the deep night come, and stand by the lighthouse.' },
     { id: 'tree', kind: 'photo', of: [10.1, 11, -18.5], from: 34, title: 'One tree, one world', words: 'Bring back a picture of the tree that is a whole wood.' },
     { id: 'cat', kind: 'cat', title: 'Twice before lunch', words: 'Find the cat beside the crooked house, and stroke it.' }
+  ],
+  giants: [
+    { id: 'line', kind: 'run', trial: 'line', under: 30, title: 'A road of seven backs', words: 'From the last of the herd to the first in 30 seconds, and never touch the grass.' },
+    { id: 'under', kind: 'tell', what: 'under', title: 'Something large overhead', words: 'Stand still on the ground while one of them walks right over you.' },
+    { id: 'swing', kind: 'tell', what: 'swing', title: 'Higher than the pears', words: 'Find the swing in the tree on a back, and swing up as far as it goes.' },
+    { id: 'found', kind: 'tell', what: 'found', least: 3, row: /Hide and seek/, title: 'It cannot stop giggling', words: 'Find Pebble three times running.' },
+    { id: 'stars', kind: 'tell', what: 'stars', title: 'A warm bed that breathes', words: 'Climb onto a back, stand still, and lie down under the sky.' },
+    { id: 'fall', kind: 'photo', of: [16, 14, -65], from: 46, title: 'Where the river begins', words: 'Bring back a picture of the waterfall in the narrow place.' },
+    { id: 'cat', kind: 'cat', title: 'Burrs and all', words: 'Find the cat behind the old oak by the river, and stroke it.' }
   ]
 };
 export const ORDER = Object.keys(all);

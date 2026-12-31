@@ -1,6 +1,7 @@
 // Sounds of a kitchen, a cat and two machines. Importing this adds them to sound.js.
 import { teach } from '../../engine/audio/motor.js';
 import { chance as random } from '../../engine/audio/forge.js';
+import './canal/noise.js';
 const rnd = (a, b) => a + (b - a) * random();
 teach('kitchen', {
   mew: (S, C) => { const c = C(.16, 5), f = rnd(520, 640); S.tone(c, f, 0, .42, .8, { to: f * 1.45, slide: .16, type: 'sawtooth', lp: 2100, q: 3, a: .05, vib: [7, .02] }); S.tone(c, f * 1.4, .16, .30, .5, { to: f * .8, type: 'triangle', a: .04 }); },

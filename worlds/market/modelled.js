@@ -7,7 +7,8 @@ import { cast } from './cast.js';
 import { carve } from './landing.js';
 const io = globalThis.nodeIO || {
   async json(url, on) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); on?.(n += value.length); } return JSON.parse(await new Blob(parts).text()); },
-  async image(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const u = URL.createObjectURL(await r.blob()); try { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url + ' did not load')); i.src = u; }); } finally { URL.revokeObjectURL(u); } },
+  async blob(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.blob(); },
+  async image(url, blob) { const u = URL.createObjectURL(blob || await this.blob(url)); try { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url + ' did not load')); i.src = u; }); } finally { URL.revokeObjectURL(u); } },
   async gunzip(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 };
 const TYPE = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, int16: Int16Array, uint32: Uint32Array, float32: Float32Array };
@@ -23,8 +24,10 @@ function geometry(buf, m, range, lq) {
 const slice = (geo, keep) => { const P = geo.attributes.position.array, I = geo.index.array, o = []; for (let i = 0; i < I.length; i += 3) if (keep(P[I[i] * 3 + 2]) && keep(P[I[i + 1] * 3 + 2]) && keep(P[I[i + 2] * 3 + 2])) o.push(I[i], I[i + 1], I[i + 2]); const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(o); return g; };
 // load the files; everything that needs the graphics card is in modelled()
 const FILES = ['tiles_c', 'tiles_n', 'tiles_h', 'ground_c', 'ground_n', 'ground_h', 'lm_ground', 'lm_big', 'lm_facade', 'lmf_ground', 'lmf_big', 'lmf_facade', 'pics', 'skyline', 'people_c', 'people_n'];
+// where the site may hold only so many files (tools/release.mjs) the pictures come as one: the length of a list, the list { name: [from, to] }, and then the pictures
+const bag = async url => { const b = await io.blob(url), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0), L = JSON.parse(await b.slice(4, 4 + n).text()); return f => b.slice(4 + n + L[f][0], 4 + n + L[f][1], 'image/webp'); };
 export async function fetchModels(base, on = () => { }) {
-  let done = 0, by = 0; const tick = () => on(Math.min(.97, .60 * Math.min(1, by / 4.0e6) + .37 * done / FILES.length)), im = {}, [M, H] = await Promise.all([io.json(base + 'market.json', n => { by = n; tick(); }), io.json(base + 'people.json'), ...FILES.map(async f => { im[f] = await io.image(base + f + '.webp'); done++; tick(); })]);
+  const all = typeof PACKED === 'undefined' ? null : bag(base + 'pictures.pack'); let done = 0, by = 0; const tick = () => on(Math.min(.97, .60 * Math.min(1, by / 4.0e6) + .37 * done / FILES.length)), im = {}, [M, H] = await Promise.all([io.json(base + 'market.json', n => { by = n; tick(); }), io.json(base + 'people.json'), ...FILES.map(async f => { im[f] = await io.image(base + f + '.webp', all && (await all)(f)); done++; tick(); })]);
   const buf = await io.gunzip(M.gz), hb = await io.gunzip(H.gz); delete M.gz; delete H.gz; return { M, H, im, buf, hb };
 }
 export function* modelled(W, L, li, { M, H, im, buf, hb }) {

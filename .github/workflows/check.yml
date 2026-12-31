@@ -5,7 +5,7 @@ jobs:
   worlds:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { world: [market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, shelf, golf, doors, paint, skate, planets, common] } }
+    strategy: { fail-fast: false, matrix: { world: [market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, shelf, golf, doors, paint, skate, planets, giants, common] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -16,7 +16,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { part: ['', 'market park reef', 'harbour village sky', 'canyon toys moon', 'jungle roofs', 'fair fox', 'shelf train', 'golf doors', 'paint', 'skate', 'planets'] } }
+    strategy: { fail-fast: false, matrix: { part: ['', 'market park reef', 'harbour village sky', 'canyon toys moon', 'jungle roofs', 'fair fox', 'shelf train', 'golf doors', 'paint', 'skate', 'planets', 'giants'] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

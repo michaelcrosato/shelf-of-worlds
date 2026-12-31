@@ -1,5 +1,6 @@
 // Places to stand for a picture (see tools/look.mjs)
 import { NEST, TB, BIRDS } from './plan.js';
+import river from './riverviews.js';
 const PI = Math.PI;
 const solve = W => { const C = W.court, L = C.mirrors; for (const i of [0, 1, 2]) L[i].yaw = L[i].aims()[0]; C.dirty = 1; };
 /* the picture tools have no real pad, so the hints get empty button names */
@@ -7,6 +8,7 @@ const feet = W => { W.input.chip ||= () => ''; W.input.rumble ||= () => {}; W.bo
 /* a picture does not move the clock of the shaders, so the butterflies are set off some seconds ago by hand */
 const fly = (W, s) => { W.flutter.burst(); W.flutter.u.uB.value = W.R.U.uTime.value - s; };
 export default {
+  ...river,
   start: { play: [6, 104, PI] },
   cover: W => { feet(W); Object.assign(W.me, { x: 3.62, z: 44.0, y: 10.8, ry: PI + .10 }); W.awake = false; W.show = { t: 0 }; for (let i = 0; i < 30 * 15.6; i++) W.step(1 / 30, true); W.show = null; W.me.busy = false; W.awake = true; fly(W, 6.5); return { eye: [4.8, 13.1, 50.0], at: [2.5, 16.9, -20], fov: 48, t: .1 }; },
   bridge: { play: [4, 46, PI, 10.9] },

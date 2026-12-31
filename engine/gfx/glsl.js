@@ -101,6 +101,9 @@ flat out vec4 vRm,vRn;
 #ifdef FLEET
 in vec4 iTint;
 #endif
+#if defined(POOL)&&defined(ROOMS)
+uniform sampler3D uVolC; uniform vec3 uVolOrg,uVolInv; uniform vec4 uPool;
+#endif
 #ifdef FOLK
 in vec4 iA,iB,iC; // top and step of the walk | legs and stride, over a half: bare shins | hair and skin
 #endif
@@ -153,6 +156,9 @@ void main(){
   vP=w.xyz; vRel=vP.y;
   #ifdef SUN
     vRel=vP.y-groundY(vP.xz);
+  #endif
+  #if defined(POOL)&&defined(ROOMS)
+  vRn.x*=max(uPool.w,texture(uVolC,(vP+normalize(vN+1e-5)*.6-uVolOrg)*uVolInv).a);
   #endif
   #ifdef LM
   vUv1=uv1;
@@ -251,6 +257,9 @@ void main(){
       #endif
       if(rk>0.){ float n1=vn(vP.xz*.8+vP.y*.3),n2=vn(vP.xz*5.+vP.y*7.),y=vP.y+.7*(n1-.5),side=smoothstep(.92,.55,abs(N.y)); float bd=vn(vec2(y*2.3+3.,dot(vP.xz,vec2(.05,.04)))),b2=vn(vec2(y*7.7,dot(vP.xz,vec2(.11,-.09)))); alb*=mix(1.,.62+.62*bd+.22*b2,side*rk); float wt=smoothstep(1.05,.45,y)*rk,wd=smoothstep(.62,.18,y+.35*(n2-.5))*rk,br=smoothstep(.40,.60,y)*smoothstep(1.15,.80,y)*smoothstep(.50,.68,vn(vP.xz*17.+vP.y*23.)*.7+n1*.4)*rk; alb*=1.-.42*wt; alb=mix(alb,vec3(.70,.67,.58)*.62,br*.75); alb=mix(alb,mix(vec3(.050,.062,.016),vec3(.12,.115,.030),n2),wd*.88); rough=mix(rough,.30+.2*n2,max(wt*.7,wd)); } }
     #endif
+    #ifdef POOL
+    { float h=vP.y-uPool.x+.22*(vn(vec2(vP.x+vP.z,vP.y)*1.3)-.5),w=smoothstep(uPool.z,uPool.z*.35,h),g=smoothstep(uPool.z*.55,.02,h)*step(-.4,h); alb*=1.-.55*w; alb=mix(alb,vec3(.020,.034,.012)*(.6+.8*vn(vP.xz*9.+vP.y*13.)),g*.8*(1.-metal)); rough=mix(rough,.24,w*.8); }
+    #endif
     // bumps, without tangents stored in the mesh
     vec2 q0=vUv; 
   #ifdef TERRAIN
@@ -329,6 +338,9 @@ void main(){
     #if defined(LM)||defined(VLIT)
       e*=clamp(1.+(dot(Nb,ld)-dot(N,ld))*1.1,.25,2.2); // let the bumps catch light that the map stores flat
     #endif
+    #ifdef POOL
+    { vec3 wy=ld*lum(e); vec3 more=poolLight(vP,Nb,wy); float h=vP.y-uPool.x; if(uPool.y>0.&&h>0.&&h<4.2){ float up=clamp(.75-N.y,0.,1.)*(1.-h/4.2); more+=(volC(vec3(vP.x,uPool.x+.5,vP.z)+vec3(N.x,0.,N.z)*.9)+poolLight(vec3(vP.x+N.x,uPool.x,vP.z+N.z),vec3(0.,1.,0.),wy)*.5)*nets(vP.xz*.9+N.xz*h*.8+vP.y*vec2(.5,.37))*up*uPool.y; } e+=more; ld=wy/(length(wy)+1e-4); }
+    #endif
     e*=vCol.a; vec3 H=normalize(ld+V); float a2=rough*rough; a2*=a2; float nh=clamp(dot(Nb,H),0.,1.); float D=a2/(3.14*pow(nh*nh*(a2-1.)+1.,2.)+1e-4);
     col+=dif*e+F*e*min(D,12.)*.16*clamp(dot(Nb,ld)*2.,0.,1.); 
     #ifndef SUN
@@ -371,7 +383,11 @@ void main(){
   #ifdef CUT
   col+=alb*vFx.x;
   #else
+  #ifdef POOL
+  col+=vCol.rgb*A.rgb*vFx.x*(vCol.a>.02?powerAt(vP+N*.5):1.); // what glows, while there is power. a: 0 burns by itself
+  #else
   col+=vCol.rgb*A.rgb*vFx.x;
+  #endif
   #endif
   // alpha carries how much of the light here is soft, so the corner shading in post darkens only that
   outC=vec4(clamp(col*uGain,vec3(0.),vec3(40.)),

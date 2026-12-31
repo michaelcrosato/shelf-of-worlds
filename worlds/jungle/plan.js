@@ -2,7 +2,9 @@
 const { sin, cos, max, min, abs, hypot, floor, PI, atan2 } = Math;
 export const MAP = { org: [-112, -130], size: [224, 260] }, BOUNDS = [-103, -119, 104, 122], SUN = (() => { const v = [.74, .46, .42], l = hypot(...v); return v.map(q => q / l); })();
 export const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-const h2 = (i, j) => { const s = sin(i * 127.1 + j * 311.7) * 43758.5453; return s - floor(s); };
+// (the numbers at the corners are remembered, since the same few are asked for again and again while the land is made)
+const HV = new Float64Array(16384), HI = new Int32Array(16384).fill(1 << 30), HJ = new Int32Array(16384);
+const h2 = (i, j) => { const k = (i & 127) | (j & 127) << 7; if (HI[k] === i && HJ[k] === j) return HV[k]; const s = sin(i * 127.1 + j * 311.7) * 43758.5453; HI[k] = i; HJ[k] = j; return HV[k] = s - floor(s); };
 export const noise = (x, z) => { const i = floor(x), j = floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(h2(i, j), h2(i + 1, j), u), lerp(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
 export const fbm = (x, z, n = 4) => { let v = 0, a = .5, k = 1; for (let i = 0; i < n; i++) { v += a * noise(x * k + i * 17.3, z * k - i * 9.1); a *= .5; k *= 2.03; } return v / (1 - .5 ** n); };
 
@@ -13,11 +15,14 @@ export const RIVER = (() => { const L = [], n = RV.length; for (let i = 0; i < n
 // (only the reaches that can be the nearest are tried: each 8 m square keeps its own short list)
 const RS = RIVER.slice(1).map((b, i) => { const a = RIVER[i], dx = b[0] - a[0], dz = b[1] - a[1]; return { i, x: a[0], z: a[1], dx, dz, l: 1 / (dx * dx + dz * dz), w: a[2], dw: b[2] - a[2] }; }), RC = new Map();
 const reach = (s, x, z) => { const t = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) * s.l), u = x - s.x - s.dx * t, v = z - s.z - s.dz * t; return Math.sqrt(u * u + v * v) - s.w - s.dw * t; };
-export function river(x, z) {
+// rv: the same without a new list for every question: how far, how far along and which side are left in RQ
+const RQ = new Float64Array(3); function rv(x, z) {
   const ci = floor(x / 8), cj = floor(z / 8), key = ci * 4096 + cj; let L = RC.get(key); if (!L) { const D = RS.map(s => reach(s, ci * 8 + 4, cj * 8 + 4)), m = min(...D) + 14; RC.set(key, L = RS.filter((s, i) => D[i] <= m)); }
   let d = 1e9, s = null; for (let i = 0; i < L.length; i++) { const e = reach(L[i], x, z); if (e < d) { d = e; s = L[i]; } }
-  const t = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) * s.l); return [d, (s.i + t) / RS.length, (x - s.x - s.dx * t) * s.dz - (z - s.z - s.dz * t) * s.dx > 0 ? 1 : -1, s.w + s.dw * t, s.dx, s.dz];
+  const t = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) * s.l); RQ[0] = d; RQ[1] = (s.i + t) / RS.length; RQ[2] = (x - s.x - s.dx * t) * s.dz - (z - s.z - s.dz * t) * s.dx > 0 ? 1 : -1; rv.t = t; return s;
 }
+export const river = (x, z) => { const s = rv(x, z); return [RQ[0], RQ[1], RQ[2], s.w + s.dw * rv.t, s.dx, s.dz]; };
+export const bank = (x, z) => { rv(x, z); return RQ[0]; };
 export const DEEP = 2.6;
 
 // ---- the temple: four steps, each a little further in. Its middle, the foot, and half width, half depth, top of each step
@@ -46,29 +51,36 @@ export const VINES = [[51.9, 57.6, 33.4, 13.7, 'run'], [-29.6, -52.4, 35.0, 12.9
 
 // ---- where the ground is trodden
 export const PATHS = [[[6, 112], [5, 98], [8, 84], [6, 70], [3.6, 60], [4, 49]], [[7, 92], [15, 96], [25, 97.6]], [[4, 19], [2, 12], [0, 5]], [[0, 11], [-18, 10], [-30, 2], [-33, -9], [-33, -20]], [[-33, 0], [-46, 1], [-60, -4]], [[2, 11], [22, 8], [36, 0], [44, -4]], [[35, 0], [35, -34], [30, -66], [0, -70], [-33, -66], [-34, -34], [-33, -14]], [[4, 52], [-14, 56], [-26, 50], [-34, 41]], [[8, 84], [28, 82], [46, 80], [60, 74]], [[-34, -62], [-52, -66], [-70, -62]], [[-40, 12], [-34, 5], [-28, 2]]];
-export const path = (x, z) => { let b = 1e9; for (const P of PATHS) for (let i = 0; i < P.length - 1; i++) { const a = P[i], c = P[i + 1], dx = c[0] - a[0], dz = c[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = min(b, hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return b; };
+// (each 8 m square keeps the few stretches that can be the nearest)
+const PS = PATHS.flatMap(P => P.slice(1).map((c, i) => { const a = P[i], dx = c[0] - a[0], dz = c[1] - a[1]; return { x: a[0], z: a[1], dx, dz, l: dx * dx + dz * dz }; })), PC = new Map();
+const pd = (s, x, z) => { const t = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.l), u = x - s.x - s.dx * t, v = z - s.z - s.dz * t; return u * u + v * v; };
+export const path = (x, z) => {
+  const ci = floor(x / 8), cj = floor(z / 8), key = ci * 4096 + cj; let L = PC.get(key); if (!L) { const D = PS.map(s => Math.sqrt(pd(s, ci * 8 + 4, cj * 8 + 4))), m = min(...D) + 12; PC.set(key, L = PS.filter((s, i) => D[i] <= m)); }
+  let b = 1e18; for (let i = 0; i < L.length; i++) { const e = pd(L[i], x, z); if (e < b) b = e; } return Math.sqrt(b);
+};
 // easy ways down to the water, one on each bank, and the way behind the great fall: [from, to, half width]
 const RAMPS = [[[-54, 21, -.7], [-33, 4, 10], 3.2], [[-34, 40.5, -.7], [-15, 57, 11], 3.2], [[-72, -61, 10], [-90, -56, 4.5], 3.0], [[-92.5, -54, 4.4], [-92.5, -17, 4.4], 3.3], [[-91.5, -17, 4.4], [-88, -4, .3], 3.0], [[-70, -8, -.8], [-60, -2, 7.5], 3.0], [[-60, -2, 7.5], [-52, 2, 10], 3.0]];
 const inR = (x, z, r, p = 0) => max(r.x0 - x, x - r.x1, r.z0 - z, z - r.z1) - p; // how far outside a rectangle
 // the foot of the two great walls
 export const westX = z => CLIFF.west + 5 * (noise(z * .07, 3) - .5) * smooth(9, 20, abs(z - FALL.z)), northZ = x => CLIFF.north + 7 * (noise(x * .06, 9) - .5);
 // ---- the height of the ground
+const LEVEL = { x0: -36, x1: 62, z0: -64, z1: 15 }, RL = RAMPS.map(([a, b, w]) => { const dx = b[0] - a[0], dz = b[1] - a[1]; return { a, b, w, dx, dz, l: dx * dx + dz * dz }; });
 export function height(x, z) {
-  const R = river(x, z), d = R[0], n = fbm(x * .06, z * .06, 3), flat = smooth(-9, 9, min(inR(x, z, { x0: -36, x1: 62, z0: -64, z1: 15 }), 99)), south = R[2] < 0;
+  rv(x, z); const d = RQ[0], along = RQ[1], n = fbm(x * .06, z * .06, 3), flat = smooth(-9, 9, min(inR(x, z, LEVEL), 99)), south = RQ[2] < 0;
   // the banks: level round the temple, rolling elsewhere, rising to low hills east and south and to walls west and north
   let top = south ? 11 + (n - .5) * 2.4 * smooth(4, 16, hypot(x - 4, z - 50)) : lerp(10, 10.4 + (n - .42) * 4.2, flat); top += 7 * smooth(104, 124, z) + 6 * smooth(80, 104, x) * (.6 + .6 * n);
   const west = westX(z), north = northZ(x); if (!south) { top = lerp(top, 43 + 3 * n, smooth(0, -3.6, x - west)); top = lerp(top, 44 + 3 * n, smooth(0, -4.2, z - north)); } else top = lerp(top, 34 + 4 * n, smooth(-86, -93, x));
-  const wall = 5.4 + 2.6 * noise(R[1] * 26, 5) - 1.2 * smooth(.32, .4, R[1]) * (1 - smooth(.62, .7, R[1])), k = smooth(0, wall, d); let y = d < 0 ? -.35 - (DEEP - .35) * smooth(0, 5, -d) : lerp(-.35, top, k ** .85);
-  for (const [a, b, w] of RAMPS) { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), q = hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (q < w + 2.8) y = lerp(y, lerp(a[2], b[2], t), 1 - smooth(w, w + 2.8, q)); }
+  const wall = 5.4 + 2.6 * noise(along * 26, 5) - 1.2 * smooth(.32, .4, along) * (1 - smooth(.62, .7, along)), k = smooth(0, wall, d); let y = d < 0 ? -.35 - (DEEP - .35) * smooth(0, 5, -d) : lerp(-.35, top, k ** .85);
+  for (let i = 0; i < RL.length; i++) { const { a, b, w, dx, dz, l } = RL[i], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l), u = x - a[0] - dx * t, v = z - a[1] - dz * t, q = Math.sqrt(u * u + v * v); if (q < w + 2.8) y = lerp(y, lerp(a[2], b[2], t), 1 - smooth(w, w + 2.8, q)); }
   const c = inR(x, z, COURT); if (c < .5) y = lerp(COURT.y - .75, y, smooth(-.1, .5, c)); if (abs(x - WELL.x) < WELL.w && abs(z - WELL.z) < WELL.w) y = WELL.bed; return y;
 }
 // what is underfoot, for the sound of steps
-export const kind = (x, z) => { if (inR(x, z, COURT) < 0 || inR(x, z, PLAZA) < 0 || inR(x, z, YARD) < 0 || inR(x, z, step(0)) < 0) return 'stone'; if (river(x, z)[0] < 1.4 && height(x, z) < .8) return 'water'; return path(x, z) < 1.4 ? 'gravel' : 'grass'; };
+export const kind = (x, z) => { if (inR(x, z, COURT) < 0 || inR(x, z, PLAZA) < 0 || inR(x, z, YARD) < 0 || inR(x, z, step(0)) < 0) return 'stone'; if (bank(x, z) < 1.4 && height(x, z) < .8) return 'water'; return path(x, z) < 1.4 ? 'gravel' : 'grass'; };
 // how steep, and which way is down
 export const slope = (x, z, e = .7) => { const gx = (height(x + e, z) - height(x - e, z)) / (2 * e), gz = (height(x, z + e) - height(x, z - e)) / (2 * e); return [hypot(gx, gz), gx, gz]; };
 // the same for the painted maps, which ask at every point of one grid: the heights are worked out once. Gives [slope, distance to the river]
 let FD = null; export function field(map, n, x, z) { if (!FD) { const [x0, z0] = map.org, [w, d] = map.size, H = new Float32Array(n * n).fill(NaN); FD = { H, x0, z0, w, d, at(i, j) { const k = j * n + i, h = H[k]; return h === h ? h : H[k] = height(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d); } }; } // (each place is worked out when it is first asked for: most of a painted map never is)
-  const i = clamp(Math.round((x - FD.x0) / FD.w * n - .5), 0, n - 1), j = clamp(Math.round((z - FD.z0) / FD.d * n - .5), 0, n - 1), a = max(0, i - 1), b = min(n - 1, i + 1), c = max(0, j - 1), e = min(n - 1, j + 1), F = FD; return [hypot((F.at(b, j) - F.at(a, j)) / ((b - a) * F.w / n), (F.at(i, e) - F.at(i, c)) / ((e - c) * F.d / n)), river(F.x0 + (i + .5) / n * F.w, F.z0 + (j + .5) / n * F.d)[0]]; }
+  const i = clamp(Math.round((x - FD.x0) / FD.w * n - .5), 0, n - 1), j = clamp(Math.round((z - FD.z0) / FD.d * n - .5), 0, n - 1), a = max(0, i - 1), b = min(n - 1, i + 1), c = max(0, j - 1), e = min(n - 1, j + 1), F = FD; return [hypot((F.at(b, j) - F.at(a, j)) / ((b - a) * F.w / n), (F.at(i, e) - F.at(i, c)) / ((e - c) * F.d / n)), bank(F.x0 + (i + .5) / n * F.w, F.z0 + (j + .5) / n * F.d)]; }
 export const fieldDone = () => { FD = null; };
 // where plants may not stand: buildings, courts, paths, water, decks at ground level
 export const built = (x, z) => min(inR(x, z, step(0)), inR(x, z, COURT, 1.2), inR(x, z, YARD, .5), inR(x, z, { x0: -7, x1: 7, z0: -8, z1: 16 }), hypot(x - 6, z - 104) - 5);

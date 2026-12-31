@@ -19,4 +19,5 @@ import { model as doors } from './doors/model.js';
 import { model as paint } from './paint/model.js';
 import { model as skate } from './skate/model.js';
 import { model as planets } from './planets/model.js';
-export const MODELS = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, golf, doors, paint, skate, planets };
+import { model as giants } from './giants/model.js';
+export const MODELS = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, golf, doors, paint, skate, planets, giants };

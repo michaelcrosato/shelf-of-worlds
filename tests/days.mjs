@@ -13,7 +13,7 @@ const P = part === 'year' ? null : await openPage({ day: true }), app = P?.app;
 const dayOf = id => { for (let i = 0; i < 5000; i++) { const d = new Date(2026, 5, 1 + i, 15); if (D.day(d).id === id) return d; } }, on = d => { app.day.now = () => new Date(d); app.day.seen = ''; };
 // ---- every card, done
 if (!part || part === 'cards') {
-  const src = {}, text = w => src[w] ||= fs.readdirSync(`worlds/${w}`).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(`worlds/${w}/${f}`, 'utf8')).join('\n');
+  const src = {}, text = w => src[w] ||= fs.readdirSync(`worlds/${w}`, { recursive: true }).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(`worlds/${w}/${f}`, 'utf8')).join('\n');
   for (const world of only.length ? only : part ? ORDER : ['park', 'village', 'fair']) { const list = CARDS.filter(c => c.world === world); let W = null; for (const c of list) {
       localStorage.setItem('pw:days', '{}'); on(dayOf(c.id)); if (!W) { W = await P.open(world); P.run(.4); } else { app.day.begin(W); } ok(app.day.held?.id === c.id && app.day.line() === c.words && P.$('#goal').textContent.includes(c.words), `${c.id}: its line stands in the goal`, P.$('#goal').textContent); const me = W.me, w0 = Object.keys(D.marks()).length; if (W.trial) W.trial.stop(true); if (W.mover !== W.feet && c.kind !== 'cat') W.board(W.feet, true);
       if (c.row) ok(app.day.row(W, c), `${c.id}: it has a row on the list`, (W.def.things?.(W) || []).map(r => r.name).join('|'));

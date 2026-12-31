@@ -23,3 +23,19 @@ export const NEON = level => score({
     if (pass && sec === 'A' && i === 7) P.push(part('mallet', .10, shift(broken(c.slice(-1), '0 1 2 3', .5), 12))); void bar; return P;
   }
 });
+// The same tune out on the water: slower, lower, with more air round it. The piano leaves drops where the brushes were, a clarinet takes the tune down into its low notes, and voices hum a long way off.
+// When you hurry the bass wakes up and a hand drum joins in
+const SLOW = { I: { chords: 'Am9 | Fmaj7 | Dm9 | E7sus E7' }, A: { chords: 'Fmaj7 | Em7 | Dm9 | Am9 | Fmaj7 | G6 | Em7 A7 | Dm9 E7', tune: `-q a3e c4e e4q. d4e | b3h -q g3e a3e | c4q. a3e f4q e4q | e4h. -q | -q a3e c4e g4q. e4e | d4h -q b3e d4e | e4q. g3e c#4q. e4e | f4q e4e d4e b3h` }, B: { chords: 'Am9 | Em7 | Fmaj7 | C6 | Dm9 | Am9 | Bm7b5 | E7sus E7', tune: `a4h. -q | g4q. e4e b3h | -q c4e e4e a4h | g4w | -e f4e a4e c5e a4h | e4h. -q | d4q. f4e a4q b4q | g#4h -h` }, D: { chords: 'Dm9 | Am9 | Fmaj7 | Em7 | Dm9 | Am9 | Bm7b5 | E7' } };
+export const CANAL = level => score({
+  bpm: 60, beats: 4, swing: .12, form: 'I A B D A B', mid: 57, bass: 36, n: 3, level, parts: SLOW,
+  band({ sec, i, pass, c, next, mel, h }) {
+    const P = [part('bass', .24 + .06 * h, line(c, next, h > .5 ? [[0, 0, 1.4], [1.5, 5, .4, .7], [2, 0, 1.3, .9], [3.5, 'n', .4, .7]] : [[0, 0, 3.0], [3, 5, .9, .55]])), part('keys', .11, chords(c, i % 2 ? [[.5, 2.6, .8]] : [[0, 1.9], [2.5, 1.3, .6]])), part('hum', .06, held(c))];
+    P.push(part('glass', .085, maybe(c, 3, 24, .45, .5, 2))); if (sec === 'A') P.push(part('clarinet', .25, lean(mel)), part('mallet', .10, shift(under(mel, c), 0))); if (sec === 'B') P.push(part('mallet', .24, lean(mel)), part('strings', .07, held(c))); if (sec === 'D') P.push(part('keys', .15, [...maybe(c, 4, 12, .6, .5, 1)], .1), part('choir', .05, held(c)));
+    if (sec !== 'I') P.push(hits('sweep', .06, [0, 2])); if (h > .35) P.push(hits('claydrum', .12 + .08 * h, [0, [1.75, .5], [2.5, .8]]), hits('seeds', .05 + .04 * h, [[.5, .6], 1.5, [2.5, .6], 3.5])); if (h > .7) P.push(hits('rim', .06, [1, 3])); if (pass && sec === 'A' && i === 7) P.push(part('glass', .08, broken(c.slice(-1), '0 1 2 3', .5))); return P;
+  }
+});
+// Nothing left but a lamp: a few low notes, a hum, and drops
+export const UNLIT = level => score({
+  bpm: 50, beats: 4, form: 'I A', mid: 55, bass: 36, n: 3, level, parts: { I: { chords: 'Am9 | Am9 | Fmaj7 | Fmaj7 | Dm9 | Dm9 | E7sus | E7' }, A: { chords: 'Am9 | Em7 | Fmaj7 | C6 | Dm9 | Am9 | Bm7b5 | E7sus | Am9 | Em7 | Fmaj7 | C6 | Dm9 | Am9 | E7sus | E7', tune: `a3h c4h | b3w | -h a3q c4q | g3w | f3h a3h | e3w | -q d4q b3h | b3w | -q e4q c4h | b3w | -h c4q e4q | e4w | d4h. a3q | c4w | b3h. a3q | g#3w` } },
+  band({ sec, i, c, next, mel }) { const P = [part('hum', .08, held(c)), part('glass', .10, maybe(c, 2, 24, .5, 1, 3))]; if (i % 2 === 0) P.push(part('bass', .20, line(c, next, [[0, 0, 3.8]]))); if (sec === 'A') P.push(part('felt', .22, mel)); return P; }
+});

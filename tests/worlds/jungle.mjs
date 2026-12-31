@@ -2,6 +2,8 @@
 // Run: node tests/worlds/jungle.mjs [pad|keys|touch|all]
 import { openPage, ok, end } from '../page.mjs';
 const how = process.argv[2] || 'all', { hypot, atan2, sin, cos, PI } = Math;
+// river: the second chapter has a file of its own
+if (how === 'river') { const { spawnSync } = await import('child_process'); process.exit(spawnSync(process.execPath, [new URL('./jungleriver.mjs', import.meta.url).pathname, process.argv[3] || 'pad'], { stdio: 'inherit' }).status); }
 if (how === 'all') { const { spawnSync } = await import('child_process'); let bad = 0; for (const h of ['pad', 'keys', 'touch']) bad |= spawnSync(process.execPath, [process.argv[1], h], { stdio: 'inherit' }).status; process.exit(bad ? 1 : 0); }
 const touch = how === 'touch', w = touch ? 844 : 480, h = touch ? 390 : 270, P = await openPage({ touch, w, h }), { app } = P; let W = await P.open('jungle'), me = W.me, p = how === 'pad' ? P.pad() : null; if (p) P.tap(p, 1); P.run(.2);
 // one set of hands for all three ways of playing

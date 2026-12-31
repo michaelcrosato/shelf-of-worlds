@@ -62,7 +62,7 @@ export class Story {
   // beside something, on whichever side has most room
   open3(b, d, m) { let best = null, bs = -1; for (let i = 0; i < 16; i++) { const e = b.go(d, i / 16 * 2 * PI, m), p = e.clone().multiplyScalar(b.r); let r = 9; for (const s of b.solids) { if (s.y1 < .3) continue; const l = s.r ? p.distanceTo(s.d.clone().multiplyScalar(b.r)) - s.r : (() => { const q = p.clone().sub(s.f.o); return hypot(max(0, abs(q.dot(s.f.E) - s.x) - s.hw), max(0, abs(q.dot(s.f.F) - s.z) - s.hd)); })(); if (l < r && !(s.r && s.d.angleTo(d) < .02)) r = l; } if (r > bs) { bs = r; best = e; } } return best; }
   say(who, text, s) { this.W.ui.say(`<b>${who}:</b> "${text}"`, s); }
-  talk(o) { const W = this.W, N = o.p; return W.spots.add({ x: 0, r: 2.3, tall: 2.6, label: 'Talk', pull: .5, ...o, ...{} , get x() { return N.x; }, get y() { return N.y; }, get z() { return N.z; }, use: () => { N.talking = true; W.after(2.6, () => { N.talking = false; }); N.eye = 3; o.say(); W.goal(); } }); }
+  talk(o) { const W = this.W, N = o.p; return W.spots.add({ r: 2.3, tall: 2.6, label: 'Talk', pull: .5, ...o, get x() { return N.x; }, get y() { return N.y; }, get z() { return N.z; }, use: () => { N.talking = true; W.after(2.6, () => { N.talking = false; }); N.eye = 3; o.say(); W.goal(); } }); }
   // ---- things to do and people to ask
   spots() {
     const W = this.W, F = this.F.of, S = W.spots, N = this.N, s = this.step, add = o => S.add(o), done = id => this.got(id), hold = k => W.me.carry === k;

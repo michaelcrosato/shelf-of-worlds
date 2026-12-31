@@ -1,11 +1,11 @@
 # A shelf of worlds
 
-Nineteen small 3D worlds, and the room they stand in, that you can walk, ride, skate, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
+Twenty small 3D worlds, and the room they stand in, that you can walk, ride, skate, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
 
 | World | What you do there | How it was made |
 | --- | --- | --- |
 | **The shelf room** | A loft on a quiet evening. Walk along the shelf, lean in to a model, and go through the glass into its world | Drawn in code |
-| **Night market** | Cook a shift at the noodle bar, wander down to the canal, and find five lamp cells in the rain to light the big sign | Built twice from one plan: drawn in code, and modelled in Blender. Swap between them in its menu |
+| **Night market** | Cook a shift at the noodle bar, find five lamp cells in the rain to light the big sign, and take the last hot boxes round the canals by boat | Built twice from one plan: drawn in code, and modelled in Blender. Swap between them in its menu |
 | **Summer park and avenue** | Walk or cycle a big city park and the busy street beside it, throw a ball for the dog, and bring a band back its sheet music | Drawn in code |
 | **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, wake an old mosaic, and go down in a small yellow submarine | Drawn in code |
 | **Harbour at golden hour** | Take a launch out, fish, follow dolphins to the island, climb the lighthouse, and dance on the quay after dark | Drawn in code |
@@ -13,7 +13,7 @@ Nineteen small 3D worlds, and the room they stand in, that you can walk, ride, s
 | **Sky islands** | Glide the morning post between seven islands above the clouds, and race the Cloud Cup against five others | Drawn in code |
 | **Canyon rally** | Slide a small car round a desert loop, against the clock or three rivals | Drawn in code |
 | **Toy room** | As tall as a pencil: drive the train, stack, knock down, and mend the great domino chain | Drawn in code |
-| **Jungle temple** | Climb and swing into a sleeping temple, and steer sunbeams with old mirrors to wake it | Drawn in code |
+| **Jungle temple** | Climb and swing into a sleeping temple, wake it with sunbeams and old mirrors, and go home by raft down the river | Drawn in code |
 | **Rooftops at blue hour** | Run, vault, slide and zip over a city at dusk with six parcels to deliver | Drawn in code |
 | **Moon base** | Bound about in low gravity, drive the rover, and bring the lights back on | Drawn in code |
 | **Lantern fair** | Ride the coaster and the big wheel, win something silly at the stalls, and visit the Polite Ghosts | Drawn in code |
@@ -24,6 +24,7 @@ Nineteen small 3D worlds, and the room they stand in, that you can walk, ride, s
 | **Painted valley** | Carry a brush as tall as you are through a half painted valley, and bring back its colour | Drawn in code, as ink and wet paint |
 | **Skate yard** | An old swimming bath with its pools empty: push, carve, grind and string tricks together before the water comes back | Drawn in code |
 | **Small planets** | Eight worlds, each a minute's walk round. Jump from one to the next, plant bridges, and light the one that went dark | Drawn in code |
+| **Valley of giants** | A herd of animals as big as houses in a misty valley: find all seven, learn what each likes, and ride with them to the high meadow | Drawn in code |
 
 Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did. A second controller lets a second person join in every world, on a shared screen, and in most of them the menu changes the time of day and the weather.
 

@@ -1,7 +1,8 @@
-// The night market from start to finish, in both of its versions, on the real page. Run: node tests/worlds/market.mjs [blender|keys|touch]
+// The night market from start to finish, in both of its versions, on the real page. Run: node tests/worlds/market.mjs [blender|keys|touch|canal|canal keys|canal touch|canal two]
 // keys and touch play a shift at the noodle bar and the machines with those controls; the other two do that with a controller, and the story too.
 import { openPage, ok, end } from '../page.mjs';
 import { STATIONS, MARK } from '../../worlds/market/bar.js';
+if (process.argv[2] === 'canal') { const M = await import('./market-canal.mjs'); await (process.argv[3] === 'two' ? M.canalTwo() : M.canal(process.argv[3] || '')); }
 const how = process.argv[2] || '', P = await openPage(how === 'touch' ? { touch: true, w: 844, h: 390 } : {}), { app } = P, bl = how === 'blender'; if (bl) app.set.market = 'blender'; let W = await P.open('market'); const go = (x, z) => { W.me.x = x; W.me.z = z; W.me.y = 0; P.run(.2); }, p = how === 'keys' || how === 'touch' ? null : P.pad();
 const prompt = () => P.$('#prompt').textContent, said = () => P.$('#say').textContent, me = () => W.me;
 // one kind of control for the games: push(x) along the counter, use(), leave()
