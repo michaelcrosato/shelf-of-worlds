@@ -88,7 +88,7 @@ kbd,.btn{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;p
 #teach .tw{left:calc(var(--l) + 14px);bottom:calc(var(--b) + 14px)}#teach .tl{right:calc(var(--r) + 116px);top:calc(var(--t) + 12px)}.lefty #teach .tw{left:auto;right:calc(var(--r) + 14px)}.lefty #teach .tl{right:auto;left:calc(var(--l) + 116px)}
 #teach i{position:relative;width:104px;height:44px;border-radius:22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);background:rgba(12,18,28,.5)}#teach i::after{content:"";position:absolute;left:33px;top:4px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.86);animation:slide 1.7s ease-in-out infinite alternate}@keyframes slide{from{transform:translateX(-29px)}to{transform:translateX(29px)}}
 #teach button{position:absolute;right:calc(var(--r) + 10px);top:calc(var(--t) + 72px);min-height:50px;min-width:88px;padding:0 1.4rem;border-radius:25px;pointer-events:auto;text-align:center;font-weight:650;color:#fff;background:rgba(12,18,28,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
-@media (orientation:portrait){#teach button{top:calc(var(--t) + 122px)}#teach .tl{top:max(24%,calc(var(--t) + 184px));right:calc(var(--r) + 12px)}.lefty #teach .tl{left:calc(var(--l) + 12px)}}
+@media (orientation:portrait){#teach button{top:calc(max(24%,calc(var(--t) + 184px)) + 112px)}#teach .tl{top:max(24%,calc(var(--t) + 184px));right:calc(var(--r) + 12px)}.lefty #teach .tl{left:calc(var(--l) + 12px)}}
 
 /* ---- the first screen (first.js): the stage, one large picture with a name and a button, and under it the shelf with every world as a small print.
    The two never lie over each other: they are two rows of one grid. --ph: how tall a print is. The wall behind the shelf takes on the colour of the world you are on */
