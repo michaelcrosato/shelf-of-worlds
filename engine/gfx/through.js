@@ -94,5 +94,5 @@ export class Through {
     if (j.z > .10 * g.s) { const nx = Math.sin(t.ry), nz = Math.cos(t.ry), d = -(nx * t.x + nz * t.z) + .004 * t.s; P.set(nx, 0, nz, d).applyMatrix4(A.copy(k.matrixWorld).transpose()); const e = k.projectionMatrix.elements; Q.set((Math.sign(P.x) + e[8]) / e[0], (Math.sign(P.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); P.multiplyScalar(2 / P.dot(Q)); e[2] = P.x; e[6] = P.y; e[10] = P.z + 1; e[14] = P.w; }
     t.r.at = this.t; this.dress(t.r, L, j.key, t); this.wear(t.r); this.show(t.r); R.pack(k); const fx = R.fx.visible; R.fx.visible = !!t.r.fx; rt.scissorTest = true; rt.scissor.set(x0, y0, x1 - x0, y1 - y0); r.setRenderTarget(rt); r.setClearColor(R.look.clear ?? 0, 1); r.clear(); r.render(R.scene, k); R.fx.visible = fx; (j.shot ||= M4()).copy(j.PV); j.at = this.t; j.eye.setFromMatrixPosition(A.copy(g.to.over).multiply(k.matrixWorld)); j.dir.copy(R.camera.quaternion); return true;
   }
-  close() { this.slots = []; this.jobs.clear(); this.R.through = null; }
+  close() { this.slots = []; this.jobs.clear(); this.R.through = null; const c = this.R.camera; c.home_ = c.room_ = null; /* the camera outlives the world */ }
 }
