@@ -68,6 +68,8 @@ export class Flow {
     if (this.off > 0) this.off -= dt; else if (sp > 2.2 && go && this.lines(ux, uz, I)) return;
     // things in the way: over, under or up, whichever fits
     if (run && sp > 3 && this.off <= 0 || this.want > 0 && sp > 1) { const A = this.ahead(ux, uz, .42 + sp * .125); if (A && this.meet(A, ux, uz, sp, run)) return; }
+    // no sprint, but a full push straight at something low with roof behind it: over it all the same. Only a wall at an edge stays a wall
+    else if (!run && this.mag > .8 && sp > 2.6 && this.off <= 0) { const A = this.ahead(ux, uz, .42 + sp * .10); if (A && (A.top <= 1.42 || A.under > .62 && A.under < 1.66) && m.y - this.W.space.floor(m.x + ux * (A.d + 2.4), m.z + uz * (A.d + 2.4), m.y + 1.6) < 1.6 && this.meet(A, ux, uz, sp, run)) return; }
     if (I.pressed('use') && !this.W.near && sp > 4.2 && go) { I.eat?.('use'); return this.slideOn(sp, true); }
     // going along. When you are not sprinting, an edge stops you
     const ox = m.x, oz = m.z; m.x += this.vx * dt; m.z += this.vz * dt; const c = this.W.carry?.(m); if (c) { m.x += c[0] * dt; m.z += c[1] * dt; } if (S.push(m, o.r, m.y, 1.7, .46) > 0) { const vn = this.vx * S.nx + this.vz * S.nz; if (vn < 0) { this.vx -= vn * S.nx; this.vz -= vn * S.nz; if (vn < -5) this.W.on?.('bump', -vn * .7); } }

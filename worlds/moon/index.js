@@ -51,15 +51,17 @@ export const world = {
     wearSuit(W.me); W.feet = new Low(W.me, W, { push: 2.8, jet: 1.1, inside: () => W.zone === 'base' }); W.mover = W.feet; W.cam.set({ ...W.feet.camera, ...W.def.camera.walk }); W.cam.pitch = .02; W.cam.snap(W.me); W.view = o => view(W, o); W.meters = new Meters(); drive(W); trial(W); W.jobs = new Jobs(W); extras(W); W.jobs.solar(0); zone(W, 0, true); glow(W, 9);
   },
   hello(W) { const q = W.quest, touch = W.input.device === 'touch'; if (W.jobs.home) return W.ui.say('<b>The base is awake and the kettle is on.</b> Go anywhere you like.', 6); if (q.got()) return W.ui.say(q.done ? '<b>Everything runs again.</b> The radio desk is waiting for you.' : '<b>Welcome back.</b> The next job is marked.', 5);
-    W.after(1.2, () => { if (W.live) say(W, 'Ines, far side', 'Hello, Wide Bowl? The storm on the sun has knocked your base flat. Five things to put right, and only you to do it. No hurry. We have all morning, and here a morning lasts a week.', 11); });
-      W.after(13, () => { if (W.live && !q.got() && !W.jumped) W.ui.say(touch ? '<b>Jump, and hold the button.</b> The pack on your back gives a push.' : `<b>${chip(W, 'jump')} to jump. Hold it,</b> and the pack on your back gives a push.`, 7); }); W.ping = 9; },
+    W.after(1.2, () => { if (W.live) say(W, 'Ines, far side', 'Hello, Wide Bowl? A storm on the sun has put your lights out. Five things to put right, and only you to do it. Start with the solar wings.', 9); });
+      W.after(11, () => { if (W.live && !q.got() && !W.jumped) W.ui.say(touch ? '<b>Jump, and hold the button.</b> The pack on your back gives a push.' : `<b>${chip(W, 'jump')} to jump. Hold it,</b> and the pack on your back gives a push.`, 7); }); W.ping = 9; },
   forget(W) { if (W) W.fresh = true; for (const k of [HOME, LEAPT, PRINTS]) write(k, null); },
   before(W, dt) { const c = W.rover, d = hypot(c.x - W.me.x, c.z - W.me.z); if (W.mover !== c && (c.speed > .02 || c.air > 0 || d < 12)) c.drive(dt, { steer: 0, go: 0, brake: 0, hand: 1 }); W.slow = W.jobs?.hand === 'cable' ? .62 : W.jobs?.hand === 'cell' ? .72 : W.jobs?.push ? .45 : 1; },
   step(W, a) { if (W.zone !== 'base') { W.sound.play('boot', { k: .5 + .6 * a.k }); W.fx.step(a); } W.roped?.(a); },
   on(W, what, a) { const m = W.me, S = W.sound; if (what === 'jump') W.jumped = true; else if (what === 'land') { if (W.zone !== 'base') { W.fx.land(m.x, m.y, m.z, a); S.play('touchdown', { k: min(1, a / 3) }); } } else if (what === 'jet') { S.rate('jet', a); if (a) W.input.rumble(.12, .3, 120); } else if (what === 'leapt') leapt(W, a); },
   use(W) { if (W.along && W.mover === W.along) return W.along.hop(); if (W.who.n) return; if (W.film) return; if (W.mover === W.rover) return alight(W); if (W.seat) return stand(W); if (W.jobs.hand === 'cell' || W.jobs.hand === 'ice') { if (W.jobs.hand === 'cell') W.jobs.drop(); } else if (W.jobs.hand === 'cable' || W.jobs.hand === 'stick') W.jobs.drop(); },
   bell(W) { if (W.mover === W.rover) { W.flash = 1.2; W.input.rumble(.1, .4, 120); W.sound.play('click'); if (!W.honked) { W.honked = 1; W.ui.say('<b>No air, no horn.</b> The lamps blink instead.', 3.5); } } },
-  spot: W => W.jobs.home ? null : W.quest.done ? { x: W.desk[0], z: W.desk[1], y: FLOOR, up: 1.9 } : W.jobs.nearest(),
+  far: (d, it) => (it.tag && d > 3 ? it.tag + ', ' : '') + Math.round(d) + ' m',
+  lead: W => W.jobs.home || W.jobs.work || W.film || W.quest.got() > 1 ? 0 : 14,
+  spot: W => W.jobs.home ? null : W.quest.done ? W.jobs.route({ x: W.desk[0], z: W.desk[1], y: FLOOR, up: 1.9 }) : W.quest.nearest(W.me).it,
   update(W, dt) {
     moveGround(W, dt);
     const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); W.as(W.of(W.nearest(LOCK.x, LOCK.z0)), () => locks(W, dt)); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); moreStep(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
@@ -130,7 +132,7 @@ function drive(W) {
       () => W.ui.say(W.input.device === 'touch' ? '<b>Push the way you want to go.</b> Hold the round button to slide.' : `<b>${chip(W, 'go')} to go, ${chip(W, 'brake')} to stop.</b> It is light and the dust is soft, so turn early.`, 6)); }, leave: () => { const m = W.me; m.act = ''; m.size = 1; m.steer = 0; W.sound.play('snap');
       W.sound.rate('hubs', 0, { v: 0, load: 0 }); W.sound.rate('jet', 0); } });
   c.act = 'rally'; c.solid = W.space.mover(Object.defineProperties({ hw: 1.05, hd: 1.85, cam: false }, { x: { get: () => c.x }, z: { get: () => c.z }, c: { get: () => cos(c.ry) }, s: { get: () => sin(c.ry) }, y0: { get: () => c.y - 1 }, y1: { get: () => c.y + .5 } })); W.me.self = true;
-  W.spots.add({ at: c, r: 2.7, tall: 4, label: 'Drive the rover', when: () => W.mover === W.feet && !W.me.busy && W.jobs && W.jobs.hand !== 'cable' && W.jobs.hand !== 'cell' && W.zone !== 'base', use: () => { if (W.jobs.hand === 'stick') W.jobs.drop(true); W.board(c, true); W.cam.snap({ ...W.me, x: c.x, y: c.y, z: c.z }, wrap(c.ry + PI)); c.fresh = true; } });
+  W.spots.add({ at: c, r: 2.7, tall: 4, label: 'Drive the rover', when: () => W.mover === W.feet && !W.me.busy && W.jobs && W.jobs.hand !== 'cable' && W.jobs.hand !== 'cell' && W.zone !== 'base' && !(W.jobs.rack.includes(null) && W.jobs.loose.some(o => hypot(o.x - W.me.x, o.z - W.me.z) < 1.7)) /* a fuel cell at your feet goes first */, use: () => { if (W.jobs.hand === 'stick') W.jobs.drop(true); W.board(c, true); W.cam.snap({ ...W.me, x: c.x, y: c.y, z: c.z }, wrap(c.ry + PI)); c.fresh = true; } });
 }
 // it comes when it is called: to the nearest clear, fairly level place, never indoors or into a wall
 function call(W) { const c = W.rover, m = W.me; if (W.zone === 'base') return W.ui.say('<b>It does not fit through the door.</b> Go outside and call it there.', 4);

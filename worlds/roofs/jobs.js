@@ -3,7 +3,8 @@ import { THREE } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { Quest } from '../../engine/play/life.js';
 import { Trial, gatesAt, phantom, clock } from '../../engine/play/trial.js';
-import { CLOCK, PLACES, ROUNDS, RUN, START, TRAIN } from './plan.js';
+import { BEAMS, BRIDGES, CLOCK, PLACES, ROUNDS, RUN, START, TRAIN, ZIPS, roofAt } from './plan.js';
+import { Way } from '../../engine/play/way.js';
 import { Trail, GLOW } from './fx.js';
 const { PI, sin, cos, hypot, atan2, max, min, floor, round, random } = Math;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem('pw:roofs:' + k)) ?? d; } catch { return d; } };
@@ -11,7 +12,7 @@ const keep = (k, v) => { try { v === null ? localStorage.removeItem('pw:roofs:' 
 
 // ---- the six. par: what an easy, steady run takes. The words are said when you take it, when you are nearly there, and when you hand it over
 const TELL = {
-  garden: { par: 11.5, what: 'A box of seeds', who: 'the gardener', to: 'Seeds for the garden over the avenue. The wire is quickest.', done: '<b>Gardener:</b> "Plum ones and the striped sort! They were all gone at the market. Here, eat this one while it is still warm from the sun."', where: 'the roof garden' },
+  garden: { par: 11.5, what: 'A box of seeds', who: 'the gardener', to: 'It goes to the garden over the avenue. The wire is quickest.', done: '<b>Gardener:</b> "Plum ones and the striped sort! They were all gone at the market. Here, eat this one while it is still warm from the sun."', where: 'the roof garden' },
   table: { par: 12.5, what: 'A small, light box', who: 'the two at the tiny table', to: 'It ticks a little. It goes to a table for two, past the third water tower.', done: '<b>At the table:</b> "It plays! My gran had this one." It is a music box, and nobody is sitting down any more.', where: 'the table for two' },
   reel: { par: 25, what: 'A tin of film', who: 'the one with the projector', to: 'The last reel, and the picture has started. Over the glass and straight on.', done: '<b>Projectionist:</b> "Four minutes to spare. Do you hear them? They would have had to guess the end."', where: 'the rooftop cinema' },
   ice: { par: 16.5, what: 'A sack of ice', who: 'the party', to: 'It melts, so do not stop to look at the view. Swing from the sign, it is on the way.', done: '<b>Host:</b> "Ice! You are a wonder." The whole floor cheers, and somebody throws paper stars.', where: 'the party' },
@@ -45,7 +46,7 @@ const empty = W => { W.job = null; W.trail.off(); W.trail.mark(null); W.me.items
 function load(W, j) { const me = W.me; W.job = j; j.r.out = true; W.input.rumble(.3, .4, 120); me.items = me.items.filter(i => i.thing !== 'box'); me.items.push({ thing: 'box', bone: 'chest', at: [0, .06, -.36], turn: [0, 0, 0], size: 1 }); W.trail.set(j.r.line); W.trail.mark(j.r.g, [1, .55, .20]); }
 function pass(W, from) { const j = from.kept.job; W.as(from, () => { empty(W); W.ui.clock(null); W.input.rumble(.2, .4, 90); W.ui.say('<b>They have it now.</b> Run ahead and show them the way.', 4); }); load(W, j); W.sound.play('take'); W.ui.say(`<b>Yours now.</b> ${j.r.tell.what} for ${j.r.tell.who}. It goes to ${j.r.tell.where}.`, 5); W.goal(); }
 export function take(W, r) {
-  load(W, { r, t: 0, falls: 0, moves: 0, clean: 0, there: 0 }); r.m.visible = false; W.sound.play('take'); W.goal(); const T = r.tell; W.ui.say(`<b>${T.what} for ${T.who}.</b> ${T.to}`, 7);
+  load(W, { r, t: 0, falls: 0, moves: 0, clean: 0, there: 0 }); r.m.visible = false; W.sound.play('take'); W.goal(); { const P = W.trail.P, q = P[min(P.length - 1, 22)]; W.cam.glance(W.me, q[0], q[2]); /* the lights begin in front of you, not behind your back */ } const T = r.tell; W.ui.say(`<b>${T.what} for ${T.who}.</b> ${T.to}`, 7);
 }
 export function drop(W, quiet) { const j = W.job; if (!j) return; j.r.m.visible = true; j.r.out = false; W.job = null; W.trail.off(); W.trail.mark(null); W.ui.clock(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); if (!quiet) W.ui.say('The parcel is back where you found it.', 3); }
 // how good it was, one to five: time first, falls take one each, a clean run gives one back
@@ -55,7 +56,7 @@ function give(W, r) {
   const j = W.job, n = stars(j), q = W.quest.items[r.i], old = W.tips[r.id]; W.job = null; W.trail.off(); W.trail.mark(null); W.me.items = W.me.items.filter(i => i.thing !== 'box'); W.after(20, () => { if (!r.out) return; r.out = false; r.m.visible = true; });
   W.tell?.('parcel', n); const better = !old || n > old.n || n === old.n && j.t < old.t; if (better) { W.tips[r.id] = { n, t: round(j.t * 10) / 10 }; keep('tips', W.tips); } W.sound.play('tip', { n }); W.after(.35, () => W.sound.play('take')); W.input.rumble(.5, .7, 220);
   W.ui.clock({ time: clock(j.t), big: false, of: `Tip ${n} of 5`, gap: old && better ? 'Best yet' : '', ahead: true, medal: n > 4 ? 0 : n > 3 ? 1 : n > 2 ? 2 : -1, name: '', over: false }); W.after(6, () => { if (!W.job && !W.trial) W.ui.clock(null); });
-  W.ui.say(r.tell.done, 8); W.after(8.2, () => { if (!W.job && !W.trial?.on) W.ui.say(`The tip is <b>${COIN[n]}</b>${j.falls ? '. Without a fall it is more' : n < 5 ? '. Quicker and smoother gives more' : ''}.`, 5); }); scene(W, r.id); if (q.got) W.goal(); else W.quest.take(q);
+  W.ui.say(r.tell.done, 8); W.after(8.2, () => { if (!W.job && !W.trial?.on) W.ui.say(`The tip is <b>${COIN[n]}</b>${j.falls ? '. Without a fall it is more' : n < 5 ? '. Quicker and smoother gives more' : ''}.`, 5); if (!W.job && !W.trial?.on) W.ping = max(W.ping, 7); }); W.cam.glance(W.me, r.g.x, r.g.z, .6); scene(W, r.id); if (q.got) W.goal(); else W.quest.take(q);
 }
 // ---- what happens when it arrives
 function scene(W, id) {
@@ -124,6 +125,19 @@ export const things = W => {
     { name: 'Back to the night post', help: 'Where the evening began.', state: '', go: () => { drop(W, true); W.trial?.stop(true); put(W, START[0], START[1], START[2], START[3]); } }];
 };
 // where the marker points once every parcel is home: the nearest vane still stuck
+// ---- show the way: along the lights while you carry something, and otherwise over the roofs by the ways that can be run. A wire goes one way only
+export function ways(W) {
+  const S = W.space, L = [], at = ([x, z]) => [x, z, S.floor(x, z, 60)], wire = (a, b) => ZIPS.some(z => { const x = (a[0] + b[0]) / 2, q = (a[1] + b[1]) / 2, dx = z.b[0] - z.a[0], dz = z.b[2] - z.a[2], l = hypot(dx, dz), s = ((x - z.a[0]) * dx + (q - z.a[2]) * dz) / l; return s > 0 && s < l && Math.abs((x - z.a[0]) * dz - (q - z.a[2]) * dx) / l < 1.5; });
+  for (const line of [...ROUNDS.map(r => r.line), RUN.slice(0, -9)]) { let now = null; for (let i = 1; i < line.length; i++) { const a = at(line[i - 1]), b = at(line[i]), one = wire(a, b) || b[2] < a[2] - 4 ? 1 : 0; if (!now || now.one !== one) { L.push(now = Object.assign([a], { one })); } now.push(b); } }
+  // bridges, beams and wires, and on every roof the way from one of its doors to the next
+  const ends = [[START[0], START[1]]], add = (a, b, one) => { L.push(Object.assign([at(a), at(b)], { one })); ends.push(a, b); }; for (const b of BRIDGES) { const x = b.along === 'x'; add([b.x - (x ? b.w / 2 + 1 : 0), b.z - (x ? 0 : b.d / 2 + 1)], [b.x + (x ? b.w / 2 + 1 : 0), b.z + (x ? 0 : b.d / 2 + 1)]); }
+  for (const [list, one] of [[BEAMS, 0], [ZIPS, 1]]) for (const { a, b } of list) { const l = hypot(b[0] - a[0], b[2] - a[2]), ux = (b[0] - a[0]) / l * 1.6, uz = (b[2] - a[2]) / l * 1.6; add([a[0] - ux, a[2] - uz], [b[0] + ux, b[2] + uz], one); } for (const r of ROUNDS) ends.push(r.line[0], r.line.at(-1));
+  const id = ends.map(([x, z]) => roofAt(x, z)?.id); for (let i = 0; i < ends.length; i++) for (let j = 0; j < i; j++) if (id[i] && id[i] === id[j] && hypot(ends[i][0] - ends[j][0], ends[i][1] - ends[j][1]) > 1) L.push([at(ends[i]), at(ends[j])]);
+  // roofs side by side: over the step or the gap between them, down from any height, up as far as hands reach
+  for (let i = 0; i < ends.length; i++) for (let j = 0; j < ends.length; j++) { const p = roofAt(...ends[i]), q = roofAt(...ends[j]); if (!p || !q || p === q || hypot(ends[i][0] - ends[j][0], ends[i][1] - ends[j][1]) > 48) continue; const gap = hypot(max(0, p.x0 - q.x1, q.x0 - p.x1), max(0, p.z0 - q.z1, q.z0 - p.z1)); if (gap < 5.2 && q.y - p.y < 4.2) L.push(Object.assign([at(ends[i]), at(ends[j])], { one: 1 })); }
+  W.paths = new Way(W, L, { join: 6, ahead: 11 });
+}
+export function via(W, it) { const T = W.trail, P = T.P; if (!W.job) return W.paths.to(W.me, it); if (!P) return null; const i = T.near, m = W.me; let k = i; while (k < P.length - 1 && hypot(P[k][0] - m.x, P[k][2] - m.z) < 10) k++; const left = T.L - P[i][3]; return left < 9 ? null : { x: P[k][0], y: P[k][1], z: P[k][2], up: 1.2, left }; }
 export const spot = W => { if (W.quest.done || W.seek > 0) { let b = null, d = 1e9; for (const v of W.vanes) if (!v.got) { const e = hypot(v.x - W.me.x, v.z - W.me.z); if (e < d) { d = e; b = v; } } if (b) return { x: b.x, z: b.z, y: b.y, up: 2.6 }; } return null; };
 export const forget = W => { for (const k of ['tips', 'vanes', 'chain', 'seen']) keep(k, null); void W; };
 export const chainBest = (W, n) => { W.tell?.('moves', n); if (n <= (W.best || 0) || n < 3) return false; W.best = n; keep('chain', n); return true; };

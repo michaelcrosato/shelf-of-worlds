@@ -5,7 +5,7 @@ import { Quest, Walkers, bodies } from '../../engine/play/life.js';
 import { birdGeo } from '../../engine/kit/critters.js';
 import { CLOTH, ROPE, BRASS, DARK, PINE } from './build.js';
 import { callWhale } from './ship.js';
-import { isle, ISLES, height, at, RIVERS, SEA, sm } from './plan.js';
+import { WARM, isle, ISLES, height, at, RIVERS, SEA, sm } from './plan.js';
 const { PI, sin, cos, max, min, hypot, atan2, floor } = Math, KEY = k => 'pw:sky:' + k;
 export const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(KEY(k)) ?? 'null'); if (v === null) localStorage.removeItem(KEY(k)); else localStorage.setItem(KEY(k), JSON.stringify(v)); } catch { } return null; };
 const HAIR = [[.05, .035, .03], [.16, .09, .05], [.42, .26, .11], [.62, .58, .54], [.24, .08, .04], [.80, .78, .74]], C = { cream: [.92, .84, .70], navy: [.08, .12, .26], red: [.66, .14, .09], teal: [.08, .34, .38], ochre: [.86, .54, .14], rust: [.62, .26, .12], moss: [.26, .36, .18], rose: [.84, .44, .44], plum: [.36, .16, .30], sand: [.70, .56, .38], dk: [.12, .11, .14], den: [.15, .22, .36], sky: [.36, .54, .78] };
@@ -35,10 +35,15 @@ export function folk(W) {
 // ---- the round
 function story(W) {
   W.log = { mats: {}, bells: [], winds: [], ...store('log') }; W.bag = !!store('bag'); const ids = ['farm', 'falls', 'arch', 'town', 'peak', 'tree']; const Q = W.quest = new Quest(W, { items: ids.map(id => ({ id, get x() { return W.talk[id].x; }, get z() { return W.talk[id].z; }, get y() { return W.talk[id].y; }, up: 2.6 })), words: 'Bring everyone the morning post', after: 'Every letter is delivered', take: it => given(W, it), finish: () => finale(W), reset: () => { } }); if (Q.got()) W.bag = true;
-  const text = Q.text.bind(Q); Q.text = () => W.bag ? text() : 'Pick up the morning post at the hut'; const near = Q.nearest.bind(Q); Q.nearest = p => W.bag ? near(p) : { it: { x: W.T.rack[0], z: W.T.rack[1], y: height(...W.T.rack), up: 2.8 }, d: 0 };
+  const text = Q.text.bind(Q); Q.text = () => W.bag ? text() : 'Pick up the morning post at the hut'; const near = Q.nearest.bind(Q); Q.nearest = p => W.bag ? lifted(W, p, near(p)) : { it: { x: W.T.rack[0], z: W.T.rack[1], y: height(...W.T.rack), up: 2.8 }, d: 0 };
   W.lit = { tree: 0, town: 0 }; W.glow = { tree: 0, town: 0 }; for (const it of Q.items) if (it.got) happen(W, it.id, true); W.home = Q.done; if (Q.done) { W.lit.town = 1; W.away = true; }
 }
 const left = W => W.quest.left();
+// a letter for somebody too high up to glide to: the way leads through the nearest warm air first, and on from there once you are high enough
+function lifted(W, p, n) {
+  if (!n || W.mover !== W.wing) { W.rise = null; return n; } const need = n.it.y + 4 + n.d * .07 - p.y; if (W.rise ? need < -5 : need < (n.d < 45 ? 8 : 32)) { W.rise = null; return n; }
+  let b = W.rise; if (!b) { let bd = 1e9; for (const w of WARM) { const e = hypot(w.x - n.it.x, w.z - n.it.z), d = hypot(w.x - p.x, w.z - p.z) + e; if (w.top > n.it.y + 17 + e * .07 && d < bd) { bd = d; b = w; } } } if (!b) return n; W.rise = b; return { it: { x: b.x, z: b.z, y: p.y + 3, up: 0, warm: true }, d: hypot(b.x - p.x, b.z - p.z) };
+}
 function given(W, it) {
   const p = W.talk[it.id], f = p.f, me = W.me; W.sound.play('take'); W.input.rumble(.35, .55, 140); me.act = 'point'; me.items.push({ thing: 'letter', bone: 'handR', at: [0, -.06, .08], turn: [.3, 0, 0], tmp: 1 }); W.after(.7, () => { me.act = me.act === 'point' ? '' : me.act; me.items = me.items.filter(i => !i.tmp); p.items.push({ thing: 'letter', bone: 'handR', at: [0, -.06, .08], turn: [.3, 0, 0], tmp: 1 }); p.act = 'phone'; }); W.after(5.4, () => { p.items = p.items.filter(i => !i.tmp); p.act = ''; p.happy = 1; W.after(3, () => { p.happy = 0; }); }); W.ui.say(`<b>${f.name}:</b> "${f.got}"`, 5.4); W.goal(); W.after(5.2, () => { happen(W, it.id); if (left(W)) { W.ui.say(`<b>${f.then}</b> ${left(W) === 1 ? 'One letter left' : left(W) + ' letters left'}.`, 6); } });
 }

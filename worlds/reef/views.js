@@ -9,7 +9,7 @@ const finaleAt = s => sub(-12.5, -117, -299.5, { ry: PI - .8, n: 2, lamps: 0, go
 export default {
   // two players (--two side): side by side over the reef
   two: W => { for (const [p, x, z, ry] of [[W.first, 4, 34, 3.4], [W.two, 7, 30, 3.0]]) W.as(p, () => { const m = W.me; m.x = x; m.z = z; m.y = -4.6; m.ry = ry; W.swim.vx = W.swim.vy = W.swim.vz = 0; W.input.move.y = -.8; W.cam.snap(m, ry + Math.PI); }); return { t: 1 }; },
-  start: { play: [3.4, 37.4, PI, -3.7] },
+  start: { play: [3.4, 37.4, 2.62, -3.7] },
   // the diver and the turtle over the edge of the reef, with the sun coming down through the window in the surface
   // The cover: the diver swims from a coral head to Pudding, who hangs in the open water
   cover: W => { const S = W.sub, m = W.me, s = W.swim; W.dive.free = true; S.put(-6.9, -2.75, 20.3, 1.2); S.lamps = 0; Object.assign(m, { x: -8, y: -4.3, z: 23.6, ry: 2, tread: 0, phase: 2 }); s.out = s.leap = false; s.vx = Math.sin(m.ry) * 2.4; s.vy = .5; s.vz = Math.cos(m.ry) * 2.4; s.pitch = m.rx = 1.35; W.input.move.y = 0;

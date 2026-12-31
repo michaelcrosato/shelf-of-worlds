@@ -64,3 +64,6 @@ export function bed(x, z) { const d = z - wall(x), r = sm((15 - abs(d - 2)) / 7)
 // sea grass grows in the lagoon near the islet and in patches elsewhere
 export const meadow = (x, z) => { const y = height(x, z); if (y > -1.4 || y < -8) return 0; const a = sm((26 - hypot(x - ISLET[0] - 8, z - ISLET[1] + 4)) / 9), b = sm((fb(x * .10 + 20, z * .10) - .55) / .1); return min(1, max(a * sm((fb(x * .2, z * .2) - .36) / .12), b * .8)) * sm((z - wall(x) - 14) / 5); };
 void PI; void sqrt;
+// what a button is called in a sentence: its picture, or by touch what it looks like
+const TOUCHED = { photo: 'The big button', near: 'the ring', use: 'the door', up: 'The arrow up', down: 'the arrow down', lamp: 'the lamp button', ping: 'The ring', view: 'Spreading two fingers' };
+export const named = W => k => W.input.chip(k) || TOUCHED[k] || '';

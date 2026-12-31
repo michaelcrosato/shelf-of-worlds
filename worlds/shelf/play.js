@@ -36,7 +36,7 @@ export function own(W, dt) {
   let near = null, bd = .80; if (!W.sat && !W.ride) for (const q of L) { const d = hypot(m.x - q.at.sx, m.z - q.at.sz) + .16 * (1 - cos(m.ry - q.at.sry)); if (d < bd) { bd = d; near = q; } } W.nearest_ = near; W.spots2 = near;
   if (!W.sink && !W.sat && !W.ride) { if (I.pressed('next')) walkTo(W, (W.auto ? W.auto.i : near ? near.i : closest(W)) + (near || W.auto ? 1 : 0)); else if (I.pressed('prev')) walkTo(W, (W.auto ? W.auto.i : near ? near.i : closest(W)) - (near || W.auto ? 1 : 0)); }
   // leaning in: when you stand still before one, facing it
-  const facing = near && cos(m.ry - near.at.sry) > .35, want = near && facing && !W.auto && W.still > .42 && (W.leaned || W.idleLook > .8); if (want && !W.leaned) { W.leaned = near; o.yaw = o.up = 0; greet(W, near); } else if (!want && W.leaned) { W.leaned = null; W.cam.yaw = wrap(near ? near.at.ry : W.cam.yaw); }
+  const facing = near && cos(m.ry - near.at.sry) > .35, want = near && facing && !W.auto && W.still > .42 && (W.leaned || W.idleLook > .8); if (want && !W.leaned) { W.leaned = near; o.yaw = o.up = 0; greet(W, near); } else if (!want && W.leaned) { W.leaned = null; if (W.toldNow) { W.ui.hush(); W.toldNow = false; } W.cam.yaw = wrap(near ? near.at.ry : W.cam.yaw); }
  if (W.sat) sitting(W, dt); if (W.ride) riding(W, dt); if (W.sink) return sinking(W, dt); const shot = W.leaned || W.sat || (W.ride && W.ride.shot);
     if (shot && moved) { const r = W.leaned ? [.75, .42] : W.sat?.r || [1.3, .7]; o.yaw = max(-r[0], min(r[0], o.yaw - I.look.x)); o.up = max(-r[1] * .55, min(r[1], o.up + (W.leaned ? I.look.y : -I.look.y))); } else if (W.leaned && W.idleLook > 2.5) { o.yaw *= exp(-dt * .9); o.up *= exp(-dt * .9); }
   const to = shot ? 1 : 0; W.shotK = (W.shotK || 0) + (to - (W.shotK || 0)) * (1 - exp(-dt * (to ? 3.6 : 5.5))); if (W.shotK < .002) W.shotK = 0; if (shot) W.shot = W.leaned ? () => lean(W, W.lastLean, o) : () => eyes(W, W.lastSeat, o); if (W.leaned) W.lastLean = W.leaned; if (W.sat || W.ride) W.lastSeat = W.sat || W.ride;
@@ -44,7 +44,7 @@ export function own(W, dt) {
 }
 const closest = W => { let b = 0, d = 1e9; for (const q of W.models.L) { const e = hypot(W.me.x - q.at.sx, W.me.z - q.at.sz); if (e < d) { d = e; b = q.i; } } return b; };
 // a few notes of its own as you come to one, and, before you have been there, a line about it
-function greet(W, q) { const w = q.world; W.input.rumble(.08, .16, 40); if (!(W.told ||= new Set()).has(w.id)) { W.told.add(w.id); if (!W.app.cards?.[w.id]) W.ui.say(`<b>${w.title}.</b> ${w.line}`, 6.5); } }
+function greet(W, q) { const w = q.world; W.input.rumble(.08, .16, 40); if (!(W.told ||= new Set()).has(w.id)) { W.told.add(w.id); if (!W.app.cards?.[w.id]) { W.ui.say(`<b>${w.title}.</b> ${w.line}`, 30); W.toldNow = true; } } /* it stays while you lean there, and goes as you turn away */ }
 export function chime(W, q) { const N = q.notes || [67, 71, 74]; N.forEach((n, i) => W.after(.05 + i * .27, () => W.sound.play('mote', { f: 440 * 2 ** ((n - 69) / 12), x: q.at.x, y: q.at.y + .2, z: q.at.z, k: .8 - i * .06 }))); }
 
 // ---- going in: the camera sinks into the model until there is nothing else, and that world opens

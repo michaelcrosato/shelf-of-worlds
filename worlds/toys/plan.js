@@ -43,13 +43,14 @@ export const SIGNAL = { x: -11.2, z: -29.0 }, BELL = { x: -7.6, y: 7.6, z: -36.2
 export const HALT = TRACK.near(3, 28).s; // the train waits here
 export const L6 = line([[4.8, -29.5], [2.2, -29.9], [-1.0, -30.7], [-4.7, -32.3]], false, .25);
 // where the six missing pieces lie, and which bit of the chain wants them
+const STAIR = [[27.0, 0, -15.25], [37.2, 3.7, -15.4], [37.6, 3.5, -18.5], [30.4, 7.2, -18.5], [30.6, 7.0, -21.7], [37.8, 10.6, -21.7], [37.6, 10.4, -24.8], [30.2, 15.0, -24.8], [28.8, 15.0, -28.4]]; // up the drawers, from ruler to ruler
 export const PIECES = [
   { id: 'red', name: 'the red domino', Name: 'The red domino', at: [34.8, .45, -9.6], where: 'in the dolls\' house, where somebody was using it as a table' },
-  { id: 'marble', name: 'the marble', Name: 'The marble', at: [10.4, WINDOW.sill, -44], where: 'on the window sill, behind the cactus' },
-  { id: 'plank', name: 'the plank', Name: 'The plank', at: [-27, BED.top + .3, -27.5], where: 'on top of the bed' },
+  { id: 'marble', name: 'the marble', Name: 'The marble', at: [10.4, WINDOW.sill, -44], where: 'on the window sill, behind the cactus', up: [...STAIR, [15.4, 15, -44.9]] },
+  { id: 'plank', name: 'the plank', Name: 'The plank', at: [-27, BED.top + .3, -27.5], where: 'on top of the bed', up: [[-35.9, 0, 16.6], [-35.9, 11.3, 2.5]] },
   { id: 'matchbox', name: 'the matchbox bridge', Name: 'The matchbox bridge', at: [-26.4, 0, -26.6], where: 'under the bed, near the torch' },
-  { id: 'reel', name: 'the cotton reel', Name: 'The cotton reel', at: [22.4, DESK.top, -37.4], where: 'on the desk, by the lamp' },
-  { id: 'bell', name: 'the bell', Name: 'The bell', at: [-15.4, 6.95, 5.6], where: 'on top of the book tunnel' }];
+  { id: 'reel', name: 'the cotton reel', Name: 'The cotton reel', at: [22.4, DESK.top, -37.4], where: 'on the desk, by the lamp', up: STAIR },
+  { id: 'bell', name: 'the bell', Name: 'The bell', at: [-15.4, 6.95, 5.6], where: 'on top of the book tunnel', up: [[-12.1, 0, 18.6], [-12.4, 4.6, 9.6], [-12.6, 4.8, 7.0]] }]; // up: the way there, from the floor
 export const REDAT = 9; // which domino of the first line is the red one
 
 // ---- the ground. The rug has a soft edge; everything else that can be stood on is a deck of its own

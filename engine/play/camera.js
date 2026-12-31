@@ -2,12 +2,14 @@
 // drifts back behind you when you move and leave it alone, and widens a little with speed.
 const { sin, cos, max, min, abs, PI, exp, hypot } = Math, wrap = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
 export class Follow {
-  constructor(camera, space, o = {}) { this.c = camera; this.space = space; this.yaw = o.yaw || 0; this.pitch = o.pitch ?? .16; this.set(o); this.d = this.dist; this.zoom = 1; this.idle = 9; this.y = null; this.kick = 0; this.shake = 0; this.t = 0; this.fx = 0; this.half = false; }
+  constructor(camera, space, o = {}) { this.c = camera; this.space = space; this.yaw = o.yaw || 0; this.pitch = o.pitch ?? .16; this.set(o); this.d = this.dist; this.zoom = 1; this.idle = 9; this.y = null; this.kick = 0; this.shake = 0; this.t = 0; this.fx = 0; this.half = false; this.to = this.toT = 0; }
   // o: dist, up (height of what it looks at), side (over a shoulder), low/high (pitch limits), fov, lazy (how firmly it goes back behind you)
   set(o) { this.dist = o.dist ?? 4.6; this.up = o.up ?? 1.45; this.side = o.side ?? .35; this.low = o.low ?? -.55; this.high = o.high ?? 1.15; this.fov = o.fov ?? 52; this.lazy = o.lazy ?? 1; this.rest = o.rest ?? .14; this.free = o.free; this.wide = o.wide ?? 7; this.stiff = o.stiff ?? 12; }
   // t: { x, y, z, ry, speed, fast (0..1) }
   update(dt, t, look, zoom, assist = 1) {
     this.t += dt; const c = this.c, moved = abs(look.x) + abs(look.y) > .0006; this.yaw = wrap(this.yaw - look.x); this.pitch = max(this.low, min(this.high, this.pitch + look.y)); this.idle = moved ? 0 : this.idle + dt; if (zoom) this.zoom = max(.45, min(2.2, this.zoom * (1 + zoom * .12)));
+    // a glance (below) turns the view by itself for a moment; any touch of the look stick ends it
+    if (this.toT > 0) { if (moved) this.toT = 0; else { this.toT -= dt; this.idle = 0; this.yaw = wrap(this.yaw + wrap(this.to - this.yaw) * (1 - exp(-dt * 4.5))); } }
     // drift back behind the way you go
     if (this.idle > (this.lazy > 1.5 ? .5 : 1.1) && t.speed > .5 && assist > 0) { const want = wrap(t.ry + PI - this.yaw), side = abs(sin(want)), k = min(1, (this.idle - .5) * .7) * assist * this.lazy * (abs(want) > 2.6 && this.lazy <= 1 ? 0 : 1); this.yaw = wrap(this.yaw + (this.lazy > 1 ? want : Math.sign(want) * min(abs(want), side * 1.2)) * (1 - exp(-dt * 1.35 * k * min(1, t.speed / 3)))); this.pitch += (this.rest + (t.slope || 0) - this.pitch) * (1 - exp(-dt * .8 * k)); }
     if (this.y === null || abs(t.y - this.y) > 3) this.y = t.y; this.y += (t.y - this.y) * (1 - exp(-dt * (this.free ? 30 : 9)));
@@ -20,6 +22,8 @@ export class Follow {
   }
   // half a screen that is very wide and low would see far too much to the sides
   fit(fov, base) { return this.half && this.c.aspect > 1.9 ? min(fov, 2 * Math.atan(1.12 / this.c.aspect) * 180 / PI + (fov - base) * .5) : fov; }
-  snap(t, yaw) { this.yaw = yaw ?? wrap(t.ry + PI); this.y = t.y; this.fx = 1; this.idle = 9; }
+  // turn, smoothly, to what matters now: the view goes to (x, z) as seen from t. off: that much round to one side (the nearer), so that your own back does not hide somebody you talk to
+  glance(t, x, z, off = 0, s = 1.1) { const a = Math.atan2(x - t.x, z - t.z) + PI, d = wrap(this.yaw - a); this.to = wrap(a + (d < 0 ? -off : off)); this.toT = s; }
+  snap(t, yaw) { this.toT = 0; this.yaw = yaw ?? wrap(t.ry + PI); this.y = t.y; this.fx = 1; this.idle = 9; }
 }
 export { wrap };

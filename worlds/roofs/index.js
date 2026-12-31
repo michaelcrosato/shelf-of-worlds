@@ -10,7 +10,7 @@ import { places, moveTrains, trainAt } from './places.js';
 import { air, linen, marks, vanes, moveVanes, catchers, caught, moveCatch, Ribbon, Trail, puff } from './fx.js';
 import { folk, moveFolk } from './folk.js';
 import { HOURS, weather, stormy } from './hours.js';
-import { jobs, skyline, moveJobs, jobStep, drop, things, forget, spot, chainBest, seen } from './jobs.js';
+import { jobs, skyline, moveJobs, jobStep, drop, things, forget, spot, chainBest, seen, ways, via } from './jobs.js';
 import { lay, lanterns, splash, wetFeet, swing, rings, level } from './ground.js';
 import { groove, HORN, PARTY, BOX } from './song.js';
 import '../../engine/audio/flow.js';
@@ -44,15 +44,16 @@ export const world = {
     return hands(W);
   },
   ready(W) {
-    W.eve = new Evening(W); air(W); linen(W); catchers(W); W.catcher0 = W.catcher; W.ribbon = new Ribbon(W); folk(W); jobs(W); mineOnly(W); W.trials = [skyline(W)]; W.crowd.update(.016, W.R.camera); W.tune = ''; W.groove = groove(() => max(W.feet.k, W.trial?.on || W.job ? .34 : 0)); W.horn = HORN({ x: P.PLACES.sax[0], z: P.PLACES.sax[1] });
+    W.eve = new Evening(W); air(W); linen(W); catchers(W); W.catcher0 = W.catcher; W.ribbon = new Ribbon(W); folk(W); jobs(W); ways(W); mineOnly(W); W.trials = [skyline(W)]; W.crowd.update(.016, W.R.camera); W.tune = ''; W.groove = groove(() => max(W.feet.k, W.trial?.on || W.job ? .34 : 0)); W.horn = HORN({ x: P.PLACES.sax[0], z: P.PLACES.sax[1] });
       W.party = PARTY({ x: W.desk[0], z: W.desk[1] }); W.playing = W.quest.items[5].got ? 1 : 0; if (W.playing) W.folk.sax.act = 'sax';
   },
   hello(W) {
     const I = W.input, t = I.device === 'touch', q = W.quest, first = !q.got() && !seen(); W.ui.say(q.done ? '<b>Good evening, courier.</b> No parcels left. The roofs are all yours.' : q.got() ? `<b>Back on the roofs.</b> ${q.left() === 1 ? 'One parcel is' : q.left() + ' parcels are'} still waiting.` :
-          '<b>The night post is open.</b> Take the parcel by the tank and follow the lights.', 7);
-    if (first) W.after(7.5, () => { if (!W.job || W.job.t < 1) W.ui.say(t ? '<b>Push the stick to its rim to sprint.</b> Low walls, ducts and wires look after themselves. Tap jump at the edges.' : `<b>Hold ${I.chip?.('run')} to sprint, press ${I.chip?.('jump')} at an edge.</b> Low walls, ducts and wires look after themselves.`, 8); });
+          '<b>The night post is open.</b> Take the parcel by the tank and follow the lights.', first ? 5 : 7); if (!q.done) W.after(first ? 5 : 1, () => { W.ping = max(W.ping, 7); });
+    // how to run, once there is a moment for it: never over the words that come with a parcel
+    const how = () => { if (W.ui.sayT > 0) return W.after(.5, how); if (!W.quest.got()) W.ui.say(t ? '<b>Push the stick to its rim to sprint.</b> Tap jump at an edge. Walls, ducts and wires look after themselves.' : `<b>Hold ${I.chip?.('run')} to sprint, press ${I.chip?.('jump')} at an edge.</b> Walls, ducts and wires look after themselves.`, 6); }; if (first) W.after(5.3, how);
   },
-  forget, things, spot,
+  forget, things, spot, via,
   on(W, what, a) { const f = HEAR[what]; if (f) f(W, a, W.sound, W.input); },
   step(W, a) { const v = W.me.speed; if (a.x !== undefined && splash(W, a.x, a.y, a.z, min(1, v / 9))) return; if (v > 5.5 && a.x !== undefined) puff(W, a.x, a.y, a.z, v > 7.5 ? 2 : 1, .55); },
   update(W, dt) {
@@ -89,7 +90,7 @@ const HEAR = {
     const m = MOVE[a.name]; if (m) { S.play(m[0], { k: a.name === 'leap' ? .5 : .72 }); I.rumble(m[1], m[2], m[3]); } W.did = NAME[a.name] || a.name; if (a.n > 1) S.play('chainup', { n: a.n, k: a.clean ? 1 : .6 }); if (W.job) { W.job.moves++; if (a.clean) W.job.clean++; }
     if (a.clean && a.name !== 'leap') W.sparks.burst(a.x ?? W.me.x, (a.y ?? W.me.y) + .5, a.z ?? W.me.z, 7, 1.1, [1, .8, .4]); if (a.name === 'roll') puff(W, W.me.x, W.me.y, W.me.z, 9, 1.2); else if (a.name === 'vault' || a.name === 'climb') puff(W, W.me.x, W.me.y + .5, W.me.z, 3, .6);
   },
-  chain(W, a, S) { if (chainBest(W, a.n)) { W.ui.say(`<b>${a.n} moves without stopping.</b> Your longest chain yet.`, 4); S.play('take'); } },
+  chain(W, a, S) { if (chainBest(W, a.n)) { if (!(W.ui.sayT > 0)) W.ui.say(`<b>${a.n} moves without stopping.</b> Your longest chain yet.`, 4); S.play('take'); } },
   land(W, a) { if (a > 3) puff(W, W.me.x, W.me.y, W.me.z, min(10, 2 + a), min(1.4, .5 + a * .07)); },
   slide(W, a, S) { if (a) S.play('scrape'); }, zip(W, a, S) { if (!a) S.play('unhook'); },
   zipping(W, a) { if ((W.zipT = (W.zipT || 0) - a.v * .016) < 0) { W.zipT = .9; W.sparks.burst(a.x, a.y, a.z, 3, 1.6, [1, .7, .25]); } },

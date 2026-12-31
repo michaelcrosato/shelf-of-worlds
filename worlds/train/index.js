@@ -21,12 +21,12 @@ import { doors, panes, moveDoors } from './doors.js';
 import { outside, tenderShell, cab, works, CHIMNEY, HEAD } from './engine.js';
 const { max, min, abs, PI } = Math, ease = (dt, k) => 1 - Math.exp(-dt * k);
 // the order in which the country comes: a set way out of the station, then whatever the hills have, never the same twice running
-const FIRST = ['halt', 'wood', 'lake', 'tunnel', 'gorge', 'open', 'wood', 'farm', 'cut', 'river', 'open', 'wood2'], AFTER = ['wood', 'open', 'gorge', 'wood2', 'lake', 'river', 'farm', 'cut', 'wood', 'halt', 'tunnel', 'open', 'wood2', 'lake'];
+const FIRST = ['halt', 'wood', 'tunnel', 'lake', 'gorge', 'open', 'wood', 'farm', 'cut', 'river', 'open', 'wood2'], AFTER = ['wood', 'open', 'gorge', 'wood2', 'lake', 'river', 'farm', 'cut', 'wood', 'halt', 'tunnel', 'open', 'wood2', 'lake'];
 
 export const world = {
   schemes: ['walk', 'stoke', 'mail', 'rest'], people: 28, bounds: P.BOUNDS, ground: P.kind, start: P.START, env: [0, 1.6, 10],
   surfaces: ['snow', 'rock', 'ice', 'ashlar', 'timber', 'wood', 'oak', 'plastic', 'pile', 'fabric', 'knit', 'card', 'panel', 'brick', 'bark', 'hedge', 'tile', 'rubber'],
-  hero: { body: 'coat', legs: 'pants', shoe: 'boot', hair: 'side', hat: '', bag: '', top: [.05, .11, .20], trim: [.95, .70, .28], pants: [.04, .06, .11], accent: [.05, .11, .20], hairc: [.12, .06, .035], glow: [.9, .6, .2], glowPower: 0, skin: [.62, .38, .26] },
+  hero: { body: 'coat', legs: 'pants', shoe: 'boot', hair: 'side', hat: '', bag: '', top: [.07, .17, .34], trim: [.95, .70, .28], pants: [.07, .10, .19], accent: [.07, .17, .34], hairc: [.17, .085, .045], glow: [.9, .6, .2], glowPower: 0, skin: [.62, .38, .26] },
   crowd: { light: 'both', cast: false }, walk: { walk: 1.7, run: 3.7, sprint: 5.6 }, camera: { walk: { dist: 2.7, up: 1.50, side: .22, rest: .06, fov: 62, low: -.45, high: .55 } },
   look: R => { const pass = new Passing(R, { joints: P.JOINT, windows: P.WIN, half: P.OUT, at: 546, ahead: R.quality.cap < 1e6 ? 3 : 4, behind: 2 }); pass.sun.set(...P.MOON).normalize(); return { pass, dress: (m, o) => pass.dress(m, o), light: 'both', snow: 1,
     sky: { zen: [.006, .014, .050], hor: [.030, .056, .130], gnd: [.03, .05, .10], glow: [.07, .11, .20], disk: [1.5, 1.46, 1.30], sun: P.MOON, k: [2.6, 9, 5, 9], stars: 1.7, moon: 1.6, ambient: 1.35, clouds: { cover: .32, tall: 1.0, thick: .8, lit: [.24, .30, .44], dark: [.025, .04, .085], seed: 8, drift: .0003 } },
@@ -41,7 +41,7 @@ export const world = {
   },
   weather(W, v, dt, S) { const p = W.pass || W.look.pass; p.sun.set(...S.cur.sun).normalize(); W.day = v.day; if (W.flakes) W.flakes.amount.value = v.snow; p.u.uLampC.value.set(3.6, 2.0, .80).multiplyScalar(1 - .6 * v.day); },
   *build(W) {
-    const R = W.R, pass = W.pass = W.look.pass; W.speed = W.want = 0; W.outside = false; W.fixed = null; pass.dome(); pass.next = (i, b) => way(W, i, b); yield 'Raising the mountains'; country(W, pass); yield; skyline(W, pass); yield; pass.go(0, 0); pass.aim(P.START[1]); yield 'Coupling the carriages';
+    const R = W.R, pass = W.pass = W.look.pass; W.speed = W.want = 0; W.outside = false; W.fixed = null; pass.dome(); pass.next = (i, b) => way(W, i, b); yield 'Raising the mountains'; yield* country(W, pass); yield; skyline(W, pass); yield; pass.go(0, 0); pass.aim(P.START[1]); yield 'Coupling the carriages';
     // ---- the train
     const S = W.space, K = P.CARS.map((c, i) => ({ g: new Geo(i + 3), h: new Geo(i + 30), L: [] })), shells = W.shells = []; for (let i = 0; i < 7; i++) { const g = new Geo(i + 60); if (i < 5) shell(g, P.CARS[i], i); else if (i === 5) tenderShell(g); else outside(g); shells.push(W.add(g, { light: 'sun', pass: 'shell', rooms: 1, snow: 1, cast: false, auto: true })); yield; }
     const fit = [lounge, sleeper, dining, kitchen, van, tender, cab]; W.rooms = []; for (let i = 0; i < 7; i++) { fit[i](K[i], S); const G = W.group(), o = { light: 'both', cast: false, auto: true, bump: .6, parent: G }; W.add(K[i].g, { ...o, pass: 'in' }); if (K[i].h.p.length) W.add(K[i].h, { ...o, pass: 'hang' }); W.rooms.push(G); yield i === 2 ? 'Polishing the brass' : undefined; }
@@ -60,11 +60,12 @@ export const world = {
   join(W) { capped(W.me); W.ui.say('<b>Two stewards tonight.</b> Everything can be done by either. In the cab, one fires and the other drives.', 6); },
   things: W => [climbRow(W), teaRow(W), mailRow(W), ...smallRows(W)],
   ready(W) { capped(W.me); W.fadeTo = f => { if (W.fadeQ?.f) return; W.fadeQ = { t: 0, f, who: W.who }; }; W.cam.pitch = .04; if (W.jolted) { W.speed = W.want = 21; W.pass.s = W.pass.hole + 300; } },
-  hello(W) { const q = W.quest; if (q.done) return W.ui.say('<b>Good evening, steward.</b> All is well on the Nightjar. The cab, the tea and the mail are yours.', 7); if (W.jolted) return W.ui.say(`<b>Back on duty.</b> ${q.left()} lost things are still about.`, 6); W.ui.say('<b>The Nightjar, five past two in the morning.</b> Your first night as steward. The whole train is asleep, or ought to be.', 8); W.after(5, () => { if (W.live) { W.sound.play('steamwhistle'); W.want = 21; } }); W.after(11, () => W.live && !W.jolted && say(W, 'Petra, on the speaking tube', 'Is that the new steward? Welcome aboard. Have a walk through. Say good evening to people. It will be a quiet night.', 9)); },
+  hello(W) { const q = W.quest; if (q.done) return W.ui.say('<b>Good evening, steward.</b> All is well on the Nightjar. The cab, the tea and the mail are yours.', 7); if (W.jolted) return W.ui.say(`<b>Back on duty.</b> ${q.left()} lost things are still about.`, 6); W.ui.say('<b>The Nightjar, five past two in the morning.</b> Your first night as steward. The whole train is asleep, or ought to be.', 8); W.after(3, () => { if (W.live) { W.sound.play('steamwhistle'); W.want = 21; } }); W.after(8.2, () => { W.ping = max(W.ping, 9); }); W.after(8.2, () => W.live && !W.jolted && say(W, 'Petra, on the speaking tube', 'Is that the new steward? Welcome aboard. Walk through to the lounge, and say good evening to people. It will be a quiet night.', 8)); },
   forget(W) { forgetStory(W); for (const k of ['tea', 'mail', 'comet']) write(k, null); },
   sounds(W) {
     const S = W.sound; S.scene({ room: 'cabin', key: 2, packs: ['rails', 'toys'], music: 1 }); S.loop('in', 'wheels', { k: 1 }); S.loop('out', 'wheelsout', { k: .9 }); S.loop('tunnel', 'tunnel', { k: .9 }); S.loop('steam', 'steam', { x: 0, z: 108, k: 1, near: 14 }); S.loop('wind', 'wind', { k: .5 }); S.loop('fork', 'forkhum', { x: W.items[3].x, z: W.items[3].z, k: 1, near: 1.6 }); S.loop('snore', 'snore', { x: -1, z: 28.5, k: 1, near: 1.4 }); S.loop('stove', 'fire', { x: 1.3, z: 88.9, k: .5, near: 1.4 }); S.loop('range', 'boil', { x: -1.3, z: 69.3, k: .4, near: 1.6 }); S.loop('plough', 'ploughing', { k: 1 }); S.rate('plough', 0); W.skies.list = (f => () => f().filter(q => q.id !== 'dawn' || W.earned))(W.skies.list.bind(W.skies)); S.loop('talk', 'crowd', { x: -1, z: 8.4, k: .3, near: 2.5 }); W.tune = () => S.song(W.dawn ? MORNING(W) : NIGHT(W)); W.tune(); hear(W);
   },
+  via: (W, it) => W.outside ? null : W.paths.to(W.me, it),
   spot: W => W.quest.done && !W.earned ? { x: 0, z: P.CABZ, up: 1.6 } : null,
   close(W) { W.pass.undome(); W.R.mOut.uniforms.uFade.value = 1; for (const f of FOLK) f.p = f.spot = null; /* the list outlives this world, so it may not hold on to it */ }
 };

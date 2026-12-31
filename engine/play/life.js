@@ -47,10 +47,11 @@ const HALF = new THREE.Matrix4().makeRotationY(PI);
 export class Spots {
   constructor(W) { this.W = W; this.list = []; this.now = null; }
   // o: { x, z, y, r, label: string or () => string, use(spot), when(): bool }
+  // pull: metres by which it counts as nearer than it is, so that what the story is about comes before a window or a stool beside it
   add(o) { this.list.push(o); return o; }
   remove(o) { this.list = this.list.filter(s => s !== o); if (this.now === o) this.now = null; }
   // but: a pattern of labels to pass over, for a second player who only walks along
-  update(at, ry, but) { let best = null, bd = 1e9; for (const s of this.list) { const x = s.x ?? s.at?.x, z = s.z ?? s.at?.z, dx = x - at.x, dz = z - at.z, d = hypot(dx, dz); if (d > (s.r || 1.6) || abs((s.y ?? at.y) - at.y) > (s.tall || 2) || (s.when && !s.when()) || but && but.test(this.label(s))) continue; const f = d < .7 ? .3 : (dx * sin(ry) + dz * cos(ry)) / d, q = d * (1.4 - f * .6) - (s === this.now ? .25 : 0); if (q < bd) { bd = q; best = s; } } this.now = best; return best; }
+  update(at, ry, but) { let best = null, bd = 1e9; for (const s of this.list) { const x = s.x ?? s.at?.x, z = s.z ?? s.at?.z, dx = x - at.x, dz = z - at.z, d = hypot(dx, dz); if (d > (s.r || 1.6) || abs((s.y ?? at.y) - at.y) > (s.tall || 2) || (s.when && !s.when()) || but && but.test(this.label(s))) continue; const f = d < .7 ? .3 : (dx * sin(ry) + dz * cos(ry)) / d, q = d * (1.4 - f * .6) - (s === this.now ? .25 : 0) - (s.pull || 0); if (q < bd) { bd = q; best = s; } } this.now = best; return best; }
   label(s = this.now) { return s ? typeof s.label === 'function' ? s.label() : s.label : ''; }
 }
 // finding things: a count, a line of words, and where the nearest one is
@@ -60,7 +61,12 @@ export class Quest {
   got() { return this.items.length - this.left(); }
   take(it) { if (it.got) return; it.got = true; this.save(); this.o.take?.(it, this); if (!this.left() && !this.done) { this.done = true; this.o.finish?.(this); } }
   save() { try { localStorage.setItem(this.id, JSON.stringify(this.items.filter(i => i.got).map(i => i.i))); } catch { } }
-  reset() { this.items.forEach(i => { i.got = false; }); this.done = false; this.save(); this.o.reset?.(this); }
+  // somebody new is shown the way: once at the start, and again when nothing has been found for a while (s seconds). A world that wants this calls it every frame in which it fits
+  lead(dt, s = 50) {
+    const W = this.W, was = this.led; let n = 0; for (const it of this.items) if (it.got) n++; if (was !== n) { this.led = n; this.leadT = n === this.items.length ? 6 : was === undefined ? n ? 6 : 2.5 : s; } if (W.ping > 0 || W.trial?.on || n === this.items.length && !W.def.spot?.(W)) return;
+    if ((this.leadT -= dt) <= 0) { this.leadT = s; W.ping = 9; W.goal(); }
+  }
+  reset() { this.items.forEach(i => { i.got = false; }); this.done = false; this.led = undefined; this.save(); this.o.reset?.(this); }
   text() { return this.done ? this.o.after : this.o.words; }
   nearest(p) { let b = null, d = 1e9; for (const it of this.items) { if (it.got || (it.when && !it.when())) continue; const e = hypot(it.x - p.x, it.z - p.z); if (e < d) { d = e; b = it; } } return b ? { it: b, d } : null; }
 }

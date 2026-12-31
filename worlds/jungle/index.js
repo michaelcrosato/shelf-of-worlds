@@ -8,7 +8,7 @@ import { motes, Sparks } from '../../engine/gfx/weather.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import '../../engine/audio/shore.js';
 import '../../engine/audio/wild.js';
-import { MAP, BOUNDS, VINES, RIVER, FALL, WELL, LOG, NEST, BOUGH, TB, TC, TD, ROPE, SLIDE, BRIDGE, LEDGE, T, HALL, height, kind, path, river, built, field, fbm, smooth, bridgeY } from './plan.js';
+import { MAP, BOUNDS, PATHS, VINES, RIVER, FALL, WELL, LOG, NEST, BOUGH, TB, TC, TD, ROPE, SLIDE, BRIDGE, LEDGE, T, HALL, height, kind, path, river, built, field, fbm, smooth, bridgeY } from './plan.js';
 import { look } from './light.js';
 import { land, loose } from './land.js';
 import { waters } from './water.js';
@@ -21,6 +21,7 @@ import { wake, wakeStep } from './wake.js';
 import { HOURS, weather, tinted } from './hours.js';
 import { TUNE, phraseNote } from './song.js';
 import { hide } from '../../engine/play/cat.js';
+import { Way } from '../../engine/play/way.js';
 const { PI, min, max, abs, hypot, sin, cos, floor } = Math, LEAF = [.30, .62, .16], DROP = [.62, .74, .74], EARTH = [.42, .36, .24];
 
 export const world = {
@@ -40,8 +41,8 @@ export const world = {
     hide(W, 'jungle', [{ x: -7.6, y: 17.6, z: -11.9, ry: .5, pose: 'sit', tight: true }], { meet: [7.4, 100.6, .3], hint: 'It sits by the great stair of the temple, as if the stone round it had been carved for that.' }); return {};
   },
   first(W) { W.feet = new Foot(W.me, W); W.input.touch && (W.input.touch.keep = true); return W.feet; },
-  ready(W) { const R = W.R; W.forest = { update: () => W.see() }; W.see = () => { const c = R.camera, f = R.focus || c.position, k = R.quality.lod; W.inside.visible = seesIn(c.position); { const p = c.position; W.flies.visible = W.night > .3 || p.y < 21.5 && p.x > -24 && p.x < 24 && p.z > -50 && p.z < 2; } W.grove.update(c, f); W.thicket.update(c, f); W.grass.update(c, W.me); void k; }; W.see(); W.trials = [treetop(W)]; },
-  hello(W) { const n = W.court.count(); W.after(1.2, () => { if (!W.show && !W.trial) W.ui.say(W.awake ? '<b>Morning again.</b> The temple is awake, and the way to its top is open.' : n ? `<b>Morning.</b> ${['', 'One stone face has', 'Two stone faces have', 'Three stone faces have', 'All four faces have'][n]} the sun already.` : '<b>First light.</b> Something very old is asleep under those trees. Somebody is drawing it, over there on the left.', 6); }); if (n === 4 && !W.awake) W.after(6, () => W.wakeUp()); },
+  ready(W) { const R = W.R; W.forest = { update: () => W.see() }; W.see = () => { const c = R.camera, f = R.focus || c.position, k = R.quality.lod; W.inside.visible = seesIn(c.position); { const p = c.position; W.flies.visible = W.night > .3 || p.y < 21.5 && p.x > -24 && p.x < 24 && p.z > -50 && p.z < 2; } W.grove.update(c, f); W.thicket.update(c, f); W.grass.update(c, W.me); void k; }; W.see(); W.trials = [treetop(W)]; W.paths = new Way(W, LINES()); }, via: (W, it) => W.paths.to(W.me, it),
+  hello(W) { const n = W.court.count(); W.after(1.2, () => { if (!W.show && !W.trial) W.ui.say(W.awake ? '<b>Morning again.</b> The temple is awake, and the way to its top is open.' : n ? `<b>Morning.</b> ${['', 'One stone face has', 'Two stone faces have', 'Three stone faces have', 'All four faces have'][n]} the sun already.` : '<b>First light.</b> A very old temple is asleep over there. Somebody is drawing it, just on your left.', 6); }); if (n < 4) W.after(8.2, () => { if (!W.trial) W.ping = max(W.ping, 9); }); /* and the way there shows by itself, once */ if (n === 4 && !W.awake) W.after(6, () => W.wakeUp()); },
   forget(W) { forgetCourts(); store('pw:jungle:sat', null); W.trials?.forEach(t => t.forget()); },
   things: W => [{ name: 'Nine songs', state: W.songs.count() === 9 ? 'Done' : `${W.songs.count()} of 9`, help: W.songs.count() === 9 ? 'You know every bird here, and the tune they make between them.' : 'Nine kinds of small bird each know one bar of a tune. Stand still near one and it sings. Choose this to be shown the nearest one you have not heard.', go: () => { W.birdPing = 9; W.ping = 9; } },
     { name: 'Sit at the very top', state: W.sat ? 'Done' : '', help: W.awake ? 'The stair is out. Go up, and sit with your feet over the edge.' : 'There is no way up there yet.' }],
@@ -55,7 +56,7 @@ export const world = {
     const inn = me.y < 16 && me.x > -21.5 && me.x < 20.6 && me.z > -47.5 && me.z < -8 && !(me.x > -16 && me.z > -21) ? 1 : 0; W.inn = (W.inn || 0) + (inn - (W.inn || 0)) * min(1, dt * 2); S.rate('insects', (.55 + .35 * (W.night || 0)) * (1 - .8 * (W.raining || 0)) * (1 - W.inn * .9)); S.rate('leaves', .8 * (1 - W.inn)); S.rate('shower', (W.raining || 0) * (1 - W.inn * .7)); S.rate('fall', 1 + .5 * (W.raining || 0)); S.rate('drips', W.inn); if (W.inn > .5 !== !!W.inRoom && !W.who.n) { W.inRoom = W.inn > .5; S.scene({ room: W.inRoom ? 'temple' : 'trees' }); } let rd = 99; for (let i = 0; i < RIVER.length; i += 2) rd = min(rd, hypot(RIVER[i][0] - me.x, RIVER[i][1] - me.z)); S.rate('river', max(0, 1 - rd / 42) * (1 - W.inn)); S.rate('court', max(0, 1 - hypot(me.x + 47, me.z + 18) / 22) * (.35 + .65 * (W.court.flow[1] + W.court.flow[3]) / 2)); S.rate('spray', W.mover === W.feet.slider ? W.slip || 0 : 0, W.slip || 0);
   },
   on(W, what, a) {
-    const S = W.sound, me = W.me; if (what === 'grab') { S.play('rustle', { k: .35 + .65 * a.k }); if (a.k > .5 || Math.random() < .5) W.bits.burst(a.x, a.y, a.z, a.k > .5 ? 10 : 3, .45, LEAF); if (a.k < 1) W.input.rumble(.06, .12, 26); if (a.k === 1) once(W, 'climb', `<b>You have hold.</b> Push to climb. ${W.input.chip('jump') || 'Jump'} leaps, ${W.input.chip('use') || 'Use'} lets go.`); }
+    const S = W.sound, me = W.me; if (what === 'grab') { S.play('rustle', { k: .35 + .65 * a.k }); if (a.k > .5 || Math.random() < .5) W.bits.burst(a.x, a.y, a.z, a.k > .5 ? 10 : 3, .45, LEAF); if (a.k < 1) W.input.rumble(.06, .12, 26); if (a.k === 1) { W.cam.glance(me, me.x + sin(me.ry), me.z + cos(me.ry), .12); /* you look at what you hold */ } if (a.k === 1) once(W, 'climb', `<b>You have hold.</b> Push to climb. ${W.input.chip('jump') || 'Jump'} leaps, ${W.input.chip('use') || 'Use'} lets go.`); }
     else if (what === 'catch') { S.play('creak'); S.play('rustle', { k: .8 }); W.bits.burst(a.x, a.y, a.z, 14, .6, LEAF); once(W, 'swing', `<b>Hold on.</b> Keep pushing the way you want to go to swing higher, then ${W.input.chip('jump') || 'jump'} at the top of it.`); }
     else if (what === 'release') { S.play('rush', { k: .5 + .5 * a.k }); S.play('jump', { k: .7 }); } else if (what === 'rush') S.play('rush', { k: .22 + .5 * a.k }); else if (what === 'mantle') { S.play('heave', { k: .8 }); W.bits.burst(a.x, a.y + .05, a.z, 7, .4, EARTH); }
     else if (what === 'splash') { S.play('splash', { k: .35 + a.k }); W.drops.burst(a.x, a.y + .08, a.z, floor(18 + 60 * a.k), .8 + a.k * 1.5, DROP); W.ring(a.x, a.z, .6 + a.k); if (a.k > .5) once(W, 'swim', '<b>Cold, and very clear.</b> Look for roots down the banks, or the shallow shore, to get out.'); } else if (what === 'stroke') { S.play('splash', { k: .10 + .12 * a.k }); W.ring(a.x, a.z, .5); } else if (what === 'surface') S.play('splash', { k: .2 });
@@ -76,6 +77,9 @@ function person(W, dt) {
     if (W.rise > 0) { W.rise -= dt; if (!W.input.steering || W.rise <= 0) { W.rise = 0; me.busy = false; } }
     if (W.sitting) { me.act = 'bench'; me.speed = 0; Object.assign(me, SEAT, { x: SEAT.x - W.who.n * .95 }); W.sitT = (W.sitT || 0) + dt; if (W.sitT > .6 && (W.input.steering || W.input.pressed('jump'))) { W.sitting = false; W.rise = .9; me.act = ''; me.z -= 1.5; me.y = 35; W.input.eat?.('jump'); } }
 }
+// every way on foot and by hand: the trodden paths, the long run through the trees (its slide goes one way), into the hall, round both courts, and up the back stair
+const LINES = () => { const slide = Object.assign([[27.6, 62.6, TD.y], [19.2, 60.2, 18.6], [8.6, 54.3, 12]], { one: 1 }), n = RUN.findIndex(p => p[0] === 27.6), e = RUN.findIndex(p => p[0] === -69.7); return [...PATHS, [[8, 98.6], [21, 99], ...RUN.slice(0, n + 1)].map(floorY), slide, [[8.6, 54.3, 12], ...RUN.slice(n + 3, e + 1).flatMap(p => p[0] === -5.4 ? [[0, -12.8, 16.5], [0, -14.8, 23], p] : [p]) /* the roots are climbed in the middle */].map(floorY), Object.assign(RUN.slice(e).map(floorY), { one: 1 }), [[-6, 10.6], [-14, 2, 10], [-19, -3.5, 10], [-19, -14, 10], [-19, -29, 10], [-16, -31, 10], [-10, -31, 10], [-3, -33.6, 10], [4, -36, 10], [9.6, -40.1, 10]], [[-3, -33.6, 10], [-8.9, -42.6, 10]], [[-33, -20], [-36.4, -17.6], [-41, -18, 7.05], [-41.2, -23.9, 7.05]], [[-41, -18, 7.05], [-44.4, -14.4, 7.05], [-50.4, -14.4, 7.05], [-50.6, -23.9, 7.05]], [[44, -4], [49, -12], [53, -13]]]; };
+const floorY = p => [p[0], p[1], p[2] ?? (abs(p[0] - BRIDGE.x) < 1.5 && p[1] < BRIDGE.z0 + 28 && p[1] > BRIDGE.z0 ? bridgeY(p[1]) : height(p[0], p[1]))];
 const once = (W, k, t) => { if (W.onceSaid[k] || W.trial || W.show) return; W.onceSaid[k] = 1; if (store('pw:jungle:told:' + k)) return; store('pw:jungle:told:' + k, '1'); W.ui.say(t, 6); };
 // a few words the first time you come to a place
 function hints(W) {

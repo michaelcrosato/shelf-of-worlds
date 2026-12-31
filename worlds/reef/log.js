@@ -1,7 +1,7 @@
 // The sea log: a camera in your hand, twenty one kinds of living things to find, and a page for each with your own picture on it.
 import * as THREE from 'three';
 import { Lens } from '../../engine/play/lens.js';
-import { VENTS, CLAM, height } from './plan.js';
+import { named, VENTS, CLAM, height } from './plan.js';
 const { sin, cos, max, min, abs, hypot, round, floor, tan, PI } = Math, sm = t => { t = max(0, min(1, t)); return t * t * (3 - 2 * t); }, KEY = 'pw:reef:log';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 // if the device has no room left, the names are kept and the pictures go
@@ -61,7 +61,7 @@ function shot(W, b, pic) {
   if (first && n === 1) W.after(7, () => W.ui.say('Your pictures are in the <b>Sea log</b>, under To do. Closer, nearer the middle and doing something is worth more stars.', 7));
 }
 export function log(W) { W.log = { L: read() }; W.lens = new Lens(W, W.swim, { see: judge, shot, done: W => { W.board(W.swim, true); W.sound.play('ui'); } }); }
-export function openLens(W) { W.board(W.lens, true); W.sound.play('ui'); if (!W.lensSaid) { W.lensSaid = 1; const c = k => W.input.chip(k); W.ui.say(`${c('photo')} takes the picture, ${c('near')} looks closer, ${c('use')} puts the camera away. Fish mind you less while you look through it.`, 7); } }
+export function openLens(W) { W.board(W.lens, true); W.sound.play('ui'); if (!W.lensSaid) { W.lensSaid = 1; const c = named(W); W.ui.say(`${c('photo')} takes the picture, ${c('near')} looks closer, ${c('use')} puts the camera away. Fish mind you less while you look through it.`, 7); } }
 export const logCount = W => Object.keys(W.log.L).filter(k => BY[k]).length;
 export const logPage = W => LIFE.map(k => { const g = W.log.L[k.id]; return { name: g ? k.name : 'Not seen yet', help: g ? `${k.line} Best caught ${k.act}.` : k.where + '.', state: g ? '★'.repeat(g.s) + '☆'.repeat(5 - g.s) : '', dim: !g, pic: g?.p && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(g.p) ? `<img alt="" src="${g.p}">` : g ? '<span>★</span>' : '<span>?</span>' }; });
 export function forgetLog(W) { try { localStorage.removeItem(KEY); } catch { } if (W?.log) W.log.L = {}; }

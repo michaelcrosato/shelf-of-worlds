@@ -7,7 +7,7 @@ import { wrap } from './camera.js';
 const { sin, cos, max, min, abs, hypot, atan2, exp, PI, sqrt } = Math, ease = (dt, k) => 1 - exp(-dt * k);
 SCHEMES.paws ||= { title: 'On four paws', move: 'Trot, push further to run', actions: {
   run: { keys: ['ShiftLeft', 'ShiftRight'], pad: [10, 7], label: 'Gallop', toggle: [10] }, jump: { keys: ['Space'], pad: [0], label: 'Leap. While you creep: pounce', touch: { kind: 'press', icon: 'jump', slot: 0 } },
-  creep: { keys: ['KeyC', 'KeyZ'], pad: [1, 5], label: 'Creep', touch: { kind: 'hold', icon: 'down', slot: 2 } }, nose: { keys: ['KeyR', 'KeyX'], mouse: [2], pad: [6, 2], label: 'Follow your nose', touch: { kind: 'hold', icon: 'eye', slot: 3 } },
+  creep: { keys: ['KeyC', 'KeyZ'], pad: [1, 5], label: 'Creep', touch: { kind: 'hold', icon: 'down', slot: 2 } }, nose: { keys: ['KeyR', 'KeyX'], mouse: [2], pad: [6, 2], label: 'Follow your nose', touch: { kind: 'hold', icon: 'nose', slot: 3 } },
   use: { keys: ['KeyE', 'KeyF', 'Enter'], mouse: [0], pad: [3], label: 'Use', touch: { kind: 'lift', icon: 'use', slot: 1, context: true } } } };
 export class Paws {
   scheme = 'paws'; camera = { dist: 2.2, up: .50, side: .34, low: -.22, high: 1.15, rest: .27, lazy: 1, wide: 13, fov: 54, stiff: 12 };

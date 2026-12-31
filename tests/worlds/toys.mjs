@@ -11,7 +11,7 @@ const by = (b, d = 1.6) => { for (const a of [0, 1.6, 3.1, 4.7, .8, 2.4, 3.9, 5.
 // steer the racer round the course as a player would
 const steer = () => { const c = W.car, q = along(W, c), a = COURSE.at(q.s + 3 + c.v * .30, {}), b = COURSE.at(q.s + 3 + c.v * .8, {}), h = COURSE.at(q.s, {}); return { st: Math.max(-1, Math.min(1, -wrap(Math.atan2(a.x - c.x, a.z - c.z) - c.ry) * 2.2)), want: Math.max(6.5, 17 - Math.abs(wrap(b.ry - h.ry)) * 9), v: c.v }; };
 if (how === 'pad') {
-  const p = P.pad(), use = (s = .05) => P.tap(p, 3, s); P.tap(p, 0); P.run(1.5); ok(!L.awake, 'the room is at rest when you arrive', L.awake); ok(/six/.test(P.$('#goal').textContent), 'the goal is on show', P.$('#goal').textContent); const D = ch.lines[0];
+  const p = P.pad(), use = (s = .05) => P.tap(p, 3, s); P.tap(p, 0); P.run(1.5); ok(!L.awake, 'the room is at rest when you arrive', L.awake); ok(/red domino/.test(P.$('#goal').textContent), 'the goal is on show', P.$('#goal').textContent); const D = ch.lines[0];
   // a push before it is mended: it stops at the gap, and stands up again by itself
   go(D[0].x - 1.5, D[0].z + 1.0, 3, [D[0].x, D[0].z]); ok(/Push a domino/.test(prompt()), 'the first domino can be pushed', prompt()); use(); P.run(4); const n = D.filter(b => !b.off && ch.fell(b)).length; ok(n === 9, 'the line falls as far as the gap', n); ok(/stops/.test(said()), 'and says so', said()); go(2, 17); P.run(9);
     ok(ch.state === 'ready' && !D.some(b => !b.off && ch.fell(b)), 'then the dominoes stand up again', ch.state); ok(D.every(b => b.off || near(b.x, b.home[0]) && b.up > .99), 'each where it was');

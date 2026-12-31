@@ -42,8 +42,8 @@ export const world = {
   first(W) { const p = W.paint; p.flood({ ...P.ZONES.start, noise: P.noise, tone: P.tone, now: 1, over: 1, wet: 0 }); p.dab(-60, 34, 2.2, C.red, .8, 0); p.dab(-57, 36, 1.3, C.red, .7, 0); p.dab(-20, -20, 2.0, C.yellow, .8, 0); p.dab(P.CHILD.x, P.CHILD.z, 2.4, C.yellow, 1, 0); p.dab(P.SAILOR.x, P.SAILOR.z, 1.3, C.blue, 1, 0); for (const [a, e, r, m] of [[.52, .42, .5, .75], [.60, .30, .35, .65], [.45, .55, .5, .7], [.40, .34, .3, .55], [.68, .5, .4, .5], [.56, .75, .6, .7]]) p.air(a, e, r, C.blue, m); p.settle(); },
   // steps in water throw it up; a step in fresh paint leaves a little of it further on
   step(W, a) { if (a.kind === 'water') W.drops.burst(a.x, a.y + .72, a.z, 5, .7 + a.k, { c: C.blue, s: .05, life: .5, vx: sin(a.ry) * a.k, vz: cos(a.ry) * a.k }); else if (W.paint.at(a.x, a.z).w > .3 && a.k > .5) W.drops.burst(a.x, a.y + .05, a.z, 2, .8, { c: W.paint.at(a.x, a.z).c, s: .03, life: .5 }); },
-  hello(W) { const n = W.quest.got(); if (W.story.bird) W.ui.say('Your valley. The colours are where you left them.'); else if (n) W.ui.say(W.story.line() + '.'); else W.ui.say(`Somebody began to paint this valley, and stopped. <b>You have the brush.</b> Down by the shore stands a sailor who could use you.`, 9); },
-  ready(W) { W.cam.pitch = .10; W.feet = W.feet instanceof Brush ? W.feet : new Brush(W.me, W); W.board(W.feet, true); W.cam.snap(W.me); },
+  hello(W) { const n = W.quest.got(); if (W.story.bird) W.ui.say('Your valley. The colours are where you left them.'); else if (n) W.ui.say(W.story.line() + '.'); else W.ui.say(`Somebody began to paint this valley, and stopped. <b>You have the brush.</b> Down by the shore stands a sailor who could use you.`, 7); if (!W.story.bird) W.after(n ? 1 : 7.2, () => { W.ping = max(W.ping, 9); }); },
+  ready(W) { globalThis.document?.documentElement?.classList?.add('paper'); /* white words on white paper: they get a dark label (ui.css) */ W.cam.pitch = .10; W.feet = W.feet instanceof Brush ? W.feet : new Brush(W.me, W); W.board(W.feet, true); W.cam.snap(W.me); },
   join(W) { W.feet = new Brush(W.me, W); if (W.pots.blue) W.feet.pot = 1; W.feet.show0(); W.board(W.feet, true); W.me.live = 1; },
   leave(W) { W.feet.G.visible = false; },
   things: W => [{ name: 'Wash it all clean', help: 'A shower over the whole valley. Everything can be painted again.', state: '', go: () => world.shower(W) }, W.slips.row(), { name: 'Little woods', help: 'Lay blue on yellow, and see what comes up.', state: W.wood.L.length ? `${W.wood.L.length} trees` : '' }, { name: 'Red in the sky', help: 'Look up over the hills, hold the brush, and paint the sky. It takes the hint.', state: '' }],
@@ -71,5 +71,5 @@ export const world = {
     const ghost = () => { const g = new Geo(2); g.push(0, 1.5, 0).sphere(.15, 10, 8).pop(); g.push(0, .9, 0, 0, 0, 0, [.8, 1.7, .5]).sphere(.3, 10, 8).pop(); g.tube([[.1, 1.1, .3], [.1, .1, 1.3]], .05, 6); return phantom(W, g.geometry(), [.35, .55, .95]); };
     const dry = () => W.all(() => { if (W.feet) W.feet.always = false; }); const t = new Trial(W, { id: 'wet', title: 'Before it dries', words: 'One wet line, from the pass down to the lake', look: 'gate', gates: G, medals: [68, 76, 92], foot: true, beside: 1.5, body: () => W.me, ghost, go, end: dry, finish: dry }); W.trials = [t];
   },
-  close(W) { if (W.paint.dirty && !W.gone) store('map', W.paint.save()); W.paint.end(W.R); }
+  close(W) { globalThis.document?.documentElement?.classList?.remove('paper'); if (W.paint.dirty && !W.gone) store('map', W.paint.save()); W.paint.end(W.R); }
 };

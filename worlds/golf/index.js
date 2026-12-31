@@ -46,14 +46,14 @@ export const world = {
     motes(W.R, { count: 300, size: .012, fall: .03, sway: .4, box: 20, color: [1, .90, .72], alpha: .5, wind: 0 }); return {};
   },
   ready(W) { const G = W.golf, g = W.g = G.mine = G.player(0); g.putt = new Putt(W, W.me); g.card = read('card', []) || []; W.trials = [G.against()]; story(W, G); G.spots(); if (G.quest.done) G.ten?.light(true); },
-  hello(W) { const q = W.quest, n = q.got(); W.goal(); W.ui.say(n === 0 ? '<b>Somebody has built nine small worlds on a table, and a hole in each.</b> Your ball is on the first tee.' + (W.input.device === 'touch' ? '' : ` ${W.input.chip('use')} takes you to it.`) : n < 9 ? `<b>Back at the table.</b> ${9 - n === 1 ? 'One pennant is' : 9 - n + ' pennants are'} still bare wood.` : '<b>The lamps are lit.</b> Play any hole you like, and the tenth is waiting.', 7); },
+  hello(W) { const q = W.quest, n = q.got(); W.goal(); W.ui.say(n === 0 ? '<b>Nine small worlds on a table, and a hole in each.</b> Your ball is on the first tee.' + (W.input.device === 'touch' ? '' : ` ${W.input.chip('use')} takes you to it.`) : n < 9 ? `<b>Back at the table.</b> ${9 - n === 1 ? 'One pennant is' : 9 - n + ' pennants are'} still bare wood.` : '<b>The lamps are lit.</b> Play any hole you like, and the tenth is waiting.', 7); },
   join(W) { const G = W.golf, g = W.g = G.guest ||= G.player(1); g.putt ||= new Putt(W, W.me); g.putt.me = W.me; g.card = []; g.state = 'off'; G.stop2(true); W.ui.say('<b>Blue is yours.</b> Step up to any ball stand. The two of you can play at once, and balls knock.', 6); },
   leave(W) { const g = W.g; g.state = 'off'; g.mesh.visible = false; g.ball.live = false; g.putt.line.hide(); g.putt.club.visible = false; W.cam.mind = null; },
   forget(W) { for (const k of ['best', 'ones', 'rounds', 'card', 'ten', 'strokes']) write(k, null); const G = W.golf; G.best = []; G.ones = []; G.rounds = null; W.g.card = []; W.quest.reset(); },
   far: d => max(1, Math.round(d * 5)) + ' cm',
   spot: W => { const B = W.golf.boards[W.golf.due(W.g)], p = B.start; return { x: p[0], y: p[1], z: p[2], up: .8 }; },
   things: W => W.golf.things(), menu: W => W.golf.menu(),
-  update(W, dt) { const G = W.golf; own(W, dt); G.replay(dt); G.update(dt); if (W.lampT > 0 && (W.lampT -= dt) <= 0) { setLamps(W); W.lampT = 0; } W.streams.update(dt); W.flags.update(dt); W.folk.update(dt); W.dust.update(dt); W.sparks.update(dt); W.drops.update(dt); },
+  update(W, dt) { const G = W.golf; if (W.mover === W.feet) W.quest.lead(dt); own(W, dt); G.replay(dt); G.update(dt); if (W.lampT > 0 && (W.lampT -= dt) <= 0) { setLamps(W); W.lampT = 0; } W.streams.update(dt); W.flags.update(dt); W.folk.update(dt); W.dust.update(dt); W.sparks.update(dt); W.drops.update(dt); },
   second(W, dt) { own(W, dt); },
   // away from the ball for a stroll: it stays where it lies
   use(W) { const g = W.g, G = W.golf; if (W.mover === W.feet) { if (g.state === 'aim') { g.putt.path = null; W.board(g.putt); } else G.begin(g, G.due(g)); return; } if (W.mover !== g.putt || g.state === 'roll' || g.state === 'swing' || g.state === 'watch' || W.trial?.on) return; if (g.state === 'in' && g.wait > 0) return; const m = W.me, a = g.putt.a; W.off(m.x - sin(a) * .5, m.z - cos(a) * .5, a); if (g.state === 'in') { g.mesh.visible = false; g.state = 'gone'; } W.sound.play('ok'); },

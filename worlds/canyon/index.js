@@ -25,7 +25,7 @@ const STEP = { gravel: 'gravel', sand: 'sand', lake: 'gravel', tarmac: 'stone', 
 
 export const world = {
   two: 'free', mine: ['car', 'driver', 'dials', 'slides', 'heat', 'pop', 'load', 'was', 'stopping', 'inWater', 'ringT', 'boarded', 'q'], guest: { hair: 'curly', hat: 'sun', top: [.10, .34, .42], trim: [.92, .78, .30], pants: [.34, .24, .16], accent: [.92, .70, .24] },
-  schemes: ['walk', 'car'], people: 64, bounds: P.BOUNDS, ground: (x, z) => STEP[P.under(x, z).name] || 'sand', start: [-22, 177.4, 2.83], env: [40, 14, 150],
+  schemes: ['walk', 'car'], people: 64, bounds: P.BOUNDS, ground: (x, z) => STEP[P.under(x, z).name] || 'sand', start: [-22, 177.4, 3.12], env: [40, 14, 150],
   surfaces: ['desert', 'hardpack', 'playa', 'scree', 'strata', 'slick', 'dirt', 'asphalt', 'plastic', 'fabric', 'rubber', 'wood', 'panel', 'rust', 'shutter', 'plaster', 'concrete', 'timber', 'gravel', 'ripple', 'crust'],
   hero: { body: 'shirt', legs: 'pants', shoe: 'boot', hair: 'short', hat: 'cap', top: [.86, .82, .70], trim: [.80, .16, .05], pants: [.13, .15, .22], accent: [.80, .16, .05] },
   camera: { walk: { dist: 4.6, up: 1.46, side: .34, rest: .06, fov: 55 } }, map: { ...P.MAP, height: P.land, hres: 640, cell: 4.4, res: 1024 }, crowd: { reach: 150 },
@@ -45,7 +45,7 @@ export const world = {
     hide(W, 'canyon', [{ x: -9.5, y: 2.58, z: 152.75, ry: 2.6, pose: 'loaf' }], { meet: [-20.4, 173.8, 0], hint: 'In the heat of the day it keeps to the shade, behind the diner.' }); return {};
   },
   ready(W) {
-    const c = W.car = new Car(W.me, W, { ...opts(W, 0), x: STALL[0], z: STALL[1], ry: STALL[2], enter: () => { const I = W.input; W.sound.play('rev', { k: .7 }); W.dials.show(true); W.boarded = (W.boarded || 0) + 1; if (W.boarded === 1) W.after(.1, () => W.ui.say(I.device === 'touch' ? '<b>Push the way you want to go.</b> The car does the pedals. Hold the round button to slide.' : `<b>${chip(W, 'go')} to go, ${chip(W, 'brake')} to stop, ${chip(W, 'slide')} to slide.</b> The road is a loop. Any way round is fine.`, 7)); }, leave: () => W.dials.show(false) });
+    const c = W.car = new Car(W.me, W, { ...opts(W, 0), x: STALL[0], z: STALL[1], ry: STALL[2], enter: () => { const I = W.input; W.sound.play('rev', { k: .7 }); W.dials.show(true); W.boarded = (W.boarded || 0) + 1; if (W.boarded === 1) W.after(.1, () => W.ui.say(I.device === 'touch' ? '<b>Push the way you want to go.</b> The car does the pedals. Hold the big round button to slide.' : `<b>${chip(W, 'go')} to go, ${chip(W, 'brake')} to stop, ${chip(W, 'slide')} to slide.</b> The road is a loop. Any way round is fine.`, 7)); }, leave: () => W.dials.show(false) });
       c.i = 0; W.race = new Race(W, i => opts(W, i)); W.cars = [c, ...W.race.rivals]; W.slides = new Slides(W); W.dials = new Dials(); W.heat = 0; W.pop = 0;
     for (const q of W.cars) { solidCar(W, q); 
       W.rally.place(q.i, q); }
@@ -61,9 +61,11 @@ export const world = {
   },
   leave(W) { const c = W.car, r = W.race; r.stop(); W.dials.gone(); W.driver.visible = false; W.me.ghost = false; W.space.movers = W.space.movers.filter(s => s !== c.solid); if (r.spare) { r.rivals.push(r.spare); r.spare = null; } W.cars = [W.first.kept.car, ...r.rivals]; r.park(); for (const k of r.rivals) W.rally.place(k.i, k); },
   second(W, dt) { const c = W.car, q = onRoad(c.x, c.z, W.q ||= {}); if (q && abs(q.d) < q.w + 2) c.lastS = q.s; early(W, dt); late(W, dt); },
-  hello(W) { W.ui.say('<b>Mile nine.</b> That orange car is yours. Get in, find the road, and see how sideways it goes.', 8); },
+  hello(W) { W.ui.say('<b>Mile nine.</b> That orange car is yours. Get in, and see how sideways it goes.', 7); W.ping = 9; },
+  // the way to the car first; at the wheel, a sign to drive to now and then until two are found
+  lead: W => W.mover === W.feet ? W.driven ? 0 : 5 : W.race.on || W.quest.got() > 1 ? 0 : 9,
   forget() { store(KEEP.race, null); store(KEEP.slide, null); },
-  spot: W => W.mover === W.feet ? { x: W.car.x, z: W.car.z, y: W.car.y, up: 1.8 } : null,
+  spot: W => W.quest.done && !W.race.best && !W.race.on ? { x: W.flagger.x, z: W.flagger.z, y: W.flagger.y, up: 2.4 } : W.mover === W.feet ? { x: W.car.x, z: W.car.z, y: W.car.y, up: 1.8 } : null,
   // what the menu offers under "Things to do"
   things: W => { W.listed = true; return [
     { name: 'Race three rivals', help: 'Two laps of the loop. They drive the same kind of car and make the same kind of mistakes.', state: W.race.best ? PLACE[W.race.best] : '', go: () => race(W) },
@@ -131,7 +133,7 @@ function toLake(W) { W.app.pause?.(false); W.trial?.stop?.(); parkAll(W); takeSe
 function home(W) { W.trial?.stop?.(); parkAll(W); const c = W.car; if (W.mover === c) { c.vx = c.vz = 0; W.board(W.feet, true); } c.put(...STALL); const s = W.def.start; W.off(s[0], s[1], s[2]); W.cam.snap(W.me); }
 function spots(W) {
   const S = W.spots, say = (who, l) => { let i = -1; return () => { i = (i + 1) % l.length; W.ui.say(`<b>${who}:</b> "${l[i]}"`, 6.5); W.sound.play('ui'); }; }, by = (p, r = 1.9) => ({ at: p, r }), f = () => free(W);
-  S.add({ get at() { return W.car; }, r: 2.7, tall: 3, label: 'Get in', when: f, use: () => { W.sound.play('click'); W.board(W.car); } }); S.add({ ...by(W.flagger, 2.2), label: 'Start the race', when: f, use: () => race(W) });
+  S.add({ get at() { return W.car; }, r: 2.7, tall: 3, label: 'Get in', when: f, use: () => { W.sound.play('click'); W.board(W.car); W.driven = true; W.goal(); W.ping = 8; } }); S.add({ ...by(W.flagger, 2.2), label: 'Start the race', when: f, use: () => race(W) });
   S.add({ ...by(W.cook), when: f, label: 'Talk to the cook', use: say('Cook', ['Pie is on the house if you bring the car back in one piece. Nobody has had free pie yet.', 'Somebody named every rock out there and put up signs. I know of five. The wind has most of them leaning.', 'If you see a train, wave. The driver gets lonely.']) });
   S.add({ ...by(W.mech), when: f, label: 'Talk to the mechanic', use: say('Mechanic', ['Turn in early, pull the handbrake, then catch it. The car wants to help you, so let it.', 'I found that left wing in a ditch. It is a better wing than the one it had.', 'Lift off before the slot. It is wider than it looks, but not by much.', 'Take the ford slowly or take it very fast. In between you just get wet.']) });
   let pats = 0; S.add({ x: W.dogAt[0], z: W.dogAt[1], r: 1.7, when: f, label: 'Pat the dog', use: () => { pats++; W.sound.play(pats % 4 === 3 ? 'bark' : 'ui', { k: .4 }); W.ui.say(['One ear moves. The rest of the dog does not.', 'The tail goes twice. That is a lot, in this heat.', 'The dog sighs like a very old engine.', '"Woof," says the dog, without opening an eye.'][(pats - 1) % 4], 4); } });

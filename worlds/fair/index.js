@@ -9,6 +9,7 @@ import { land } from './land.js';
 import { booths } from './booths.js';
 import { rides, turn } from './rides.js';
 import { folk, moveFolk, farFolk } from './folk.js';
+import { Way } from '../../engine/play/way.js';
 import { story, moveStory, forgetStory, seconds, spot, rows, menuRows, useHand } from './story.js';
 import { games, moveGames, forgetGames, gameRows } from './games.js';
 import { ORGANTUNE } from './song.js';
@@ -24,7 +25,7 @@ export const world = {
   surfaces: ['grass', 'dirt', 'trod', 'gravel', 'wood', 'fabric', 'plastic', 'panel', 'card', 'bark', 'rock', 'pile', 'hedge', 'rubber'], leaves: ['broad'],
   hero: { body: 'hoodie', legs: 'pants', shoe: 'boot', hair: 'short', hat: 'beanie', scarf: 'long', top: [.80, .44, .08], trim: [.92, .86, .70], pants: [.08, .11, .24], accent: [.60, .07, .07], hairc: [.14, .07, .04] },
   walk: { walk: 1.9, run: 4.3, sprint: 6.4 }, camera: { walk: { dist: 4.5, up: 1.46, side: .32, rest: .05, fov: 56 } },
-  map: { ...P.MAP, height: P.height, cell: 1.2 },
+  map: { ...P.MAP, height: P.height, cell: 1.5 },
   look: (R, stage = new Stage(R, { lamps: 7, shades: 6 })) => ({ stage, dress: (m, o) => stage.dress(m, o), light: 'both', sky: { zen: [.0095, .0085, .036], hor: [.052, .030, .082], gnd: [.030, .022, .045], glow: [.075, .038, .060], disk: [1.05, .98, .84], sun: [.300, .335, -.90], k: [2.8, 7, 5, 9], stars: 2.0, moon: 1.6, ambient: 7.2 }, sunCol: [.50, .63, 1.02], fill: [.028, .036, .078], wind: [.6, .4, .12, 0], shadow: { near: 26, far: 110, actors: 24, up: 60 }, far: 620, clear: 0x0a0716, haze: { density: [.0017, .0085, .26, 0], color: [.056, .042, .090], sun: [.13, .13, .19, .5], reach: 130, sky: 0, lamps: .075, own: stage.haze }, grade: { exposure: 1.06, contrast: .34, saturation: 1.12, bloomMix: .08, bloomAdd: .075, knee: 1.05, vignette: .5, grain: .014, fringe: .002, lo: [.002, -.002, .010], hi: [.014, .004, -.008] }, ao: .8, wet: .34 }),
   two: 'free', mine: ['prize', 'lantern'], guest: { hat: '', hair: 'curly', top: [.10, .32, .40], trim: [.90, .84, .60], accent: [.86, .52, .12], pants: [.24, .09, .10] },
   join(W) { W.prize = null; W.ui.say('<b>Welcome to the fair.</b> Every ride has room for two, and your tickets are shared.', 6); }, leave(W) { useHand(W, null); }, second(W, dt) { seconds(W, dt); },
@@ -41,8 +42,10 @@ export const world = {
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'fair', [{ x: -7.65, y: .9, z: 4.2, ry: 1.5, pose: 'sit', tight: true }], { meet: [1.4, 42.6, .2], hint: 'Between two stalls, on something round, next to a great many ducks.' }); apart(W); return {};
   },
-  ready(W) { W.cam.pitch = .02; W.crowd.group.userData.noMirror = true; W.R.collectMirror(); W.trials = [trial(W)].filter(Boolean); },
-  hello(W) { if (W.got() === 0) W.ui.say('<b>The great organ has gone quiet.</b> Five of its pipes are missing, and the rides are falling asleep. Somebody at the end of the lane knows more.', 9); },
+  ready(W) { W.cam.pitch = .02; W.crowd.group.userData.noMirror = true; W.R.collectMirror(); W.trials = [trial(W)].filter(Boolean);
+    // the ways between the stalls: down the lane, out at both its ends, behind the stalls to the bumper hall and the crooked house, over to the coaster, and round the organ to the wheel
+    W.paths = new Way(W, [[[0, 47], [0, 38.3], [0, 26], [0, 8], [0, -5], [0, -26]], [[0, 38.3], [-10, 38.4], [-14.4, 36], [-14.4, 26.5], [-14.4, 8], [-14, -4.6], [0, -5]], Object.assign([[-14.4, 31], [-20, 31], [-23.2, 31], [-23.2, 35.6], [-25.7, 35.6], [-25.7, 31], [-25.7, 26.4], [-28.1, 26.4], [-28.1, 31], [-28.1, 35.6], [-30.7, 35.6], [-30.7, 31], [-30.8, 27.6]], { tight: 1 }), [[0, -5], [9, -8], [22, -11.8]], [[22, -11.8], [36, -9.5]], [[0, -5], [-8, -10], [-13, -15.4]], [[0, -24], [8, -28], [9.4, -36], [6, -46], [-3.4, -51.8]]]); }, via: (W, it) => W.paths.to(W.me, it),
+  hello(W) { if (W.got() === 0) W.ui.say('<b>The great organ has gone quiet.</b> Five of its golden pipes are missing, and the rides are falling asleep. One of them is standing in the hoopla stall, just ahead.', 8); if (!W.done) W.after(W.got() ? 1 : 6, () => { W.ping = max(W.ping, 9); }); },
   forget() { forgetStory(); forgetGames(); forgetGhosts(); }, spot, things: W => [...ghostRows(W), ...gameRows(W), ...rows(W)], menu: menuRows,
   update(W, dt) { const { t, R } = W; turn(W, dt); moveGround(W, dt); moveFolk(W, dt); W.sparks.update(dt); moveGames(W, dt); moveStory(W, dt); moveGhosts(W, dt); W.turf.update(R.camera, W.me); if (!W.two) { W.forest.update(R.camera.position); farFolk(W, R.camera); } seconds(W, dt); void t; },
   use(W) { if (W.mover === W.feet) useHand(W); },

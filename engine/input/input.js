@@ -10,7 +10,7 @@
 // Two players: a second Input is made with the first as its base:  new Input(canvas, settings, first).  Each then has an `own`:
 //   null (one player, whatever was touched last)   { pad: 1 } (that controller alone)   { keys: true } (the keyboard and mouse)
 // Both are asked in the same words. In a menu either of them can steer, through the first.
-import { touchPad } from './touch.js';
+import { touchPad, icon } from './touch.js';
 
 // pad: standard mapping numbers. keys: KeyboardEvent.code. mouse: button numbers. touch: how the action shows on a phone
 //   touch.kind: 'press' acts as the finger lands (jump), 'lift' acts as it leaves (use), 'hold' lasts while it is down
@@ -114,7 +114,7 @@ export class Input {
   get assist() { return this.device === 'touch' && this.set.assist !== false; }
   // ---- words and pictures for buttons
   code(k) { const a = this.actions[k] || SCHEMES.menu.actions[k]; if (!a) return null; if (this.device === 'pad') return { pad: a.pad?.find(b => !(b === 17 && this.pad && this.pad.buttons.length < 18)) }; if (this.device === 'keys') return a.mouse && this.lockedNow && k !== 'use' && !a.keys ? { mouse: a.mouse[0] } : { key: a.keys?.[0], mouse: a.mouse?.[0] }; return {}; }
-  chip(k) { const c = this.code(k); if (!c) return ''; if (c.pad !== undefined) return padChip(c.pad, this.set.glyphs); if (c.key) return `<kbd>${keyName(c.key)}</kbd>`; return ''; }
+  chip(k) { const c = this.code(k); if (!c) return ''; if (c.pad !== undefined) return padChip(c.pad, this.set.glyphs); if (c.key) return `<kbd>${keyName(c.key)}</kbd>`; /* by touch: the same small picture as on the round button, so that a sentence never has a hole in it */ const a = this.device === 'touch' && this.actions[k]; return a?.touch?.icon ? `<span class="btn ti" role="img" aria-label="${a.label}">${icon(a.touch.icon)}</span>` : ''; }
   word(k) { const c = this.code(k); if (!c) return ''; if (c.pad !== undefined) return this.set.glyphs === 'xbox' ? XB[c.pad] : PSWORD[c.pad] || PSN[c.pad]; if (c.key) return keyName(c.key); return ''; }
   // ---- feel: strong, weak 0..1, milliseconds
   rumble(strong, weak = strong, ms = 90) { if (this.set.rumble === false) return; const v = this.pad?.vibrationActuator; if (this.device === 'pad' && v?.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak), startDelay: 0 }).catch?.(() => { }); else if (this.device === 'touch') this.buzz(Math.max(strong, weak * .7), ms); }

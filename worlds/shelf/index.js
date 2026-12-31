@@ -21,11 +21,13 @@ SCHEMES.shelf ||= { title: 'In the shelf room', move: 'Walk, push further to go 
   next: { keys: ['KeyX', 'BracketRight'], pad: [5, 15], label: 'To the model on the right', touch: { kind: 'press', icon: 'right', slot: 2 } }, ping: { keys: ['Tab', 'KeyQ'], pad: [17, 8], label: 'Show the way' } } };
 // (without a browser, for the pictures made by tools/, a file is read as it is)
 const image = src => !src ? null : globalThis.nodeIO ? globalThis.nodeIO.image(src).catch(() => null) : wait(new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), 1200), shelfWorlds = app => (app.worlds || WORLDS).filter(w => !w.home), fired = [1.0, .36, .10];
+// held upright the first picture stands the figure to the left, a little from above, so that the shelf is what is looked at and not the back of a head
+const UPRIGHT = { side: 1.7, pitch: .27, yaw: .85 };
 let HOTS = null;
 
 export const world = {
  home: true, schemes: ['shelf'], people: 2, bounds: [-4.3, -2.6, 4.3, 2.75], ground: (x, z) => hypot((x - RUG.x) / RUG.rx, (z - RUG.z) / RUG.rz) < 1 ? 'rug' : 'wood', start: [...START], env: [.1, 1.55, -.2], two: 'free',
-    mine: ['auto', 'sink', 'sat', 'ride', 'leaned', 'lastLean', 'lastSeat', 'shot', 'shotK', 'peer', 'still', 'idleLook', 'nearest_', 'goingTo'],
+    mine: ['auto', 'sink', 'sat', 'ride', 'leaned', 'lastLean', 'lastSeat', 'shot', 'shotK', 'peer', 'still', 'idleLook', 'nearest_', 'goingTo', 'toldNow'],
   surfaces: ['oak', 'beech', 'wood', 'plaster', 'fabric', 'knit', 'plastic', 'card', 'rubber', 'bark', 'hedge', 'rock', 'shingle', 'strata', 'pile', 'tile'],
   hero: { apron: [.52, .24, .10], bag: '', shoe: 'boot', glow: [.80, .42, .12], glowPower: 0 }, guest: { apron: [.12, .26, .30], glow: [.74, .62, .40] },
   walk: { walk: 1.25, run: 2.35, sprint: 3.3, jump: 3.0, g: 11, accel: 10, r: .24 }, camera: { shelf: { dist: 2.30, up: 1.36, side: .46, fov: 58, rest: .16, low: -.42, high: .72, lazy: .8 } },
@@ -52,17 +54,17 @@ export const world = {
     W.sparks = new Sparks(W.R, { count: 60, size: .012 }); motes(W.R, { count: 150, size: .0035, fall: .012, sway: .10, box: 5, color: [1, .92, .8], alpha: .5, wind: 0 }); return {};
   },
   ready(W) {
-   W.feet.scheme = 'shelf'; W.board(W.feet, true); W.cam.snap(W.me, W.R.camera.aspect < 1 ? .80 : START[4]); W.goal = () => { for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(0, 0, been(W) ? `${been(W)} of ${W.worlds.length} worlds visited` : 'Step up to a model, and go in'); }; W.feet.o.r = .24; spots(W);
-      try { W.last = via() || localStorage.getItem('pw:shelf:last') || ''; } catch { W.last = ''; } const id = via(); via(''); W.back = id && comeOut(W, id) ? id : ''; W.snug = null; if (!W.back) { const k = W.cam.zoom = W.R.camera.aspect < 1 ? .72 : SNUG; W.snug = { k, x: W.me.x, z: W.me.z }; }
+   W.feet.scheme = 'shelf'; W.board(W.feet, true); W.cam.snap(W.me, W.R.camera.aspect < 1 ? UPRIGHT.yaw : START[4]); W.goal = () => { for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(0, 0, been(W) ? `${been(W)} of ${W.worlds.length} worlds visited` : 'Step up to a model, and go in'); }; W.feet.o.r = .24; spots(W);
+      try { W.last = via() || localStorage.getItem('pw:shelf:last') || ''; } catch { W.last = ''; } const id = via(); via(''); W.back = id && comeOut(W, id) ? id : ''; W.snug = null; if (!W.back) { const up = W.R.camera.aspect < 1, k = W.cam.zoom = up ? .90 : SNUG; W.snug = { k, up, x: W.me.x, z: W.me.z }; if (up) { W.cam.side = UPRIGHT.side; W.cam.pitch = UPRIGHT.pitch; } }
     W.taps = p => W.as(W.first, () => poke(W, p)); W.app.input?.when?.('tap', W.taps)?.when?.('poke', W.taps); W.app.sinking = false;
   },
   hello(W) {
    const n = been(W); W.goal(); const f = W.back && W.files.read?.find(r => r.w.id === W.back), key = 'pw:shelf:seen'; let seen = []; try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch { /* as if it were the first time */ } const done = (W.files.read || []).filter(r => r.done).map(r => r.w.id),
       fresh = done.filter(id => !seen.includes(id)); try { localStorage.setItem(key, JSON.stringify(done)); } catch { /* then it is said again */ }
    if (f?.done && fresh.includes(W.back)) { W.sound.play('done'); W.ui.say(`<b>${f.w.title} is done.</b> Its card is pinned up in the cabinet, and there is a new stamp in your passport.`, 7);
-      } else if (!n) W.ui.say('<b>The shelf room.</b> Somebody makes worlds here. Each one on the shelf is a real place. Step up to one, and go in.', 8);
+      } else if (!n) W.ui.say('<b>The shelf room.</b> Every model on this shelf is a real place, made small.', 6);
   },
-  spot: W => { const L = W.models.L, m = W.me; let b = null, d = 1e9; for (const q of L) { if (W.app.cards?.[q.world.id]) continue; const e = hypot(m.x - q.at.sx, m.z - q.at.sz); if (e < d) { d = e; b = q; } } b ||= L[0]; return b && { x: b.at.x, y: b.at.y + .5, z: b.at.z, up: .1 }; },
+  spot: W => { const L = W.models.L, m = W.me; if (W.leaned || W.sink) return null; let b = null, d = 1e9; for (const q of L) { if (W.app.cards?.[q.world.id]) continue; const e = hypot(m.x - q.at.sx, m.z - q.at.sz); if (e < d) { d = e; b = q; } } b ||= L[0]; return b && { x: b.at.x, y: b.at.y + .5, z: b.at.z, up: .1 }; },
  things: W => { const L = W.models.L, n = been(W), cat = W.files.cat, c = cat?.found?.().length || 0, k = cat?.CATS?.length || 0, next = L.find(q => !W.app.cards?.[q.world.id]);
     return [{ name: 'Worlds visited', help: next ? `Walk to one you have not been to: ${next.world.title}.` : 'You have been to every one of them.', state: `${n} of ${L.length}`, go: () => walkTo(W, (next || L[0]).i) },
     ...(k ? [{ name: 'Cats found', help: 'One lives in every world, and hides. Once you have stroked it, it comes to live here as well.', state: `${c} of ${k}` }] : []),
@@ -83,7 +85,7 @@ function roofed(S) { const f = S.inside.bind(S); S.inside = (x, y, z, r = 0) => 
 // ---- what the whole room does in a frame
 let HP = null;
 // the camera begins close in and draws back as you walk off, unless somebody has set it as they like it
-function snug(W, dt) { const s = W.snug, c = W.cam; if (abs(c.zoom - s.k) > 1e-4) { W.snug = null; return; } if (s.off ||= hypot(W.me.x - s.x, W.me.z - s.z) > .6 || W.shotK > .5) { s.k = c.zoom = min(1, c.zoom + dt * .30); if (s.k >= 1) W.snug = null; } }
+function snug(W, dt) { const s = W.snug, c = W.cam; if (abs(c.zoom - s.k) > 1e-4) { W.snug = null; return; } if (!s.off && !s.told && W.t > 6 && !been(W)) { s.told = true; W.ping = 7; } /* somebody who stands and wonders is shown the nearest model */ if (s.off ||= hypot(W.me.x - s.x, W.me.z - s.z) > .6 || W.shotK > .5) { s.k = c.zoom = min(1, c.zoom + dt * .30); if (s.up) c.side += (.46 - c.side) * min(1, dt * 1.6); if (s.k >= 1 && c.side < .5) { c.side = .46; W.snug = null; } } }
 // a cat that no camera can see, and nobody stands next to, is not drawn: there may be many, and each has a coat of fur
 const EYE = new THREE.Frustum(), LOOKS = new THREE.Matrix4(), BALL = new THREE.Sphere(new THREE.Vector3(), .95);
 function seen(W) {

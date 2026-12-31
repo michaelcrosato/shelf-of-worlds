@@ -87,7 +87,7 @@ export class Chain {
     const W = this.W; if (this.pops) { for (const b of this.pops) { b.up0 += dt * 3.4; const u = clamp(b.up0, 0, 1); b.size = u <= 0 ? .001 : u >= 1 ? 1 : 1 + (u - 1) * (1 - u) * (1 - 3.2 * u) * 1.0; b.dirty = true; if (u >= 1) { b.size = 1; b.done = true; } else b.done = false;
       } if (this.pops.length && this.pops.some(b => b.done)) { this.tk = (this.tk || 0) + 1; if (this.tk % 3 === 0) W.sound.play('tick', { x: this.pops[0].x, y: 1, z: this.pops[0].z }); } this.pops = this.pops.filter(b => !b.done); if (!this.pops.length) this.pops = null; }
     const first = this.lines[0][0]; if (this.state === 'ready') { const down = this.down(); if (down) { if (this.fell(first) && !this.left) this.start(); else { this.state = 'mess'; this.lies = 0; this.first = this.fell(first); if (this.first) W.onChain?.('try'); } } }
-    else if (this.state === 'mess') { if (this.first && !this.left && !this.fell(this.lines[0][6])) { this.start(); return; } const busy = this.lines.flat().some(b => !b.asleep) || W.held(); this.lies = busy ? 0 : this.lies + dt; const near = this.lines.flat().some(b => this.fell(b) && W.everyone.some(me => hypot(b.x - me.x, b.z - me.z) < 1.6));
+    else if (this.state === 'mess') { if (this.first && !this.left && !this.fell(this.lines[0][6])) { this.start(); return; } const h = W.held(), busy = this.lines.flat().some(b => !b.asleep) || h && !h.piece; this.lies = busy ? 0 : this.lies + dt; const near = this.lines.flat().some(b => this.fell(b) && W.everyone.some(me => hypot(b.x - me.x, b.z - me.z) < 1.6));
       if (this.lies > (near ? 6 : 2.4)) { this.restore(); W.onChain?.('up'); } }
     else if (this.state === 'run') { this.t += dt; this.run(dt); } this.dress(dt);
   }

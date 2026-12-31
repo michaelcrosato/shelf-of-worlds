@@ -33,7 +33,7 @@ const HOLE = [34, 214]; H.tunnel = (s, u) => { const f = sm(60, 180, s), a = mix
 
 // ---- one strip of ground. bare(s, u): how much rock shows. skip(s, u): nothing here
 function ground(h, o = {}) {
-  const rows = [...new Set([...Array.from({ length: 49 }, (_, i) => i * 5), ...(o.rows || [])])].sort((a, b) => a - b), nx = across.length, ny = rows.length, P = new Float32Array(nx * ny * 3), Nn = new Float32Array(nx * ny * 3), T = [], C = [], F = [], I = [], S = [0, 0, 0];
+  const rows = [...new Set([...Array.from({ length: 240 / (o.every || 5) + 1 }, (_, i) => i * (o.every || 5)), ...(o.rows || [])])].sort((a, b) => a - b), nx = across.length, ny = rows.length, P = new Float32Array(nx * ny * 3), Nn = new Float32Array(nx * ny * 3), T = [], C = [], F = [], I = [], S = [0, 0, 0];
   for (let j = 0, q = 0; j < ny; j++) for (let i = 0; i < nx; i++, q += 3) { const s = rows[j], u = across[i]; P[q] = u; P[q + 1] = h(s, u); P[q + 2] = s; const d = max(.5, abs(u) * .05); S[0] = (h(s, u - d) - h(s, u + d)) / (2 * d); S[1] = (h(s - d, u) - h(s + d, u)) / (2 * d); const l = hypot(S[0], 1, S[1]); Nn[q] = S[0] / l; Nn[q + 1] = 1 / l; Nn[q + 2] = S[1] / l; T.push(u * .16, s * .16); const b = o.bare?.(s, u) || 0, k = 1 - b; C.push(.42, .45, .52, k); F.push(LAYER.rock, 0, .1, 0); }
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { if (o.skip?.((rows[j] + rows[j + 1]) / 2, (across[i] + across[i + 1]) / 2)) continue; const a = j * nx + i; I.push(a, a + nx, a + nx + 1, a, a + nx + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); packLook(g, nx * ny, Nn, T, C, F); g.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1)); ball(g); return g;
@@ -65,18 +65,19 @@ function wires(g, h) { const at = []; for (let s = 0; s <= L; s += 40) at.push([
 const lampPost = (g, lights, u, s, y, h = 3.6, k = 1) => { g.set({ l: 'plastic', c: [.035, .05, .05], r: .1 }); g.push(u, y, s); g.lathe([[.16, 0], [.16, .1], [.07, .3], [.05, .5], [.045, h]], 8); g.push(0, h, 0).lathe([[.05, 0], [.2, .06], [.24, .42], [.28, .44], [.05, .62], [.03, .72]], 8).pop(); g.set({ l: 'card', c: [1, .66, .30], g: 4 }); g.push(0, h + .1, 0).lathe([[.08, 0], [.15, .05], [.17, .28], [.02, .30]], 7).pop(); snowy(g); g.push(0, h + .52, 0).sphere(.24, 8, 4, .5).pop(); g.pop(); lights.push([u, y + h + .25, s, 2.6 * k, 1.5, .85, .38], [u, y + h + .25, s, 9 * k, .16, .085, .035]); };
 const fence = (g, h, u, s0, s1) => { g.set({ l: 'wood', c: [.24, .18, .15], u: .8 }); for (let s = s0; s <= s1; s += 3) { const y = h(s, u); g.push(u, y - .3, s, 0, 0, .05 * sin(s * 3)).box(.12, 1.35, .12).pop(); if (s + 3 <= s1) for (const t of [.45, .8]) { const y1 = h(s + 3, u), a = Math.atan2(y1 - y, 3); g.push(u, (y + y1) / 2 + t, s + 1.5, 0, -a).box(.05, .11, 3.1).pop(); } } };
 
-export function rails(from = 0, to = L) {
-  const g = new Geo(3); g.set({ l: 'wood', c: [.20, .15, .13], u: .7 }); for (let s = from + .4; s < to; s += .8) g.push(0, RAIL - .20, s).box(2.7, .16, .26, .02).pop(); g.set({ l: 'plastic', c: [.60, .66, .78], m: .9, r: -.12, u: .3 });
+export function rails(from = 0, to = L, plain = false) {
+  const g = new Geo(3); g.set({ l: 'wood', c: [.20, .15, .13], u: .7 }); for (let s = from + .4; s < to; s += .8) g.push(0, RAIL - .20, s).box(2.7, .16, .26, plain ? 0 : .02).pop(); g.set({ l: 'plastic', c: [.60, .66, .78], m: .9, r: -.12, u: .3 });
   for (const x of [-.86, .86]) { const n = 24; for (let i = 0; i < n; i++) { const a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n; g.patch([x - .035, RAIL, a], [0, 0, b - a], [.07, 0, 0], 99); g.patch([x - .035, RAIL - .15, a], [0, 0, b - a], [0, .15, 0], 99); g.patch([x + .035, RAIL, a], [0, 0, b - a], [0, -.15, 0], 99); } }
   return g.geometry();
 }
 
-export function country(W, P) {
+// (a kind at a time: each is a good piece of work, and the page has to breathe in between)
+export function* country(W, P) {
   const R = W.R, mats = { land: { light: 'sun', pass: 'land', snow: 1, spark: 1 }, tree: { light: 'sun', pass: 'land', snow: 1, bump: .55 }, thing: { light: 'sun', pass: 'land', bump: .8 }, ice: { light: 'sun', pass: 'land' } }, low = R.quality.cap < 1e6;
-  const FIR = [fir(low ? 1 : 0), fir(low ? 2 : 1), fir(2)], RAILS = rails(), kinds = {};
+  const FIR = [fir(low ? 1 : 0), fir(low ? 2 : 1), fir(2)], RAILS = rails(0, L, low) /* no bevel on three hundred sleepers where nobody can see it */, kinds = {};
   // a kind of country. o: h height, trees [seed, how many, thick], shade, things(g, lights): what else stands there, water: [height, from, to], own: another ground
   const make = (id, o) => {
-    const h = o.h, g = o.own || ground(h, o), things = new Geo(id.length * 7 + 1), lights = [], T = o.trees ? plant(h, ...o.trees) : [], near = T.filter(t => abs(t[1]) < 44), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), inst = (geo, list) => { const m = new THREE.InstancedMesh(geo, W.mat(mats.tree), list.length); list.forEach((t, i) => { q.setFromAxisAngle(up, t[6]); M.compose(new THREE.Vector3(t[1], t[3], t[0]), q, new THREE.Vector3(t[2] * (.85 + .3 * hash(i, 3)), t[2], t[2])); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; return m; };
+    const h = o.h, g = o.own || ground(h, { ...o, every: low ? 8 : 5 }), things = new Geo(id.length * 7 + 1), lights = [], T = o.trees ? plant(h, ...o.trees) : [], near = T.filter(t => abs(t[1]) < 44), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), inst = (geo, list) => { const m = new THREE.InstancedMesh(geo, W.mat(mats.tree), list.length); list.forEach((t, i) => { q.setFromAxisAngle(up, t[6]); M.compose(new THREE.Vector3(t[1], t[3], t[0]), q, new THREE.Vector3(t[2] * (.85 + .3 * hash(i, 3)), t[2], t[2])); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; return m; };
     if (o.wires !== false) wires(things, h); o.things?.(things, lights, h); const tg = things.p.length ? things.geometry() : null, close = new Geo(5); o.close?.(close, h); const cg = close.p.length ? close.geometry() : null;
     let ice = null; if (o.ice) { const w = new Geo(4), [y, a, b, c] = o.ice; w.set({ l: o.water ? 'plastic' : 'ice', c: c || [.30, .42, .60], r: o.water ? -.32 : -.26, u: .06 }); for (let i = 0; i < 12; i++) w.patch([-b, y, i * 20], [0, 0, 20], [b - a, 0, 0], 99); ice = w.geometry(); }
     const far = T.filter(t => abs(t[1]) >= 44), first = { near: inst(FIR[0], near), mid: inst(FIR[1], near), far: inst(FIR[2], far) }, sh = T.filter(t => abs(t[1]) < 110).map(t => [t[1], t[3], t[0], t[2], t[4], t[5]]), copy = m => { const c = new THREE.InstancedMesh(m.geometry, m.material, 0); c.instanceMatrix = m.instanceMatrix; c.count = m.count; return c; };
@@ -86,18 +87,18 @@ export function country(W, P) {
   };
   const woods = (k = 1) => [k, 1];
   make('wood', { h: H.wood, trees: [11, 330, (s, u) => .35 + .65 * sm(.35, .6, vn(s * .03, u * .03)) * (u < 0 ? .75 : 1)], shade: s => [1, .9 * sm(20, 60, s) * sm(220, 180, s)] });
-  make('wood2', { h: (s, u) => H.wood(L - s, u), trees: [29, 260, (s, u) => u < 0 ? sm(.45, .7, vn(s * .03, u * .03 + 9)) * .8 : .9], shade: s => [1, .55 * sm(20, 60, s) * sm(220, 180, s)], things(g, l, h) { house(g, l, 58, 150, h(150, 58) - .4, { ry: .4, w: 6, d: 7 }); } });
-  make('open', { h: H.open, trees: [17, 150, (s, u) => u > 0 ? .7 : u < -120 ? .5 : .05 + .5 * sm(.6, .75, vn(s * .05, u * .05))], shade: () => [1, .05], things(g, l, h) { town(l, h, 40, 200, -170, -290, 44, 5); fence(g, h, -13, 40, 196); } });
-  make('gorge', { h: H.gorge, trees: [23, 260, (s, u) => abs(u) < 9 && abs(s - 120) < 100 ? 0 : .75], wires: false, shade: () => [1, 0], ice: [-47.5, -60, 60, [.05, .08, .13]], water: 1, things: viaduct });
-  make('lake', { h: H.lake, trees: [31, 210, (s, u) => u < -14 && u > -250 ? 0 : .8], shade: () => [1, .1], ice: [-7.05, 6, 262], things(g, l, h) { town(l, h, 60, 210, -250, -300, 30, 9); hut(g, l, -34, 96, -7.0); jetty(g, h); } });
-  make('cut', { h: H.cut, trees: [37, 150, (s, u) => abs(u) < 14 ? 0 : .8], wires: false, shade: s => [1 - .55 * sm(30, 60, s) * sm(210, 180, s), .3], bare: (s, u) => .75 * sm(3.8, 5, abs(u)) * sm(12, 7, abs(u)) * ends(s), things: icicles });
-  make('halt', { h: H.halt, trees: [41, 150, (s, u) => u < 0 && u > -44 && s > 50 && s < 196 ? 0 : abs(u) < 12 ? .15 : .7], shade: () => [1, .1], things: halt });
-  make('farm', { h: H.farm, trees: [43, 90, (s, u) => abs(u) < 62 ? .06 : .7], shade: () => [1, .05], things: farm });
-  make('river', { h: H.river, trees: [47, 240, (s, u) => u < -12 && u > -36 ? 0 : .7], shade: () => [1, .25], ice: [-5.55, 12, 38, [.04, .07, .12]], water: 1, things(g, l, h) { stones(g, h); } });
-  make('high', { h: H.high, trees: [53, 26, (s, u) => abs(u) > 60 ? .4 : .02], shade: () => [1, 0], things(g, l, h) { fence(g, h, 10.5, 30, 210); stakes(g, h); } });
-  make('high2', { h: (s, u) => H.high(L - s, u), wires: true, shade: () => [1, 0], things(g, l, h) { stakes(g, h); stones(g, h, 1); } });
-  make('top', { h: H.top, shade: () => [1, 0], wires: false, things: top });
-  make('tunnel', { h: H.tunnel, rows: [HOLE[0] - .12, HOLE[0] + .12, HOLE[1] - .12, HOLE[1] + .12], trees: [59, 120, (s, u) => abs(u) > 24 ? .7 : 0], wires: false, skip: (s, u) => abs(u) < 5.4 && (abs(s - HOLE[0]) < .2 || abs(s - HOLE[1]) < .2) || abs(u) < 1.7 && s > HOLE[0] && s < HOLE[1] && false, shade: s => { const k = sm(HOLE[0] - 3, HOLE[0] + 5, s) * sm(HOLE[1] + 3, HOLE[1] - 5, s); return [1 - k, 0]; }, things: tunnel, own: null });
+  yield; make('wood2', { h: (s, u) => H.wood(L - s, u), trees: [29, 260, (s, u) => u < 0 ? sm(.45, .7, vn(s * .03, u * .03 + 9)) * .8 : .9], shade: s => [1, .55 * sm(20, 60, s) * sm(220, 180, s)], things(g, l, h) { house(g, l, 58, 150, h(150, 58) - .4, { ry: .4, w: 6, d: 7 }); } });
+  yield; make('open', { h: H.open, trees: [17, 150, (s, u) => u > 0 ? .7 : u < -120 ? .5 : .05 + .5 * sm(.6, .75, vn(s * .05, u * .05))], shade: () => [1, .05], things(g, l, h) { town(l, h, 40, 200, -170, -290, 44, 5); fence(g, h, -13, 40, 196); } });
+  yield; make('gorge', { h: H.gorge, trees: [23, 260, (s, u) => abs(u) < 9 && abs(s - 120) < 100 ? 0 : .75], wires: false, shade: () => [1, 0], ice: [-47.5, -60, 60, [.05, .08, .13]], water: 1, things: viaduct });
+  yield; make('lake', { h: H.lake, trees: [31, 210, (s, u) => u < -14 && u > -250 ? 0 : .8], shade: () => [1, .1], ice: [-7.05, 6, 262], things(g, l, h) { town(l, h, 60, 210, -250, -300, 30, 9); hut(g, l, -34, 96, -7.0); jetty(g, h); } });
+  yield; make('cut', { h: H.cut, trees: [37, 150, (s, u) => abs(u) < 14 ? 0 : .8], wires: false, shade: s => [1 - .55 * sm(30, 60, s) * sm(210, 180, s), .3], bare: (s, u) => .75 * sm(3.8, 5, abs(u)) * sm(12, 7, abs(u)) * ends(s), things: icicles });
+  yield; make('halt', { h: H.halt, trees: [41, 150, (s, u) => u < 0 && u > -44 && s > 50 && s < 196 ? 0 : abs(u) < 12 ? .15 : .7], shade: () => [1, .1], things: halt });
+  yield; make('farm', { h: H.farm, trees: [43, 90, (s, u) => abs(u) < 62 ? .06 : .7], shade: () => [1, .05], things: farm });
+  yield; make('river', { h: H.river, trees: [47, 240, (s, u) => u < -12 && u > -36 ? 0 : .7], shade: () => [1, .25], ice: [-5.55, 12, 38, [.04, .07, .12]], water: 1, things(g, l, h) { stones(g, h); } });
+  yield; make('high', { h: H.high, trees: [53, 26, (s, u) => abs(u) > 60 ? .4 : .02], shade: () => [1, 0], things(g, l, h) { fence(g, h, 10.5, 30, 210); stakes(g, h); } });
+  yield; make('high2', { h: (s, u) => H.high(L - s, u), wires: true, shade: () => [1, 0], things(g, l, h) { stakes(g, h); stones(g, h, 1); } });
+  yield; make('top', { h: H.top, shade: () => [1, 0], wires: false, things: top });
+  yield; make('tunnel', { h: H.tunnel, rows: [HOLE[0] - .12, HOLE[0] + .12, HOLE[1] - .12, HOLE[1] + .12], trees: [59, 120, (s, u) => abs(u) > 24 ? .7 : 0], wires: false, skip: (s, u) => abs(u) < 5.4 && (abs(s - HOLE[0]) < .2 || abs(s - HOLE[1]) < .2) || abs(u) < 1.7 && s > HOLE[0] && s < HOLE[1] && false, shade: s => { const k = sm(HOLE[0] - 3, HOLE[0] + 5, s) * sm(HOLE[1] + 3, HOLE[1] - 5, s); return [1 - k, 0]; }, things: tunnel, own: null });
   void woods; void low; return kinds;
 }
 // the mountains all round: ridges and peaks 1 to 5 km away, with the floor of the valley before them, and a few villages down there

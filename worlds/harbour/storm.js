@@ -126,8 +126,8 @@ export class Storm {
   tasks(step) {
     const n = k => Array.from({ length: k }, () => ({ got: false }));
     return { ready: { items: n(7), text: () => { const a = this.moor.filter(m => m.n < 3).length, b = this.hang.filter(h => !h.in).length, c = this.coiled;
-      return !a && !b && c === 2 ? 'Everything is fast' : 'Make ready: ' + [a && (a === 1 ? 'one mooring to double' : `${a} moorings to double`), b && (b === 1 ? 'one lantern to bring in' : `${b} lanterns to bring in`),
-      c < 2 && (c ? 'the coil to the launch' : 'the coil by the market')].filter(Boolean).join(', ');
+      return !a && !b && c === 2 ? 'Everything is fast' : 'Make ready: ' + [a && (a === 1 ? 'one mooring' : `${a} moorings`), b && (b === 1 ? 'one lantern' : `${b} lanterns`),
+      c < 2 && (c ? 'the coil to the launch' : 'the coil of rope')].filter(Boolean).join(', ');
       } }, lamp: { items: n(3), text: () => ['Fetch the new mantle from the keeper', 'Up the steps, and light the lamp', 'Start it turning'][this.at] || '' },
       out: { items: n(2), text: () => this.at ? 'Get a line across' : 'Take the launch out, past the buoys, to the rocks' }, tow: { items: n(2), text: () => this.at ? 'Bring them in to the pier' : 'Home, with the tow behind you' },
       home: { items: n(1), text: () => 'There is soup in the market' } }[step] || { items: [], text: () => '' };

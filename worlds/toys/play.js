@@ -45,7 +45,7 @@ export class Hands {
     const W = this.W, me = W.me, L = W.loose; let best = null, bd = 1e9; if (this.b || this.cool > 0 || W.mover !== W.feet || me.busy) { this.can = null; return; } const fx = sin(me.ry), fz = cos(me.ry);
       for (const b of L.list) { if (!this.ok(b) || abs(b.x - me.x) > 3.4 || abs(b.z - me.z) > 3.4 || b.y > me.y + 3.4 || b.y + b.ay < me.y - .6) continue; const g = L.gap(b, me.x, me.z, me.y, me.y + 2.2), dx = b.x - me.x, dz = b.z - me.z, d = hypot(dx, dz) || .01, f = (dx * fx + dz * fz) / d;
       if (hypot(L.near[0] - me.x, L.near[2] - me.z) > REACH || g > 8 && b.y > me.y + 3) continue; if (W.feet.ground && L.top(me.x, me.z, me.y + .1) > me.y - .3 && L.on === b) continue; const q = d * (1.5 - f * .7) - (b.piece ? 1.2 : 0) + abs(b.y - me.y - .8) * .35 - (b === this.can ? .3 : 0); if (q < bd) { bd = q; best = b; } } this.can = best;
-      if (best) { this.spot.x = best.x; this.spot.z = best.z; this.spot.y = clamp(best.y, me.y - 2, me.y + 2); }
+      if (best) { /* a piece of the chain wins over a sofa beside it */ const p = best.piece ? .02 : 1; this.spot.x = me.x + (best.x - me.x) * p; this.spot.z = me.z + (best.z - me.z) * p; this.spot.y = clamp(best.y, me.y - 2, me.y + 2); }
   }
   take(b) {
     const W = this.W; if (!b || this.b) return; W.loose.stir(b.x, b.y, b.z, b.rad * .3 + .5, b); this.b = W.hold = b; b.wake(); b.held = true; b.stop(); W.loose.forget(b); this.turns = 0; this.t = 0; this.press = true; this.lift = 0; this.from = [b.x, b.y, b.z]; W.me.hold = 'box'; W.feet.scheme = 'carry'; W.input.scheme('carry');
@@ -68,8 +68,9 @@ export class Hands {
   before(dt) {
     const W = this.W, I = W.input; this.cool = max(0, this.cool - dt); if (!this.b) { this.look(); return; } if (W.mover !== W.feet) { this.put(); return; } if (I.pressed('turn')) { this.turns++; W.sound.play('tick'); I.eat('turn'); } const down = I.held('use');
       if (I.pressed('use')) { I.eat('use'); this.press = false; this.t = .0001; this.tap = !down; } if (this.t > 0) { if (down) this.t += dt; else { const t = this.t; this.t = 0; if (t > .34) this.throw(clamp((t - .34) / .7, 0, 1)); else { const g = this.fits(); if (g) this.fitIt(); else this.put(); } } } }
-  fits() { const b = this.b, W = this.W; return b?.piece && W.chain.state === 'ready' && W.chain.gapNear(b, W.me.x, W.me.z, W.me.y + 1); }
-  fitIt() { const b = this.free(); b.held = false; this.W.quest.take(this.W.quest.items[b.piece.i]); }
+  // a chain knocked over on the way there is no reason to wait: it stands up again as the piece goes in
+  fits() { const b = this.b, W = this.W; return b?.piece && W.chain.state !== 'run' && W.chain.gapNear(b, W.me.x, W.me.z, W.me.y + 1); }
+  fitIt() { const b = this.free(); b.held = false; if (this.W.chain.state === 'mess') this.W.chain.restore(); this.W.quest.take(this.W.quest.items[b.piece.i]); }
   // after everything has moved: the thing in your arms, the outlines, the words on the button
   update(dt) {
     const W = this.W, me = W.me, b = this.b, G = W.chain.gaps; for (let i = 0; i < 6; i++) { const p = W.chain.pieces[i], g = G[i], mine = b === p, d = hypot(g[0] - me.x, g[2] - me.z), a = p.fitted ? 0 : mine ? 1 : clamp((22 - d) / 10, 0, .55); this.mark(i, g[0], g[1], g[2], g[3], g[4], g[5], g[6], a * (.8 + .2 * sin(W.t * 3 + i)));

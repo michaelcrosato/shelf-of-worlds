@@ -55,10 +55,12 @@ export const world = {
   leave(W) { W.kit2.rig.k = 0; W.kit2.rig.update(0, null); W.kit2.rig.G.visible = false; W.kit2.trail.clear(); W.kit2.trail.m.visible = false; if (W.swing.by === W.who) W.swing.by = null; W.swinging = false; W.me.busy = false; },
   second(W, dt) { swingStep(W, dt); airborne(W, dt); inCloud(W, dt); hear(W, dt); },
   see(W) { W.clouds.update(W.R.camera, 0); near(W); },
-  hello(W) { W.ui.say(W.home ? '<b>Good morning, post.</b> No letters today. The wing is rolled and dry.' : W.bag ? '<b>Back to the round.</b> ' + (W.quest.left() === 1 ? 'One letter is' : W.quest.left() + ' letters are') + ' still in the bag.' : '<b>First light, and the post is in.</b> Pick up the bag beside the hut, then run off the end of the ramp.', 9); },
+  hello(W) { W.ui.say(W.home ? '<b>Good morning, post.</b> No letters today. The wing is rolled and dry.' : W.bag ? '<b>Back to the round.</b> ' + (W.quest.left() === 1 ? 'One letter is' : W.quest.left() + ' letters are') + ' still in the bag.' : '<b>First light, and the post is in.</b> Pick up the bag beside the hut, then run off the end of the ramp.', 8); if (!W.home) W.ping = 9; },
+  // a mark on the next place to go: it stays up in the air until you have learned to find your way
+  lead: W => W.quest.done || W.swinging ? 0 : !W.bag ? 4 : W.mover === W.wing ? W.quest.got() < 2 || W.rise ? .1 : 14 : 9,
   forget() { for (const k of ['log', 'bag']) store(k, null); },
   spot: W => W.home ? { x: W.ship.x, z: W.ship.z, y: W.ship.y, up: 10 } : null,
-  things, far: d => Math.round(d) + ' m',
+  things, far: (d, it) => (it?.warm ? 'Warm air, ' : '') + Math.round(d) + ' m',
   camera: { walk: { dist: 5.0, up: 1.45, side: .36 } },
   on(W, what, a) {
     const S = W.sound, I = W.input, w = W.wing; if (what === 'open') { S.play('flap'); I.rumble(.45, .7, 130); W.puffs.burst(w.x, w.y + 1.4, w.z, { n: 7, wide: 3.5, sp: 2, size: .5, a: .22, c: [1.1, 1, .95], life: .6 }); if (!W.flown) { W.flown = 1; const t = I.device === 'touch'; W.ui.say(t ? '<b>The wing is open.</b> The stick steers you: sideways to turn, up to climb, down to dive.' : `<b>The wing is open.</b> Push forward to dive, pull back to climb. ${I.chip?.('run')} tucks in for speed, ${I.chip?.('brake')} slows you to land.`, 9); } }
@@ -84,6 +86,9 @@ function airborne(W, dt) {
     // where to be thrown back to: the last island you stood on
     if (!up && W.feet.ground) { const I = at(me.x, me.z); if (I && I.mat) W.last = I.id; }
     // the view leans into a turn, and shakes a little at speed
+    // how to come down, said once, on the first way in to a letter
+    if (up && !W.touched && !W.taught && W.bag && !W.quest.done && !W.trial?.on && w.t > 6 && !(W.ui.sayT > .3)) { const it = W.quest.nearest(me).it; if (hypot(it.x - w.x, it.z - w.z) < 62) { W.taught = 1; W.ui.say(`<b>To land,</b> fly in low over the grass. ${W.input.device === 'touch' ? 'The button with two bars' : W.input.chip('brake')} slows you down.`, 6); } }
+    if (up && W.rise && !W.warmed && w.t > 9 && !(W.ui.sayT > .3)) { W.warmed = 1; W.ui.say('<b>That one lives high up.</b> Fly to where the petals rise, and circle there. The warm air lifts you.', 7); }
     if (up) { W.leaning = (W.leaning || 0) + (w.roll * .21 - (W.leaning || 0)) * min(1, dt * 5); if (abs(W.leaning) > .001) c.rotateZ(-W.leaning); if (w.v > 27 && W.input.set.shake !== false) { const k = (w.v - 27) * .0016; c.position.x += sin(t * 47) * k; c.position.y += sin(t * 53 + 1) * k; } } else W.leaning = 0;
     W.wingrig.update(dt, up ? w : null); W.trail.update(dt, up ? w : null);
 }

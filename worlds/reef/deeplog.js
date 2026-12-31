@@ -1,4 +1,5 @@
 // The other half of the sea log: ten who live where no diver can go, photographed through Pudding's window.
+import { named } from './plan.js';
 import * as THREE from 'three';
 import { Lens } from '../../engine/play/lens.js';
 const { max, min, abs, hypot, floor, round, tan, sin, PI } = Math, sm = t => { t = max(0, min(1, t)); return t * t * (3 - 2 * t); }, KEY = 'pw:reef:deeplog', V = new THREE.Vector3();
@@ -32,7 +33,7 @@ function shot(W, b, pic) {
   if (first) { W.after(.5, () => W.sound.play(n === all ? 'done' : 'take')); W.ui.say(n === all ? `<b>${k.name}, and that is all ten.</b> Nobody has a deeper book than you.` : `<b>${k.name}.</b> ${k.line} ${st}`, n === all ? 9 : 6.5); } else W.ui.say(b.stars > old.s ? `<b>Better!</b> ${k.name}, ${st}` : `<b>${k.name},</b> ${st}`, 3.6);
 }
 export function deepLog(W) { W.deepLog = { L: read() }; const L = W.deepLens = new Lens(W, W.sub, { slow: 1.4, see: judge, shot, done: W => { W.board(W.sub, true); W.sound.play('ui'); } }), e = L.enter.bind(L), l = L.leave.bind(L); L.enter = () => { e(); W.sub.eye = 1.5; }; L.leave = () => { l(); W.sub.eye = 0; }; }
-export function deepLens(W) { W.board(W.deepLens, true); W.sound.play('ui'); if (!W.deepSaid) { W.deepSaid = 1; const c = k => W.input.chip(k); W.ui.say(`${c('photo')} takes the picture, ${c('near')} looks closer, ${c('use')} puts the camera away. Whoever lives down here goes into your deep log.`, 7); } }
+export function deepLens(W) { W.board(W.deepLens, true); W.sound.play('ui'); if (!W.deepSaid) { W.deepSaid = 1; const c = named(W); W.ui.say(`${c('photo')} takes the picture, ${c('near')} looks closer, ${c('use')} puts the camera away. Whoever lives down here goes into your deep log.`, 7); } }
 export const deepCount = W => Object.keys(W.deepLog?.L || {}).filter(k => BY[k]).length;
 export const deepPage = W => DEEP.map(k => { const g = W.deepLog.L[k.id]; return { name: g ? k.name : 'Not seen yet', help: g ? `${k.line} Best caught ${k.act}.` : k.where + '.', state: g ? '★'.repeat(g.s) + '☆'.repeat(5 - g.s) : '', dim: !g, pic: g?.p && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(g.p) ? `<img alt="" src="${g.p}">` : g ? '<span>★</span>' : '<span>?</span>' }; });
 export function forgetDeepLog(W) { try { localStorage.removeItem(KEY); } catch { } if (W?.deepLog) W.deepLog.L = {}; }

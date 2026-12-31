@@ -100,7 +100,12 @@ export class Renderer {
     m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines: d, uniforms: u, side: THREE.DoubleSide, vertexShader: COMMON + SURF_VERT, fragmentShader: DEPTH_FRAG.replace('out vec4 o;', 'in vec3 vP; uniform float uDens; out vec4 o;').replace('o=vec4(1.)', 'o=vec4(vP.y,uDens,0.,1.)') }); this.mats.set(k, m); return m;
   }
   // ---- the ground's height as a picture, from world.map.height(x, z)
-  heightTexture(W) { const m = W.map, n = m.hres || 256, a = new Float32Array(n * n * 4), [x0, z0] = m.org, [w, d] = m.size; if (m.height) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[(j * n + i) * 4] = m.height(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d); const O = m.wide; /* a larger, coarser map for the sea beyond, in the green channel */ if (O) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[(j * n + i) * 4 + 1] = m.height(O.org[0] + (i + .5) / n * O.size[0], O.org[1] + (j + .5) / n * O.size[1]); const h = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i]); const t = this.own(new THREE.DataTexture(h, n, n, THREE.RGBAFormat, HF)); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+  heightTexture(W) { const m = W.map, n = m.hres || 256, h = new Uint16Array(n * n * 4); this.heightRows(m, h, n, 0, n); return this.heightMade(h, n); }
+  // the same in slices, for a world that is opening
+  *measure(W) { const m = W.map; if (!m || m.ground) return; const n = m.hres || 256, h = new Uint16Array(n * n * 4), q = Math.max(16, n >> 3); for (let j = 0; j < n; j += q) { this.heightRows(m, h, n, j, Math.min(n, j + q)); yield; } m.ground = this.heightMade(h, n); }
+  // m.wide: a larger, coarser map for the sea beyond, in the green channel
+  heightRows(m, h, n, j0, j1) { const F = THREE.DataUtils.toHalfFloat, [x0, z0] = m.org, [w, d] = m.size, O = m.wide; if (m.height) for (let j = j0; j < j1; j++) for (let i = 0; i < n; i++) { h[(j * n + i) * 4] = F(m.height(x0 + (i + .5) / n * w, z0 + (j + .5) / n * d)); if (O) h[(j * n + i) * 4 + 1] = F(m.height(O.org[0] + (i + .5) / n * O.size[0], O.org[1] + (j + .5) / n * O.size[1])); } }
+  heightMade(h, n) { const t = this.own(new THREE.DataTexture(h, n, n, THREE.RGBAFormat, HF)); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
   setMap(W) { const m = W.map; if (!m) return; this.U.uMap.value.set(m.org[0], m.org[1], 1 / m.size[0], 1 / m.size[1]); m.ground ||= this.heightTexture(W); this.U.uGround.value = m.ground; }
   // ---- shadows: near (re-drawn as you walk), far (drawn once), and people and cars (drawn every frame)
   makeShadows(W) {

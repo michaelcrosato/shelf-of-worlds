@@ -6,7 +6,7 @@ const { hypot, sin, cos, abs, max, min, atan2 } = Math, wrap = a => atan2(sin(a)
 const ride = (s, hold, o = {}) => { const r = { off: 0, prog: 0, t: 0, top: 0, air: 0, slide: 0, resets: 0 }, p = { skill: o.skill ?? .95 }; let last = C.onRoad(c.x, c.z, {})?.s ?? 0;
   while (r.t < s && !(o.until?.(r))) { hold(L.pilot(c, p, 1 / 30)); P.run(1 / 30); r.t += 1 / 30; const q = C.onRoad(c.x, c.z, {}); if (q) { r.prog += C.ds(q.s, last); last = q.s; r.off = max(r.off, abs(q.d) - q.w); } else r.off = 99; r.top = max(r.top, c.speed * 3.6); if (!c.on) r.air += 1 / 30;
   r.slide = max(r.slide, abs(c.beta || 0)); } return r; };
-ok(c.speed < .2 && abs(c.y - W.space.floor(c.x, c.z) - .576) < .12, 'the car stands on its springs', c.y - W.space.floor(c.x, c.z)); ok(/signs/.test(P.$('#goal').textContent), 'the goal is on show', P.$('#goal').textContent);
+ok(c.speed < .2 && abs(c.y - W.space.floor(c.x, c.z) - .576) < .12, 'the car stands on its springs', c.y - W.space.floor(c.x, c.z)); ok(/orange car/.test(P.$('#goal').textContent), 'the goal is on show', P.$('#goal').textContent);
 if (how === 'pad') {
   const p = P.pad(), use = () => P.tap(p, 3), hold = k => { p.axes[0] = k.steer; P.button(p, 7, k.go); P.button(p, 6, k.brake); }, still = () => hold({ steer: 0, go: 0, brake: 0 });
   go(c.x + 1.8, c.z + 1.2); ok(/Get in/.test(prompt()), 'the car offers a seat', prompt()); use(); ok(W.mover === c && app.input.name === 'car', 'triangle gets in'); P.run(.4); ok(/R2/.test(P.$('#say').innerHTML), 'and the pedals are explained', P.$('#say').innerHTML);

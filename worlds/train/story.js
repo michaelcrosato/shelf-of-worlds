@@ -2,6 +2,7 @@
 import { THREE } from '../../engine/world.js';
 import { Geo } from '../../engine/gfx/geo.js';
 import { Quest } from '../../engine/play/life.js';
+import { Way } from '../../engine/play/way.js';
 import { glows } from '../../engine/gfx/passing.js';
 import { FOLK } from './folk.js';
 import { F, parts } from './cars.js';
@@ -32,13 +33,17 @@ export function story(W) {
   const R = W.R, mat = W.mat({ pass: 'in', light: 'both' }), S = W.spots; W.items = THINGS.map((t, i) => { const g = new Geo(i + 5); SHAPE[t.id](g); const G = W.group(), m = new THREE.Mesh(g.geometry(), mat); m.scale.setScalar(t.id === 'hare' || t.id === 'jar' ? 1.15 : 1.35); m.frustumCulled = false; R.add(m, { actor: true, parent: G }); const glint = glows(W.pass, [[0, .16, 0, .17, 1.5, 1.0, .42]]); R.add(glint, { actor: true, parent: G }); return { ...t, i, x: t.at[0], z: t.at[1], y: t.at[2], up: .5, G, m, glint, held: null, f: FOLK.find(f => f.id === t.of) }; });
   { const g = new Geo(2); g.set({ l: 'fabric', c: [.80, .74, .60], u: 1.6 }); g.push(1.42, 0, 71.0).lathe([[.17, 0], [.23, .08], [.22, .26], [.24, .36], [.21, .37], [.19, .30], [.001, .29]], 14).pop(); g.set({ l: 'plastic', c: [.95, .93, .88], r: .5 }); g.push(1.42, .30, 71.0).lathe([[.19, 0], [.10, .03], [.001, .045]], 13).pop(); W.add(g, { pass: 'in', light: 'both', cast: false, auto: true, parent: W.rooms[3] }); }
   W.quest = new Quest(W, { items: W.items, title: 'Whose is whose', words: 'Six lost things, six people who miss them', after: 'Everything is back where it belongs', take: (it, q) => home(W, it, q), finish: () => { } });
-  for (const it of W.items) { it.when = () => W.jolted && !it.held; it.spot = S.add({ get x() { return it.x; }, get z() { return it.z; }, y: it.y > .2 ? 0 : it.y, r: 1.25, when: () => W.jolted && !it.got && !it.held && free(W), label: () => W.have ? `Swap for ${it.a}` : `Pick up ${it.a}`, use: () => pick(W, it) }); }
+  // the way through the train: the aisle, the corridor beside the compartments, and in at each of their doors
+  W.paths = new Way(W, [[[0, .9, 0], [0, 3, 0], [.5, 5, 0], [.5, 16, 0], [.1, 18.5, 0], [.1, 20.8, 0], [1.25, 22, 0], ...Array.from({ length: P.COMP.n }, (_, i) => [1.25, compZ(i) + .52, 0]), [1.25, 43.4, 0], [.1, 44.4, 0], [.1, 63.5, 0], [.1, 90.4, 0], [0, 98.5, 0]], ...Array.from({ length: P.COMP.n }, (_, i) => { const z = compZ(i) + .52; return [[1.25, z, 0], [.2, z, 0], [-.4, z, 0]]; })], { join: .3, ahead: 6, bend: .55 });
+  // before the jolt the goal is a walk and a word with people; with something in your hand, the way shown is to whoever misses it
+  { const Q = W.quest, was = Q.nearest.bind(Q), to = p => ({ it: { x: p.x, y: 0, z: p.z, up: 1.9 }, d: hypot(p.x - W.me.x, p.z - W.me.z) }); Object.defineProperty(Q.o, 'words', { get: () => W.jolted ? 'Six lost things, six people who miss them' : 'Say good evening to the passengers' }); Q.nearest = m => { if (W.have) return to(W.have.f.p); if (W.jolted) return was(m); let b = null, d = 1e9; for (const f of FOLK) { const e = abs(f.p.z - m.z) + (f.car ? 7 : 0); if (!f.p.said && f.car < 2 && f.p.act !== 'asleep' && e < d) { d = e; b = f.p; } } return b && to(b); }; }
+  for (const it of W.items) { it.when = () => W.jolted && !it.held; it.spot = S.add({ get x() { return it.x; }, get z() { return it.z; }, y: it.y > .2 ? 0 : it.y, r: 1.5, pull: 1.2, when: () => W.jolted && !it.got && !it.held && free(W), label: () => W.have ? `Swap for ${it.a}` : `Pick up ${it.a}`, use: () => pick(W, it) }); }
   for (const f of FOLK) { const p = f.p, r = f.car === 1 && f.id !== 'mira' ? 1.75 : f.car === 6 ? 1.2 : 1.55; f.spot = S.add({ get x() { return p.x; }, get z() { return p.z; }, y: 0, r, up: 1.5, when: () => p.visible && free(W), label: () => W.have ? `Offer ${W.have.the} to ${f.name}` : p.act === 'asleep' && f.id === 'bruno' ? 'Listen to Bruno' : `Talk to ${f.name}`, use: () => W.have ? offer(W, f) : talk(W, f) }); }
   W.extras = extras(W); W.settled = it => settle(W, it, true); blankets(W); for (const it of W.items) if (it.got) settle(W, it, true); W.jolted = !!read('jolt') || W.quest.got() > 0; W.cabOpen = W.items[1].got; place(W);
 }
 export const free = W => W.mover === W.feet && !W.tray && !W.film && !W.fadeQ && !W.trial?.on;
 function pick(W, it) { const old = W.have; if (old) { old.held = null; old.x = it.x; old.z = it.z; old.y = it.y; } it.held = W.who; W.have = it; W.sound.play('take', { k: .7 }); W.input.rumble(.2, .3, 60); W.me.hold = 'show'; const n = W.quest.got(); if (!W.told) { W.told = 1; W.ui.say(`<b>${it.a[0].toUpperCase() + it.a.slice(1)}.</b> Whose could it be? Look at what people wear and carry, then offer it.`, 7); } else W.ui.say(`<b>${it.a[0].toUpperCase() + it.a.slice(1)}.</b> ${n ? 'Somebody misses it.' : 'Whose could it be?'}`, 3.5); }
-function talk(W, f) { const p = f.p, done = f.item ? W.items.find(i => i.id === f.item).got : f.id === 'ode' ? W.items[4].got : f.id === 'petra' ? W.quest.done : f.id === 'ansa' ? W.quest.done : false, L = done && f.after ? f.after : f.talk; say(W, f.name, L[p.said++ % L.length]); if (p.act !== 'asleep') p.lookx = 0; W.sound.play('ui', { k: .4 }); }
+function talk(W, f) { const p = f.p; W.cam.glance(W.me, p.x, p.z, .42); const done = f.item ? W.items.find(i => i.id === f.item).got : f.id === 'ode' ? W.items[4].got : f.id === 'petra' ? W.quest.done : f.id === 'ansa' ? W.quest.done : false, L = done && f.after ? f.after : f.talk; say(W, f.name, L[p.said++ % L.length]); if (p.act !== 'asleep') p.lookx = 0; W.sound.play('ui', { k: .4 }); }
 // is it theirs?
 function offer(W, f) {
   const it = W.have; if (it.of === f.id) { W.have = null; W.me.hold = ''; it.held = null; W.quest.take(it); return; } it.tries = (it.tries || 0) + 1; const quiet = f.p.act === 'asleep'; say(W, f.name, quiet ? 'Hrrrrr. Not that. The other one. Hrrrrr.' : it.hint[(it.tries - 1) % it.hint.length], 6.5); W.sound.play('back'); W.input.rumble(.1, .1, 40);
@@ -46,7 +51,7 @@ function offer(W, f) {
 // one goes home
 function home(W, it) {
   const f = it.f; if (it.id === 'hare') f.p.act = ''; say(W, f.name, it.thanks, 9); W.sound.play('done'); W.input.rumble(.5, .7, 260); f.p.happy = 1; W.after(2.4, () => { f.p.happy = 0; }); W.sparks?.burst(f.p.x, 1.2, f.p.z, 26, .7, [1, .7, .3]); W.goal(); W.mood = 1; W.after(3.2, () => settle(W, it)); const left = W.quest.left();
-  W.after(9.5, () => { if (!W.live) return; if (left) W.ui.say(`<b>${it.done}.</b> ${left === 1 ? 'One more to go' : left + ' more to go'}.`, 6); else { W.ui.say(`<b>${it.done}.</b> That is all six. A word comes down the train: Ansa wants you in the cab.`, 9); W.sound.play('steamwhistle', { k: .8 }); } }); void THREE;
+  W.after(9.5, () => { if (!W.live) return; W.ping = max(W.ping, 8); if (left) W.ui.say(`<b>${it.done}.</b> ${left === 1 ? 'One more to go' : left + ' more to go'}.`, 6); else { W.ui.say(`<b>${it.done}.</b> That is all six. A word comes down the train: Ansa wants you in the cab.`, 9); W.sound.play('steamwhistle', { k: .8 }); } }); void THREE;
 }
 // what is different afterwards, now or when you come back another day
 function settle(W, it, quiet) {
@@ -72,7 +77,7 @@ const floor = Math.floor; function fixHang(m, y) { const u = m.geometry.attribut
 // ---- the tunnel, and everything flying off the shelves
 export function jolt(W) {
   W.jolted = true; write('jolt', 1); W.pass.jolt = 1.4; W.dark = 2.6; W.all(() => { W.cam.shake = .9; W.input.rumble(1, .8, 500); }); W.sound.play('crash'); W.sound.play('steamwhistle', { k: .7 }); for (const p of W.folk) if (p.act !== 'asleep') { p.happy = .5; W.after(.5 + (p.id % 5) * .1, () => { p.happy = 0; }); }
-  W.after(3.6, () => W.live && say(W, 'Petra, on the speaking tube', 'Is everybody in one piece? Good. Every bag on the train has burst open. Six things have gone astray, and nobody has the least idea whose is whose. Would you, dear? Look at people, and listen.', 12)); W.after(4, () => { W.goal(); W.ping = 7; });
+  W.after(3.6, () => W.live && say(W, 'Petra, on the speaking tube', 'Is everybody in one piece? Every bag on the train has burst open. Six things have gone astray, and nobody knows whose is whose. Look at people, dear, and listen.', 10)); W.after(4, () => { W.goal(); W.ping = 7; });
 }
 export function moveStory(W, dt) {
   const s = W.pass.s; if (!W.jolted && s + 60 > W.pass.hole && s + 60 < W.pass.hole + 180) jolt(W); W.dark = max(0, (W.dark || 0) - dt); place(W); const L = W.items[3]; W.sound.rate('fork', W.jolted && !L.got && !L.held ? 1 : 0); const J = W.items[5]; if (J.G.visible && !J.held && !J.got && Math.random() < dt * .5) W.sound.play('bubble', { x: J.x, z: J.z, k: .5 }); void sin; void min; void abs; void hypot; void F; void parts;

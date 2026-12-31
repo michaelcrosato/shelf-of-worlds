@@ -83,8 +83,9 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 | 10 | **Little golf**; a storm night in the harbour; the ground at your feet, first on the roofs and in the canyon; light on the cats in dark places | done, 30 December |
 | 11 | **House of doors**; an older wood for the fox and a year that turns; the ground piece in the village, the fair, the park and on the moon | done, 30 December |
 | 12 | **Painted valley**; the ghost ride at the fair; big coral and the small submarine on the reef | done, 31 December |
-| 13 | A round of care: every world played from its first minute as a newcomer, and what confuses, bores or stutters put right; lighter on phones; sound and words | next |
-| 14 on | **Skate yard**, **Small planets**, **Valley of giants**; a race in the sky, deliveries by boat, the river by raft, after bedtime; languages; the sharpest pictures | |
+| 13 | A round of care: every world played from its first minute as a newcomer, and what confuses, bores or stutters put right; lighter on phones; sound and words | done, 31 December |
+| 14 | **Skate yard** and **Small planets**; a race in the sky | next |
+| 15 on | **Valley of giants**; deliveries by boat, the river by raft, after bedtime; languages; the sharpest pictures | |
 
 The order may change when somebody has played it on a real phone. That is worth more than any line above.
 
