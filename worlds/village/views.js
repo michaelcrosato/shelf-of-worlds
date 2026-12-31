@@ -34,6 +34,10 @@ export default {
   hill: { eye: [30, 22, 34], at: [4, 6, -60], fov: 55 },
   lit: W => { W.off(1.2, 15.5, PI); lit(W); return { eye: [3.5, 1.8, 22], at: [-.5, 5.4, 0], fov: 62, t: .5 }; },
   choir: W => { lit(W); return { eye: [-1.2, 1.7, 13.6], at: [-6, 1.1, 8.6], fov: 48, t: .5 }; },
+  // the ground at your feet, as a player sees it: over the bridge, by a stall, off the path by a fence, under lit windows, a side path, the edge of the ice
+  'play: square': { play: [3.0, 18.6, PI + .25] }, 'play: stalls': { play: [-6.0, 10.5, -2.3] }, 'play: deep': { play: [1.4, 42.4, 1.75] }, 'play: wall': { play: [6.6, 36.6, 1.2] }, 'play: path': { play: [-15.4, 10.7, -1.45] }, 'play: ice': { play: [25.6, 1.6, 2.0] },
+  glow: { eye: [3.6, 2.1, 41.4], at: [8.6, .6, 38.0], fov: 56 },
+  feet: { eye: [2.2, 1.55, 37.8], at: [.9, 0, 34.6], fov: 50 },
   // two players (--two side): a snowball each on the square, and side by side down the run
   two: W => { const go = (x, z, tx, tz, k) => { const ry = atan2(tx - x, tz - z); W.off(x, z, ry); W.cam.snap(W.me, ry + PI); W.cam.pitch = -.02; if (k) { W.arm.on = true; W.arm.k = k; W.input.held = q => q === 'use'; } }; go(5.0, 18.6, -1.2, 13.4, .62); W.as(W.two, () => go(-1.2, 13.4, 5.0, 18.6, .2)); return { t: .18 }; },
   race2: W => { for (const [p, s, d] of [[W.first, 60, -1.1], [W.two, 64.5, 1.2]]) W.as(p, () => { ride(s, 11.5, .8)(W); const S = W.sled, r = S.ry; S.x += cos(r) * d; S.z -= sin(r) * d; S.y = height(S.x, S.z); W.input.move.x = -.25; }); return { t: .7 }; },

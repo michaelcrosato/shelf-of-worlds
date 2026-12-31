@@ -54,7 +54,7 @@ export const world = {
   },
   ready(W) {
     // what the camera sees, sorted once a frame: trees, cars, and which people are near enough to be people
-    const R = W.R; W.forest = { update: () => W.see() }; W.see = () => { const c = R.camera, f = R.focus || c.position; W.glows?.near(c); W.grove.update(c, f); W.traffic.draw(c, f); W.extras.begin(c); W.swappable ||= W.crowd.people.filter(p => !p.o.hero && !p.owner && p.kind === undefined && !W.band.includes(p) && !W.boats.some(b => b.who === p) && !/lie|drum|kite|bike|row/.test(p.act) && !p.pivot && p !== W.disc.a && p !== W.disc.b); W.extras.swap(W.swappable); W.throng.update(); W.extras.end(); for (const s of W.scatters ||= []) s.pick(c.position); for (const m of W.propsNear) m.reach = 72; W.grass.update(c, W.me); };
+    const R = W.R; W.forest = { update: () => W.see() }; W.see = () => { const c = R.camera, f = R.focus || c.position; W.glows?.near(c); W.grove.update(c, f); W.floor.see(); W.traffic.draw(c, f); W.extras.begin(c); W.swappable ||= W.crowd.people.filter(p => !p.o.hero && !p.owner && p.kind === undefined && !W.band.includes(p) && !W.boats.some(b => b.who === p) && !/lie|drum|kite|bike|row/.test(p.act) && !p.pivot && p !== W.disc.a && p !== W.disc.b); W.extras.swap(W.swappable); W.throng.update(); W.extras.end(); for (const s of W.scatters ||= []) s.pick(c.position); for (const m of W.propsNear) m.reach = 72; W.grass.update(c, W.me); };
     W.later(W.me); W.trials = [lap(W)]; },
   see: W => W.see(),
   // a second bike, in blue, for player two. It waits beside them, or they are already on it when player one is riding

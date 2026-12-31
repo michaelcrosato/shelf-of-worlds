@@ -9,7 +9,7 @@ import { rod, stripesCone } from './booths.js';
 import * as P from './plan.js';
 const { PI, sin, cos, max, min, abs, hypot, round, floor } = Math, K = P.PAINT, wood = (c, u = .7) => ({ l: 'wood', c, u, r: -.05 }), paint = (c, r = -.12) => ({ l: 'panel', c, u: .6, r }), brass = { l: 'plastic', c: [.95, .62, .20], m: .85, r: -.25 }, iron = { l: 'plastic', c: [.10, .10, .13], r: 0 }, cloth = c => ({ l: 'fabric', c, u: 1.2 });
 // many copies of one shape that move: set(i, matrix)
-export class Copies { constructor(W, g, n, o = {}) { const geo = g.geometry(); if (o.tint) geo.setAttribute('iTint', tints(o.tint)); this.m = W.R.add(new THREE.InstancedMesh(geo, W.mat(o.tint ? { tint: 1 } : {}), n), { actor: true, cast: o.cast !== false, mirror: o.mirror }); this.m.frustumCulled = false; this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } set(i, M) { M.toArray(this.m.instanceMatrix.array, i * 16); this.m.instanceMatrix.needsUpdate = true; } }
+export class Copies { constructor(W, g, n, o = {}) { const geo = g.geometry(); if (o.tint) geo.setAttribute('iTint', tints(o.tint)); this.m = W.R.add(new THREE.InstancedMesh(geo, W.mat(o.tint ? { tint: 1 } : {}), n), { actor: true, cast: o.cast !== false, mirror: o.mirror }); this.m.frustumCulled = false; this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (o.cast !== false) (W.copies ||= []).push(this.m); } set(i, M) { M.toArray(this.m.instanceMatrix.array, i * 16); this.m.instanceMatrix.needsUpdate = true; } }
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3();
 
 // ================= the big wheel

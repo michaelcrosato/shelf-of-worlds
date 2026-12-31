@@ -117,7 +117,11 @@ const all = {
     { id: 'fall', kind: 'place', at: [-86, 13, 8], title: 'The little fall', words: 'Follow the brook to where it drops.' },
     { id: 'hill', kind: 'place', at: [0, 0, 11], sky: 'night', title: 'The stones at night', words: 'Let the night come, and sit among the standing stones.' },
     { id: 'barn', kind: 'photo', of: [101, 6, -13], from: 55, title: 'Where people live', words: 'Bring back a picture of the barn.' },
-    { id: 'cat', kind: 'cat', title: 'Nose to nose', words: 'Find the old farm cat, and touch noses.' }
+    { id: 'cat', kind: 'cat', title: 'Nose to nose', words: 'Find the old farm cat, and touch noses.' },
+    { id: 'giant', kind: 'place', at: [7.9, -32.5, 3.6], title: 'Under the great beech', words: 'Go and stand among the roots of the great beech, a little way down from the stones.' },
+    { id: 'fallen', kind: 'place', at: [-14.5, -40.1, 3.2], title: 'The one that fell', words: 'Where autumn and summer meet, find the trunk that fell, and stand by its roots.' },
+    { id: 'snag', kind: 'photo', of: [52, 5, -45], from: 36, title: 'The dead tree', words: 'Bring back a picture of the broken tree in the snow.' },
+    { id: 'burrow', kind: 'place', at: [13.5, -47.5, 5], title: 'Two front doors', words: 'Find the bank with the burrows, among the beeches.' }
   ],
   train: [
     { id: 'late', kind: 'run', trial: 'late', under: 54, title: 'Late for the driver', words: 'Run right through the train and back in 54 seconds.' },
@@ -136,6 +140,14 @@ const all = {
     { id: 'pond', kind: 'place', at: [.2, 0, 3], sky: 'moon', title: 'Moonlight on the ice', words: 'Let the lamps go out, and stand on the frozen pond of the snow village.' },
     { id: 'wheel', kind: 'photo', of: [23.0, 2.6, -22.8], from: 34, title: 'A very small big wheel', words: 'Bring back a picture of the big wheel on the last hole.' },
     { id: 'cat', kind: 'cat', title: 'Not a hill', words: 'Find who is asleep on the table, and stroke it.' }
+  ],
+  doors: [
+    { id: 'breath', kind: 'run', trial: 'breath', under: 70, title: 'In and out', words: 'In at every door and out again in 1:10.' },
+    { id: 'plane', kind: 'tell', what: 'plane', least: 1, row: /Paper planes/, title: 'By air, next door', words: 'Fold a paper plane in the hall, and fly it through an open door.' },
+    { id: 'small', kind: 'tell', what: 'small', title: 'The size of a teapot', words: 'Behind the red door, walk through the tall doorway and look up.' },
+    { id: 'morning', kind: 'place', at: [-2.75, 5.9, 2.2], sky: 'morning', title: 'First light', words: 'Let the morning come, and stand at a window in the hall.' },
+    { id: 'moon', kind: 'photo', of: [100, 2.6, 198.6], from: 14, title: 'A moon under glass', words: 'Bring back a picture of the moon in the conservatory.' },
+    { id: 'cat', kind: 'cat', title: 'It likes the tick', words: 'Find the cat of the house, and stroke it.' }
   ]
 };
 export const ORDER = Object.keys(all);

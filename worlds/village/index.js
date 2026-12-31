@@ -34,7 +34,7 @@ export const world = {
   join(W) { if (!W.pair2) { ride(W, [.08, .26, .44], [.55, .16, .10]); W.pair2 = { body: W.sledBody2, line: W.towLine, arm: W.snow.hand() }; } const P = W.pair2; W.towLine = P.line; W.arm = P.arm; P.body.visible = true; W.sled = sled(W, P.body, 19.3, .1, 2.6); W.tow = new Tow(W); slips(W); W.skates = false; W.seat = null; W.ui.say('<b>Welcome to the village.</b> The blue sled by the pond is yours, and there is plenty of snow to throw.', 6); },
   leave(W) { const P = W.pair2; if (W.fight?.who === W.who) endFight(W, 'The children carry on without you.'); dropMan(W); W.arm.dots.visible = W.arm.ring.visible = false; P.body.visible = false; P.line.visible = false; W.sound.drop('runners'); },
   second(W, dt) { if (W.sound.loops?.has?.('runners') && !W.sound.loops.has('runners#2')) { W.sound.loop('runners', 'slide', { k: .9 }); W.sound.rate('runners', 0); } mine(W, dt); },
-  see(W) { W.forest.update(W.R.camera.position); },
+  see(W) { W.forest.update(W.R.camera.position); W.floor.see(); },
   // three skies (engine/gfx/skies.js). The lamps burn low at dawn, and it snows harder in the third
   skies: {
     night: { name: 'Northern lights', help: 'A clear night, and the whole sky moving.', set: { lamps: 1, fall: 0, glow: 1 } },
@@ -123,7 +123,7 @@ function finale(W) {
 // ---- every frame
 const V = new THREE.Vector3(), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), One = new THREE.Vector3();
 function frame(W, dt) {
-  const { t, R } = W, U = R.U, L = W.lamps; W.sparks.update(dt); W.spray.update(dt); W.breath.update(dt); W.forest.update(R.camera.position); if (W.two) meet(W); W.cool = max(0, (W.cool || 0) - dt); moveFolk(W, dt); moveHill(W, dt); moveSnow(W, dt); moveMan(W, dt);
+  const { t, R } = W, U = R.U, L = W.lamps; W.floor.update(dt); W.spillK.value = .35 + .65 * (W.light.dim ?? 1); W.sparks.update(dt); W.spray.update(dt); W.breath.update(dt); W.forest.update(R.camera.position); if (W.two) meet(W); W.cool = max(0, (W.cool || 0) - dt); moveFolk(W, dt); moveHill(W, dt); moveSnow(W, dt); moveMan(W, dt);
   // lanterns: turning slowly where they fell, or hanging on the fir
   W.quest.items.forEach((it, i) => { const got = it.got, h = W.lit ? W.fir.at[i] : null; let k = 0; if (h) { const e = W.fin; k = 1.45 * min(1, max(0, e * 4 - i * .4)); V.set(h[0], h[1], h[2]); E.set(0, h[3] + .10 * sin(t * .9 + i), .06 * sin(t * 1.1 + i * 2)); } else if (!got) { k = 1; V.set(it.x, it.y + .85 + .10 * sin(t * 1.7 + i), it.z); E.set(0, t * .9 + i, 0); } Mx.compose(V, Q.setFromEuler(E), One.setScalar(k || 1e-4)); Mx.toArray(L.m.instanceMatrix.array, i * 16); L.at.setXYZW(i, V.x, V.y, V.z, k * (h ? 1.0 : 1.5)); }); L.m.instanceMatrix.needsUpdate = L.at.needsUpdate = true;
   // the lights come on; the aurora flares and settles, and its colour lies faintly on the snow

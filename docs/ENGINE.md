@@ -46,6 +46,10 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `gfx/clouds.js`, `dust.js`, `turf.js`, `grove.js`, `extras.js`, `batch.js` | Clouds to fly through, dust and tyre marks, near grass, trees and far crowds that cost little, copies culled by view |
 | `gfx/lunar.js`, `prints.js` | Airless light with a torch, a starry sky with the Earth; foot prints, tracks and thrown dust |
 | `gfx/passing.js` | A country that goes by, for a world inside something that travels: the carriage stands still, and the land is bent along the line as it is drawn |
+| `gfx/through.js`, `play/doors.js` | Openings that show another place and can be walked through, larger or smaller on the far side |
+| `gfx/floor.js` | The ground at your feet: small real things laid round the player by kind of ground, with relief near by |
+| `gfx/gale.js`, `squall.js`, `play/heavy.js` | A sea that gets up, storm light, a boat that feels it |
+| `play/roll.js` | A ball that rolls truly and always the same way for the same stroke |
 | `gfx/foliage.js` | Trees that grow from rules, grass that bends round you, scattered rocks and plants, painted ground |
 | `gfx/water.js`, `wet.js`, `weather.js` | Lakes, a sea with real waves that boats ride, wet streets, rain, snow, steam, fire, sparks, flocks of birds and fish |
 | `play/space.js` | What is solid and what can be stood on |

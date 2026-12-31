@@ -3,6 +3,7 @@ import { bunkMore, outMore } from './more.js';
 import { THREE } from '../../engine/world.js';
 import { Geo, curve, sag } from '../../engine/gfx/geo.js';
 import { wall, letters } from '../../engine/kit/build.js';
+import { litter } from './ground.js';
 import * as P from './plan.js';
 const { sin, cos, max, min, abs, hypot, PI, round } = Math, { HUB, LOCK, GREEN, BUNK, GARAGE, FLOOR, land, sm, mix, noise } = P;
 export const WHITE = { l: 'hull', c: [.80, .80, .785], u: .35 }, GREY = { l: 'plastic', c: [.34, .35, .37], r: .1 }, DARK = { l: 'plastic', c: [.07, .075, .085], r: .05 }, AMBER = { l: 'plastic', c: [.92, .40, .055], r: .05 }, STEEL = { l: 'plastic', c: [.60, .61, .63], m: .85, r: -.08 },
@@ -148,13 +149,13 @@ function bunk(W, g, em, L) {
 }
 // ---- the greenhouse: hoops and panes over three rows of beds
 function green(W, g, gi, gl, em, L) {
-  const S = W.space, { x0, x1, z: Z, r: R } = GREEN, n = 8, dx = (x1 - x0) / n, arc = (k, r = R) => { const a = PI * k; return [cos(a) * r * (1 + .10 * sin(a) ** 2), .55 + sin(a) * r * .98]; }, m = 12, e = em('green'), wt = { ...GREY, c: [.70, .71, .72] };
+  const S = W.space, { x0, x1, z: Z, r: R } = GREEN, n = 8, dx = (x1 - x0) / n, arc = (k, r = R) => { const a = PI * k; return [cos(a) * r * (1 + .10 * sin(a) ** 2), .55 + sin(a) * r * .98]; }, m = 12, e = em('green'), wt = { ...GREY, c: [.26, .27, .29] };
   for (let i = 0; i <= n; i++) { const x = x0 + i * dx, big = i % 2 === 0; g.set(i === 0 || i === n ? { ...AMBER } : wt); g.tube([[x, 0, Z + R], ...Array.from({ length: 15 }, (_, k) => { const [d, y] = arc(k / 14); return [x, y, Z + d]; }), [x, 0, Z - R]], big ? .085 : .05, 6, { keep: 1 }); } g.set(wt);
     for (let k = 0; k <= m; k += 2) { const [d, y] = arc(k / m); g.tube([[x0, y, Z + d], [x1, y, Z + d]], .035, 5, { keep: 1 }); }
-  gl.set({ l: 'plastic', c: [1, 1, 1] }); gl.surf((u, v) => { const [d, y] = arc(v, R * .99); return [mix(x0, x1, u), y, Z + d]; }, 1, 24, { both: false }); g.set({ ...WHITE, c: [.72, .72, .71] }); for (const s of [-1, 1]) { g.push((x0 + x1) / 2, .30, Z + s * (R + .02)).box(x1 - x0, .62, .18, .03).pop(); S.box((x0 + x1) / 2, Z + s * (R - .1), x1 - x0, .5, { y0: -1, y1: 4 }); }
+  gl.set({ l: 'plastic', c: [1, 1, 1] }); gl.surf((u, v) => { const [d, y] = arc(v, R * .99); return [mix(x0, x1, u), y, Z + d]; }, 1, 24, { both: false }); g.set({ ...WHITE, c: [.50, .50, .49] }); for (const s of [-1, 1]) { g.push((x0 + x1) / 2, .30, Z + s * (R + .02)).box(x1 - x0, .62, .18, .03).pop(); S.box((x0 + x1) / 2, Z + s * (R - .1), x1 - x0, .5, { y0: -1, y1: 4 }); }
   // end walls: a door to the tube at one end, a round pane at the other
   for (const [x, q] of [[x0, 0], [x1, 1]]) { const F = (G2, sg, c) => { G2.set({ ...WHITE, c }); G2.push(x, 0, Z, sg * PI / 2); const pts = Array.from({ length: 19 }, (_, k) => { const [d, y] = arc(k / 18); return [d, y]; }), hole = q ? Array.from({ length: 16 }, (_, k) => { const a = -k / 16 * 2 * PI;
-    return [cos(a) * 1.35, 2.1 + sin(a) * 1.35]; }) : [[-.92, .02], [-.92, 2.12], [.92, 2.12], [.92, .02]]; G2.extrude([[R, 0], ...pts, [-R, 0]], .06, { holes: [hole], back: false }); G2.pop(); }; F(g, q ? 1 : -1, WHITE.c); F(gi, q ? -1 : 1, [.62, .66, .60]);
+    return [cos(a) * 1.35, 2.1 + sin(a) * 1.35]; }) : [[-.92, .02], [-.92, 2.12], [.92, 2.12], [.92, .02]]; G2.extrude([[R, 0], ...pts, [-R, 0]], .06, { holes: [hole], back: false }); G2.pop(); }; F(g, q ? 1 : -1, WHITE.c); F(gi, q ? -1 : 1, [.34, .40, .36]);
     if (q) { gl.push(x, 2.1, Z, PI / 2); gl.set({ l: 'plastic', c: [1, 1, 1] }); gl.lathe([[.0001, 0], [.0001, 0]], 3); gl.patch([-1.3, -1.3, 0], [2.6, 0, 0], [0, 2.6, 0]); gl.pop(); g.push(x, 2.1, Z, PI / 2, 0); g.set(AMBER); g.tube(Array.from({ length: 25 }, (_, k) => [cos(k / 24 * 2 * PI) * 1.38, sin(k / 24 * 2 * PI) * 1.38, .05]), .07, 6); g.pop(); } }
   S.box(x1, Z, .4, 8, { y0: -1, y1: 4 }); for (const s of [-1, 1]) S.box(x0, Z + s * 2.5, .4, 3.1, { y0: -1, y1: 4 }); gi.set({ l: 'rubber', c: [.20, .23, .22], u: .6 }); gi.push((x0 + x1) / 2, FLOOR, Z).patch([-(x1 - x0) / 2, 0, R], [x1 - x0, 0, 0], [0, 0, -2 * R]).pop();
   // beds: [x, z, long, wide, height]. Two tall racks at the sides, one low bed in the middle
@@ -163,8 +164,8 @@ function green(W, g, gi, gl, em, L) {
     if (y < 1) S.box(x, z, l, w, { y0: -1, y1: FLOOR + (w > 1 ? .55 : 2.0), cam: false }); gi.set(STEEL); for (const s of [-1, 1]) gi.push(x + s * (l / 2 - .1), FLOOR + y / 2, z).box(.05, y, w * .8, .01).pop(); }
   // grow lamps: long tubes, pink with a few white and green ones
   for (const s of [-1, 1]) for (const [y, d, k] of [[2.62, 2.95, 1], [1.42, 2.95, 0]]) for (let i = 0; i < 4; i++) { const x = x0 + 2.9 + i * 3.7, c = (i + (s > 0 ? 1 : 0)) % 3 === 2 ? [.55, 1, .42] : [1, .20, .62]; gi.set(GREY); gi.push(x, FLOOR + y + .05, Z + s * d).box(3.2, .05, .16, .02).pop();
-    e.set({ l: 'plastic', c, g: 7 }); e.push(x, FLOOR + y, Z + s * d).box(3.1, .045, .07, .02).pop(); L.push({ p: [x, FLOOR + y - .12, Z + s * (d - .25)], c, i: k ? 2.6 : 1.5, k: 2, r: .5 }); } for (let i = 0; i < 3; i++) { const x = x0 + 3 + i * 5.5; e.set({ l: 'plastic', c: [1, .78, .60], g: 4 });
-    e.push(x, 3.95, Z).box(1.5, .06, .10, .02).pop(); L.push({ p: [x, 3.7, Z], c: [1, .62, .66], i: 3.4, k: 2 }); }
+    e.set({ l: 'plastic', c, g: 2.6 }); e.push(x, FLOOR + y, Z + s * d).box(3.1, .045, .07, .02).pop(); L.push({ p: [x, FLOOR + y - .12, Z + s * (d - .25)], c: c.map(v => .30 + v * .55), i: k ? 1.05 : .62, k: 2, r: .5 }); } for (let i = 0; i < 3; i++) { const x = x0 + 3 + i * 5.5; e.set({ l: 'plastic', c: [1, .78, .60], g: 2.2 });
+    e.push(x, 3.95, Z).box(1.5, .06, .10, .02).pop(); L.push({ p: [x, 3.7, Z], c: [1, .80, .62], i: 1.7, k: 2 }); }
   // the tank that wants ice
   gi.push(x1 - 1.25, FLOOR, Z + 1.7); gi.set({ l: 'plastic', c: [.20, .46, .56], r: -.15 }); gi.cyl(.55, .55, 1.5, 20); gi.set(STEEL); for (const y of [.2, 1.3]) gi.push(0, y, 0).lathe([[.57, 0], [.585, .03], [.57, .06]], 20).pop(); gi.push(0, 1.5, 0).cyl(.2, .26, .16, 14).pop();
     gi.tube([[-.5, .3, 0], [-1.2, .3, .3], [-1.4, .5, 1.0]], .05, 6); gi.pop(); S.post(x1 - 1.25, Z + 1.7, .62, { y0: -1, y1: 2 }); W.tank = { x: x1 - 1.25, z: Z + 1.7 };
@@ -210,5 +211,5 @@ function outside(W, g, em, bank) {
   // floodlights on poles, lit with the power
   for (const [x, z, a] of [[8.4, 6.8, 2.6], [-8.6, 7.4, -2.6], [30, 1.5, .8]]) { g.push(x, 0, z, a); g.set(STEEL); g.lathe([[.22, 0], [.22, .05], [.05, .1], [.04, 4.4]], 8); g.set(DARK); g.push(0, 4.45, .1, 0, .5).box(.9, .30, .16, .03).pop(); g.pop(); const m = em('main'); m.push(x, 0, z, a);
     m.set({ l: 'plastic', c: [1, .90, .74], g: 9 }); m.push(0, 4.45, .1, 0, .5).push(0, 0, .085).box(.8, .22, .01, 0).pop().pop(); m.pop(); S.post(x, z, .15, { y0: -1, y1: 4.5 }); }
-  void sag;
+  litter(W, g); void sag;
 }

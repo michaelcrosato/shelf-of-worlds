@@ -3,6 +3,7 @@ import { THREE } from '../../engine/world.js';
 import { Geo, LAYER, random } from '../../engine/gfx/geo.js';
 import { Scatter } from '../../engine/gfx/foliage.js';
 import * as P from './plan.js';
+import { icy } from './ground.js';
 const { sin, cos, max, min, abs, hypot, PI, floor, sqrt, atan2, exp, round } = Math, { G, NX, NZ, C, X0, Z0, MAP, land, height, noise, fbm, sm, mix, clamp, TUBE, CAVE, BURROWS } = P;
 
 // ---- pictures the shaders read: the relief (lean, brightness, shade), and heights with the shadow over them
@@ -21,7 +22,7 @@ const TX = 56, TZ = 68;
 // (a little wider than the hole itself, so that no corner of the ground hangs in the mouth: the lip of rock lies over the gap. Not at the ice cave, whose face is too steep for it)
 const EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => q.map(v => v * C * .85));
 export class Ground {
-  constructor(W) { this.W = W; this.T = []; this.mat = W.mat({ land: 1, bump: 1.0 }); }
+  constructor(W) { this.W = W; this.T = []; this.mat = W.floor.dress(W.mat({ land: 1, bump: 1.0 })); }
   *build() { const W = this.W; for (let j = 0; j < NZ - 1; j += TZ) { for (let i = 0; i < NX - 1; i += TX) { const L = [1, 2, 4].map(s => this.tile(i, j, s)), t = { x: X0 + (i + TX / 2) * C, z: Z0 + (j + TZ / 2) * C, holes: L[0].holes, on: -1 }; t.m = L.map(g => W.add(g.geo, { material: this.mat, rims: 1, ground: true, cast: false }));
     t.m.forEach(m => { m.visible = false; }); t.m[1].visible = true; this.T.push(t); } yield; } }
   tile(i0, j0, s) {
@@ -29,7 +30,7 @@ export class Ground {
     const put = (k, i, j, dy) => { p[k * 3] = X0 + i * C; p[k * 3 + 1] = at(i, j) - dy; p[k * 3 + 2] = Z0 + j * C; const gx = (at(i + 1, j) - at(i - 1, j)) / (2 * C), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * C), l = 127 / sqrt(1 + gx * gx + gz * gz); nr[k * 4] = -gx * l; nr[k * 4 + 1] = l; nr[k * 4 + 2] = -gz * l; f[k * 4] = LAYER.regolith; f[k * 4 + 2] = 128; c[k * 4 + 3] = 255; };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) put(j * w + i, i0 + i * s, j0 + j * s, 0);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * w + i, b = a + 1, d = a + w, e = d + 1, x = X0 + (i0 + (i + .5) * s) * C, z = Z0 + (j0 + (j + .5) * s) * C; if (s === 1 && (hole(x, z, land(x, z)) || TUBE.near(x, z) && EDGE.some(([a, b]) => hole(x + a, z + b, land(x + a, z + b))))) { holes++; continue; } if ((i + j) & 1) I.push(a, d, b, b, d, e); else I.push(a, d, e, a, e, b); }
-    let k = n; const edge = (N, back, fn) => { /* only the side that looks out of the tile: the other is never seen */ const st = k; for (let q = 0; q <= N; q++) { const [i, j] = fn(q); put(k++, i0 + i * s, j0 + j * s, .5 + s * .6); if (q) { const a = fn(q - 1), u = a[1] * w + a[0], v = j * w + i; if (back) I.push(u, v, st + q - 1, v, st + q, st + q - 1); else I.push(u, st + q - 1, v, v, st + q - 1, st + q); } } };
+    let k = n; const edge = (N, back, fn) => { /* only the side that looks out of the tile: the other is never seen */ const st = k; for (let q = 0; q <= N; q++) { const [i, j] = fn(q); put(k++, i0 + i * s, j0 + j * s, /* deeper on a cliff, where a coarse neighbour can stand metres off; and none hangs down into a tunnel */ P.inBurrow(X0 + (i0 + i * s) * C, Z0 + (j0 + j * s) * C) ? .04 : .5 + s * .6 + min(6, .8 * max(abs(at(i0 + i * s + 2, j0 + j * s) - at(i0 + i * s - 2, j0 + j * s)), abs(at(i0 + i * s, j0 + j * s + 2) - at(i0 + i * s, j0 + j * s - 2))))); if (q) { const a = fn(q - 1), u = a[1] * w + a[0], v = j * w + i; if (back) I.push(u, v, st + q - 1, v, st + q, st + q - 1); else I.push(u, st + q - 1, v, v, st + q - 1, st + q); } } };
       edge(nx, 1, q => [q, 0]); edge(nx, 0, q => [q, nz]); edge(nz, 0, q => [0, q]); edge(nz, 1, q => [nx, q]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aFx', new THREE.BufferAttribute(f, 4, true));
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1)); g.computeBoundingSphere(); return { geo: g, holes };
@@ -51,6 +52,8 @@ export function beyond(W) {
 
 // ---- tunnels. A closed skin seen from inside: floor, walls and roof, its ends cut to the lie of the ground they open through.
 // lamps: [{ s, d, y, c, k }] light it a little, worked out here and kept in the glow of each corner
+// a second corner at the place of corner k, looking like corner f
+const twin = (g, k, f) => { for (const [L, n, q] of [[g.p, 3, k], [g.n, 3, f], [g.t, 2, k], [g.c, 4, f], [g.f, 4, f]]) for (let e = 0; e < n; e++) L.push(L[q * n + e]); return g.p.length / 3 - 1; };
 const LINE = { s: 0, d: 0 };
 function skin(b, o) {
   const g = new Geo(o.seed), nu = 30, ns = round(b.len / o.step), P0 = [], id = []; g.set({ l: o.wall, c: [1, 1, 1], u: o.u }); const from = o.from, to = o.to;
@@ -61,8 +64,10 @@ function skin(b, o) {
   for (let j = 0; j <= ns; j++) for (let i = 0; i <= nu; i++) { const p = P0[j * (nu + 1) + i], a = sub(at(min(nu, i + 1), j), at(max(0, i - 1), j)), c = sub(at(i, j + 1), at(i, j - 1)); let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; const l = hypot(...n) || 1; n = n.map(v => v / l);
     const [mx, mz] = b.at(p[3]), my = b.f(p[3]) + b.c(p[3]) * .4; if (n[0] * (mx - p[0]) + n[1] * (my - p[1]) + n[2] * (mz - p[2]) < 0) n = n.map(v => -v);
     const q = o.paint(p, n), run = p[5] ? p[4] : p[4] * .5 + p[1] * .9; g.s.g = q[3] || 0; g.s.l = p[5] && !o.icefloor ? LAYER.regolith : LAYER[o.wall]; id.push(g.v(p[0], p[1], p[2], ...n, p[3] * o.u, run * o.u, q, q[4] ?? 1)); }
+  // where floor and wall meet, the floor has a last row of corners of its own, so that its surface ends in a line and not in teeth
+  const last = Math.ceil(nu * .30 - 1e-6) - 1, rim = []; for (let j = 0; j <= ns; j++) { const k = id[j * (nu + 1) + last + 1], f = id[j * (nu + 1) + last]; rim.push(twin(g, k, f)); } const seam = []; for (let j = 0; j <= ns; j++) seam.push(twin(g, id[j * (nu + 1) + nu], id[j * (nu + 1) + nu - 1]));
   const cut = (i, j) => { const p = P0[j * (nu + 1) + i], q = P0[(j + 1) * (nu + 1) + min(nu, i + 1)], x = (p[0] + q[0]) / 2, z = (p[2] + q[2]) / 2, y = (p[1] + q[1]) / 2, gr = land(x, z), k = b.kind(x, z, gr); return k === 3 && !p[5] || !p[5] && y > gr - .05 || !p[5] && k === 0 && gr < y || p[5] && gr < b.f(p[3]) + .28 && k !== 2; };
-  for (let j = 0; j < ns; j++) for (let i = 0; i < nu; i++) { if (cut(i, j)) continue; const a = id[j * (nu + 1) + i], c = a + 1, d = a + nu + 1, e = d + 1; g.i.push(a, c, e, a, e, d); }
+  for (let j = 0; j < ns; j++) for (let i = 0; i < nu; i++) { if (cut(i, j)) continue; const a = id[j * (nu + 1) + i], c = a + 1, d = a + nu + 1, e = d + 1; if (i === last) g.i.push(a, rim[j], rim[j + 1], a, rim[j + 1], d); else if (i === nu - 1) g.i.push(a, seam[j], seam[j + 1], a, seam[j + 1], d); else g.i.push(a, c, e, a, e, d); }
   // which way round: seen from inside
   { const I = g.i, v = k => [g.p[k * 3], g.p[k * 3 + 1], g.p[k * 3 + 2]]; for (let t = 0; t < I.length; t += 3) { const a = v(I[t]), c = sub(v(I[t + 1]), a), d = sub(v(I[t + 2]), a), n = [c[1] * d[2] - c[2] * d[1], c[2] * d[0] - c[0] * d[2], c[0] * d[1] - c[1] * d[0]], q = b.find(a[0], a[2], LINE), m = b.at(q.s),
     my = b.f(q.s) + b.c(q.s) * .4; if (n[0] * (m[0] - a[0]) + n[1] * (my - a[1]) + n[2] * (m[1] - a[2]) < 0) { const e = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = e; } } } return g;
@@ -97,7 +102,7 @@ export function* tunnels(W) {
   const I = W.caveLamps = [{ s: 27, d: -3.4, y: 3.2, c: [.55, .85, 1], k: 1 }, { s: 41, d: 5.2, y: 4.2, c: [.45, .80, 1], k: 1.5 }, { s: 50, d: -4.6, y: 1.6, c: [.35, .75, 1], k: 1.1 }], ice = p => sm((p[3] - 21) / 9);
   const c = skin(CAVE, { seed: 8, step: .9, u: .26, wall: 'glacier', icefloor: 0, rough: 1.25, from: 2, to: 57.6, paint: (p, n) => { const k = p[5] ? ice(p) * .55 : ice(p), f = CAVE.f(p[3]); let e = 0; for (const l of I) { const ds = p[3] - l.s, dd = p[4] - l.d, dy = p[1] - f - l.y, q = ds * ds + dd * dd + dy * dy;
     e += l.k * (1.7 / (q + 2.2) + .030 * exp(-q * .012)); } const v = .30 + .14 * fbm(p[3] * .2, p[4] * .5 + p[1] * .4, 3); void n; return [mix(v, .20, k), mix(v * .98, .56, k), mix(v * .96, .86, k), e * (.25 + .85 * k), 1]; } }); yield;
-  W.add(c, { rego: 0, bump: 1.2, cast: true, dens: 1, spark: 1 }); W.add(lip(CAVE, CAVE.s0, 1, { seed: 21, c: [.40, .40, .41] }), { rego: 1, bump: 1.4, cast: true, side: THREE.DoubleSide }); yield;
+  W.add(c, { material: icy(W), cast: true, dens: 1 }); W.add(lip(CAVE, CAVE.s0, 1, { seed: 21, c: [.40, .40, .41] }), { rego: 1, bump: 1.4, cast: true, side: THREE.DoubleSide }); yield;
 }
 const lumi = e => (e[0] + e[1] + e[2]) / 3;
 

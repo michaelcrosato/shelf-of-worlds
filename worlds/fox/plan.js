@@ -4,9 +4,14 @@ const { sin, cos, max, min, abs, PI, hypot, atan2, exp, sqrt, floor } = Math; ex
 export const MAP = { org: [-140, -140], size: [280, 280] }, BOUNDS = [-128, -128, 128, 128], RING = 121, SUN = [-.34, .31, -.89];
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 // ---- where each season is: from this bearing to that (0 north, clockwise). The border wanders a little and is a few metres deep, so that you can stand in it
-const D = PI / 180, FROM = [128, -128, -40, 33], TO = [232, -40, 33, 128], EDGE = 3.6, wob = (x, z) => .075 * sin(x * .061 + z * .033 + 1.3) + .045 * sin(z * .13 - x * .11 + .7) + .02 * sin(x * .37 + z * .29);
-export function season(x, z) { const r = max(.6, hypot(x, z)), a = atan2(x, -z) + wob(x, z) * min(1, r / 14), o = [0, 0, 0, 0]; let s = 0; for (let i = 0; i < 4; i++) { const mid = (FROM[i] + TO[i]) / 2 * D, half = (TO[i] - FROM[i]) / 2 * D; o[i] = sm(.5 + (half - abs(wrap(a - mid))) * r / (2 * EDGE)); s += o[i]; } for (let i = 0; i < 4; i++) o[i] /= s || 1; return o; }
-export const SEASON_GLSL = `vec4 season(vec2 p){ float r=max(.6,length(p)),a=atan(p.x,-p.y)+(.075*sin(p.x*.061+p.y*.033+1.3)+.045*sin(p.y*.13-p.x*.11+.7)+.02*sin(p.x*.37+p.y*.29))*min(1.,r/14.); vec4 mid=vec4(${FROM.map((f, i) => ((f + TO[i]) / 2 * D).toFixed(5)).join()}),half_=vec4(${FROM.map((f, i) => ((TO[i] - f) / 2 * D).toFixed(5)).join()}); vec4 d=a-mid; d=abs(d-6.2831853*floor(d/6.2831853+.5)); vec4 w=smoothstep(0.,1.,.5+(half_-d)*r/${(2 * EDGE).toFixed(2)}); return w/max(1e-3,dot(w,vec4(1.))); }`;
+const D = PI / 180, EDGE = 3.6, wob = (x, z) => .075 * sin(x * .061 + z * .033 + 1.3) + .045 * sin(z * .13 - x * .11 + .7) + .02 * sin(x * .37 + z * .29);
+// The year can turn (year.js). YEAR.t: how many quarters it has gone on; each season then stands where the one before it stood, so that at any place winter is followed by spring. mid and half: the
+// middle of each season's piece of the circle and half its width, for this file and, as uniforms, for every shader that asks season() where it is
+const BEGIN = [128, 232, 320, 393], begin = i => { const at = n => BEGIN[((n % 4) + 4) % 4] + 360 * floor(n / 4), k = floor(i); return mix(at(k), at(k + 1), i - k); };
+export const YEAR = { t: 0, mid: [0, 0, 0, 0], half: [0, 0, 0, 0] }, YEAR_U = { uYrM: { value: YEAR.mid }, uYrH: { value: YEAR.half } };
+export function turn(t) { YEAR.t = t; for (let s = 0; s < 4; s++) { const a = begin(s - t), b = begin(s + 1 - t); YEAR.mid[s] = wrap((a + b) / 2 * D); YEAR.half[s] = (b - a) / 2 * D; } } turn(0);
+export function season(x, z) { const r = max(.6, hypot(x, z)), a = atan2(x, -z) + wob(x, z) * min(1, r / 14), o = [0, 0, 0, 0]; let s = 0; for (let i = 0; i < 4; i++) { o[i] = sm(.5 + (YEAR.half[i] - abs(wrap(a - YEAR.mid[i]))) * r / (2 * EDGE)); s += o[i]; } for (let i = 0; i < 4; i++) o[i] /= s || 1; return o; }
+export const SEASON_GLSL = `uniform vec4 uYrM,uYrH; vec4 season(vec2 p){ float r=max(.6,length(p)),a=atan(p.x,-p.y)+(.075*sin(p.x*.061+p.y*.033+1.3)+.045*sin(p.y*.13-p.x*.11+.7)+.02*sin(p.x*.37+p.y*.29))*min(1.,r/14.); vec4 d=a-uYrM; d=abs(d-6.2831853*floor(d/6.2831853+.5)); vec4 w=smoothstep(0.,1.,.5+(uYrH-d)*r/${(2 * EDGE).toFixed(2)}); return w/max(1e-3,dot(w,vec4(1.))); }`;
 export const most = (x, z) => { const s = season(x, z); return s.indexOf(max(...s)); };
 // ---- the brook: x, z and how high the water stands
 export const BROOK = [[104, 42, 2.35], [95, 22, 2.25], [90, 0, 2.15], [86, -24, 2.05], [74, -48, 1.9], [56, -70, 1.7], [34, -82, 1.55], [12, -88, 1.42], [-14, -88, 1.34], [-40, -80, 1.25], [-62, -65, 1.15], [-79, -44, 1.05], [-88, -20, .98], [-90, 2, .92], [-88.6, 9, .88], [-88, 11.6, -.05], [-85, 22, -.12], [-74, 46, -.22], [-54, 68, -.3], [-34, 80, -.36], [-20, 85, -.4]];
@@ -26,6 +31,8 @@ export const isle = (x, z) => hypot(x - ISLE.x, z - ISLE.z) - ISLE.r;
 const LEV = [[-180, -.38], [-158, -.36], [-128, -.25], [-104, -.12], [-98, .1], [-94, .75], [-82, .95], [-50, 1.15], [0, 1.4], [40, 1.7], [90, 2.15], [114, 2.35], [140, 1.6], [165, .1], [180, -.38]];
 const level = a => { a /= D; for (let i = 1; i < LEV.length; i++) if (a <= LEV[i][0]) { const p = LEV[i - 1], q = LEV[i]; return mix(p[1], q[1], (a - p[0]) / (q[0] - p[0])); } return -.38; };
 const SPURS = [33, 128, -128, -40].map(a => [sin(a * D), -cos(a * D)]);
+// the old stone, fallen flat between two that stand, and the apple tree that is by itself (year.js)
+export const STONE = { x: 3.44, z: -11.7, ry: 2.86, top: .46 }, APPLE = { x: -19, z: 33.5, s: 1.12 };
 export const BARN = { x: 101, z: -13, ry: -1.35 }, DEN = { x: 0, z: -3.0 }, EARTH = { x: -21, z: -101 }, SNOWBED = { x: 107.5, z: 3 }, HAY = { x: -77, z: 21 }, LOG = { x: 1, z: -88.2 }, MEADOW = { x: -62, z: 1, rx: 24, rz: 30 }, TRACK = -62;
 const flatAt = (x, z, p, r) => sm((r - hypot(x - p.x, z - p.z)) / (r * .45));
 export function height(x, z) {

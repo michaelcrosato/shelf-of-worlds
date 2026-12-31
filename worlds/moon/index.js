@@ -11,6 +11,7 @@ import { Trial, gatesAt, phantom } from '../../engine/play/trial.js';
 import '../../engine/audio/suit.js';
 import '../../engine/audio/toys.js';
 import { Ground, pictures, beyond, tunnels, rocks, rockGeo } from './land.js';
+import { lay, moveGround, Beam } from './ground.js';
 import { harden } from './solid.js';
 import { base } from './base.js';
 import { suits, furnish, robot, Rover, roverGeo, wearSuit, SUIT, WHITES } from './kit.js';
@@ -37,12 +38,12 @@ export const world = {
   two: 'walk', mine: ['zone', 'inLock', 'side', 'flip', 'fillV', 'tor', 'aimY', 'dark', 'flash', 'along', 'seat'], only: /rover|wings|loose end|cable|cell|sockets|drill|ice|tank|radio|dish|stick|tea|side|Let go|^Sit|Join|Plug/, guest: { ...SUIT, ...WHITES, top: [.93, .47, .13], pants: [.93, .47, .13], trim: [.95, .95, .92], accent: [.10, .38, .80], hair: 'curly', bag: '' },
   join(W) { wearSuit(W.me); W.feet = new Low(W.me, W, { push: 2.8, jet: 1.1, inside: () => W.zone === 'base' }); W.zone = W.as(W.first, () => W.zone); W.flash = W.tor = 0; W.side = W.as(W.first, () => W.side); W.cam.set({ ...W.feet.camera, ...W.def.camera.walk }); zone(W, 0, true); W.along = new Along(W, { on: () => W.rover, group: () => W.rover.body, seat: [.30, .28, -.10], act: 'bench', h: .41, camera: { dist: 6.2, up: 1.25 }, out: () => W.rover.speed < 5 ? { x: W.rover.x + cos(W.rover.ry) * 1.5, z: W.rover.z - sin(W.rover.ry) * 1.5, ry: W.rover.ry } : null, wait: 'Not at this speed.' }); along(W, 3.4); W.ui.say(`<b>Welcome to the moon.</b> ${chip(W, 'jump')} to jump. Hold it, and the pack on your back gives a push.`, 7); },
   second(W, dt) { zone(W, dt); torch(W, dt); if (W.feet.jetting) W.fx.jet(dt); },
-  see(W) { nearby(W); if (W.fillV) W.R.U.uFill.value.copy(W.fillV); torch(W, 0); },
+  see(W) { nearby(W); W.floor.see(); if (W.fillV) W.R.U.uFill.value.copy(W.fillV); torch(W, 0); },
   *build(W) {
     yield 'Raising the crater wall'; yield* P.raise(); W.tune = () => tune(W); W.lunar = W.look.lunar; W.rubber = LAYER.rubber; W.scatters = []; W.zone = 'out'; W.air = 0; W.film = null; W.lit = { emer: 1, main: 0, green: .3, radio: 0 }; W.want = { main: 0, radio: 0, relay: 0, aerial: 0, heat: 0, pad: 0, green: 0, dish: 0 }; const U = W.R.U, L = n => W.lunar.lamp(n);
       U.uSkyUp.value.set(.030, .042, .075); U.uSkySide.value.set(.020, .024, .034); U.uSkyBack.value.set(.040, .062, .115); L('field').value = L('eyes').value = 1; L('emer').value = 1;
-    harden(W.space); yield 'Smoothing the dust'; yield* pictures(W); yield; W.ground = new Ground(W); yield* W.ground.build(); beyond(W); yield 'Digging the tunnels'; yield* tunnels(W); yield* rocks(W); yield 'Airing the rooms'; yield* base(W); yield 'Parking the rover'; yield* furnish(W); W.rockShape = rockGeo; plants(W); yield;
-      suits(W); W.bot = robot(W); W.fx = new Fx(W); W.sparks = new Sparks(W.R, { count: 90, size: .03 }); yield 'Changing the bulbs'; yield* lamps(W); yield 'Hanging the Earth'; heavens(W.R, { earth: P.EARTH, size: .142, stars: 1 });
+    harden(W.space); yield 'Smoothing the dust'; yield* pictures(W); yield; lay(W); W.ground = new Ground(W); yield* W.ground.build(); beyond(W); yield 'Digging the tunnels'; yield* tunnels(W); yield* rocks(W); yield 'Airing the rooms'; yield* base(W); yield 'Parking the rover'; yield* furnish(W); W.rockShape = rockGeo; plants(W); yield;
+      suits(W); W.beam = new Beam(W); W.bot = robot(W); W.fx = new Fx(W); W.sparks = new Sparks(W.R, { count: 90, size: .03 }); yield 'Changing the bulbs'; yield* lamps(W); yield 'Hanging the Earth'; heavens(W.R, { earth: P.EARTH, size: .142, stars: 1 });
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'moon', [{ x: -24.72, y: .95, z: 4.12, ry: 1.2, pose: 'sit', tight: true }], { meet: [9.6, 33.4, .3], hint: 'It came up with the spare parts and never left them. Look in the workshop.' });
   },
@@ -60,6 +61,7 @@ export const world = {
   bell(W) { if (W.mover === W.rover) { W.flash = 1.2; W.input.rumble(.1, .4, 120); W.sound.play('click'); if (!W.honked) { W.honked = 1; W.ui.say('<b>No air, no horn.</b> The lamps blink instead.', 3.5); } } },
   spot: W => W.jobs.home ? null : W.quest.done ? { x: W.desk[0], z: W.desk[1], y: FLOOR, up: 1.9 } : W.jobs.nearest(),
   update(W, dt) {
+    moveGround(W, dt);
     const { me: m, R } = W, c = W.rover; if (W.mover === c) sit(W); zone(W, dt); W.as(W.of(W.nearest(LOCK.x, LOCK.z0)), () => locks(W, dt)); W.jobs.update(dt); W.rig.place(c); W.fx.rover(c, dt, hypot(c.x - m.x, c.z - m.z) < 90); if (W.feet.jetting) W.fx.jet(dt); W.fx.update(dt); W.sparks.update(dt); moveExtras(W, dt); moreStep(W, dt); if (W.film) W.jobs.reel(dt); glow(W, dt); torch(W, dt); voices(W, dt); bars(W);
     nearby(W); void R;
     if (W.seat && (hypot(W.input.move.x, W.input.move.y) > .5 || W.input.pressed('jump'))) stand(W);
@@ -80,7 +82,7 @@ function zone(W, dt, first) {
   const m = W.me, U = W.R.U, inn = m.y < 3.5 && indoors(m.x, m.z), lock = inn && m.z > LOCK.z0 + .1 && abs(m.x) < LOCK.w + .2, b = !inn && P.inBurrow(m.x, m.z), z = inn && (!lock || W.air > .5) ? 'base' : b ? b.id : 'out'; W.inLock = lock; if (z !== W.zone || first) { const was = W.zone; W.zone = z; const h = z === 'base';
     for (const q of [m.helmet, m.pack]) if (q) q.off = h; if (W.mover === W.feet && !W.jobs?.work) view(W); if (!first) { if (h) W.sound.play('snap'); if (!W.who.n) W.tune(); if (z === 'tube' && !W.seen?.tube) { (W.seen ||= {}).tube = 1; W.ui.say('<b>A river of lava ran through here once.</b> It left the pipe behind.', 5);
     } if (z === 'cave' && !W.seen?.cave) { (W.seen ||= {}).cave = 1; W.ui.say('<b>No sunlight has ever been in here.</b>', 4); } } void was; }
-  const F = z === 'cave' ? [.055, .100, .155] : z === 'tube' ? [.095, .092, .100] : z === 'base' ? [.012, .010, .010] : [.004, .005, .009], k = ease(dt, 1.6), v = W.fillV ||= U.uFill.value.clone(); if (first) v.set(...F); else { v.x += (F[0] - v.x) * k; v.y += (F[1] - v.y) * k; v.z += (F[2] - v.z) * k; } if (!W.who.n) U.uFill.value.copy(v);
+  const F = z === 'cave' ? [.055, .100, .155] : z === 'tube' ? [.095, .092, .100] : z === 'base' ? [.012, .010, .010] : [.004, .005, .009], k = ease(dt, 1.6), own = (W.tor || 0) * (z === 'cave' || z === 'tube' ? .17 : z === 'out' ? .024 : 0), v = W.fillV ||= U.uFill.value.clone(); if (first) v.set(...F); else { v.x += (F[0] + own - v.x) * k; v.y += (F[1] + own * .97 - v.y) * k; v.z += (F[2] + own * .92 - v.z) * k; } /* own: what your lamp throws back at you from the walls */ if (!W.who.n) U.uFill.value.copy(v);
 }
 const view = (W, o) => W.cam.set({ ...W.feet.camera, ...(W.zone === 'base' ? INDOOR : W.zone === 'cave' ? { ...W.def.camera.walk, dist: 3.6, side: .4 } : W.def.camera.walk), ...o });
 
@@ -111,7 +113,7 @@ function torch(W, dt) {
   if (W.film && W.jobs.flame > .02) { const p = W.jobs.ship.position; return W.lunar.torch({ x: p.x, y: p.y + .5, z: p.z }, HV.set(0, -1, 0), [1, .86, .62], 9 * W.jobs.flame, .80, .25, .0025); }
   if (driving) { const M = c.body.matrixWorld.elements, s = sin(c.ry + c.steer * .5), q = cos(c.ry + c.steer * .5); W.lunar.torch({ x: M[8] * 1.9 + M[4] * .4 + M[12], y: M[9] * 1.9 + M[5] * .4 + M[13], z: M[10] * 1.9 + M[6] * .4 + M[14] }, HV.set(s, -.05 - sin(c.pitch) * .9, q).normalize(), [1, .95, .84], 9.5 * k, .90, .66, .0042); return; }
   const y = W.cam.yaw + PI, d = max(-1.1, min(1.1, wrap(y - m.ry))), want = m.ry + d; W.aimY = W.aimY === undefined ? want : wrap(W.aimY + wrap(want - W.aimY) * ease(dt, 9)); const pt = max(-.6, min(.5, -W.cam.pitch * .8 + .02));
-    W.lunar.torch({ x: m.x + sin(m.ry) * .25, y: m.y + 1.62, z: m.z + cos(m.ry) * .25 }, HV.set(sin(W.aimY) * cos(pt), sin(pt), cos(W.aimY) * cos(pt)), [1, .96, .88], 5.2 * k, .955, .74, .012);
+    W.lunar.torch({ x: m.x + sin(m.ry) * .25, y: m.y + 1.62, z: m.z + cos(m.ry) * .25 }, HV.set(sin(W.aimY) * cos(pt), sin(pt), cos(W.aimY) * cos(pt)), [1, .96, .88], 5.6 * k, .94, .36, .010);
 }
 
 // ---- the rover: six soft wheels, no doors, no roof
