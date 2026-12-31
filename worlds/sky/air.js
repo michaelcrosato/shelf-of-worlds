@@ -5,8 +5,8 @@ import { COMMON } from '../../engine/gfx/glsl.js';
 import { motes, steam } from '../../engine/gfx/weather.js';
 import { WARM, FLOW, SEA } from './plan.js';
 const { sin, cos, max, min, hypot, PI } = Math, SOFT = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide };
-const quad = (v = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
-const fx = (R, g, u, vs, fs, order = 20) => { const U = {}; for (const k of ['uTime', 'uWind', 'uGain', 'uSunDir', 'uSunCol', 'uSkyUp', 'uSkySide', 'uSkyBack']) U[k] = R.U[k]; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...u }, ...SOFT, vertexShader: COMMON + vs, fragmentShader: COMMON + 'uniform float uGain; uniform vec3 uSunDir,uSunCol,uSkyUp,uSkySide,uSkyBack;' + fs })); m.frustumCulled = false; m.renderOrder = order; R.fx.add(m); return m; };
+export const quad = (v = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+export const fx = (R, g, u, vs, fs, order = 20) => { const U = {}; for (const k of ['uTime', 'uWind', 'uGain', 'uSunDir', 'uSunCol', 'uSkyUp', 'uSkySide', 'uSkyBack']) U[k] = R.U[k]; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, ...u }, ...SOFT, vertexShader: COMMON + vs, fragmentShader: COMMON + 'uniform float uGain; uniform vec3 uSunDir,uSunCol,uSkyUp,uSkySide,uSkyBack;' + fs })); m.frustumCulled = false; m.renderOrder = order; R.fx.add(m); return m; };
 const rand = (n, k) => { const a = new Float32Array(n * k); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return new THREE.InstancedBufferAttribute(a, k); };
 
 export function airs(W) {

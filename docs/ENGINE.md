@@ -49,6 +49,9 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `gfx/through.js`, `play/doors.js` | Openings that show another place and can be walked through, larger or smaller on the far side |
 | `gfx/floor.js` | The ground at your feet: small real things laid round the player by kind of ground, with relief near by |
 | `gfx/gale.js`, `squall.js`, `play/heavy.js` | A sea that gets up, storm light, a boat that feels it |
+| `gfx/abyss.js`, `play/sub.js` | Water where no daylight comes: silt that hangs, slow snow in a lamp, lights that belong to somebody. And a small, heavy, gentle submarine with two lamps that follow your eyes |
+| `gfx/stage.js`, `ghost.js`, `play/dark.js` | A place without a sun: a handful of lamps that turn, change colour and throw shadows, two places in one scene that never see each other, ghosts with manners, and a round car that takes you from scene to scene with a lantern |
+| `gfx/paint.js` | A world of pencil and paper that wakes up where colour is put down: it spreads, runs downhill, mingles and dries with an edge. It draws the end of the picture itself |
 | `play/roll.js` | A ball that rolls truly and always the same way for the same stroke |
 | `gfx/foliage.js` | Trees that grow from rules, grass that bends round you, scattered rocks and plants, painted ground |
 | `gfx/water.js`, `wet.js`, `weather.js` | Lakes, a sea with real waves that boats ride, wet streets, rain, snow, steam, fire, sparks, flocks of birds and fish |
@@ -56,7 +59,9 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 | `play/move.js`, `glide.js`, `car.js` | Ways of getting about: on foot, bike, boat, sled, swimming, a wing, a car with real tyres |
 | `play/low.js`, `fish.js`, `lens.js` | Low gravity walking, a rod and a fight with a fish, a camera you look through and a log of its pictures |
 | `play/loose.js` | Loose things with weight: boxes and balls that push, stack, topple and sleep |
-| `play/trial.js` | Timed runs: gates, a clock, medals, a ghost of your best |
+| `play/trial.js` | Timed runs: gates, a clock, medals, a ghost of your best. `worlds/sky/cup.js` builds a whole race on it, with five others in the air |
+| `play/way.js` | The ways people can really walk, as lines that join. The mark goes along them: round walls, over bridges, up the right stair |
+| `play/show.js` | A look at what has just happened: the camera leaves for a few seconds and comes back. `camera.glance` only turns it |
 | `play/cat.js` | The cat of every world, all from one mesh: its coat, moods and voice, how it hides, meets you and is stroked. Each carries a soft light of its own for whoever is close |
 | `play/day.js`, `cards.js` | The card of the day: worked out from the date, noticed by the game itself, kept in the passport |
 | `play/camera.js` | A camera that follows, keeps out of walls, and swings back behind you when left alone |
@@ -91,21 +96,24 @@ Shadows counted, on a phone held sideways:
 
 Opening: under 2.5 seconds of script on a desktop, no single step over 200 ms. Script for a frame: under 3 ms on a desktop, and as little garbage as you can: a list or an object made anew for each of a hundred things, sixty times a second, is what makes a phone hitch.
 
-Where it stands (start of each world at `low`, then the highest play view):
+Where it stands (the start of each world at `low`, on a phone held sideways, then the dearest view that is seen in play):
 
 | | Calls | Thousand triangles | | Calls | Thousand triangles |
 | --- | --- | --- | --- | --- | --- |
-| Market | 85, 109 | 416, 416 | Canyon | 84, 87 | 327, 342 |
-| Park | 137, 154 | 314, 360 | Toys | 134, 134 | 242, 242 |
-| Reef | 97, 114 | 282, 351 | Moon | 121, 135 | 198, 239 |
-| Harbour | 125, 125 | 370, 370 | Jungle | 150, 150 | 350, 350 |
-| Village | 85, 85 | 333, 333 | Roofs | 74, 77 | 249, 277 |
-| Sky | 112, 112 | 311, 311 | Fair | 97, 104 | 265, 359 |
-| Fox | 43, 46 | 221, 234 | Train | 61, 93 | 259, 380 |
-| Shelf room | 25, 33 | 108, 173 | | | |
+| Market | 73, 95 | 361, 361 | Roofs | 66, 72 | 258, 278 |
+| Park | 142, 166 | 353, 353 | Fair | 94, 133 | 252, 312 |
+| Reef | 84, 115 | 203, 354 | Fox | 53, 56 | 274, 322 |
+| Harbour | 119, 120 | 338, 338 | Train | 64, 93 | 213, 328 |
+| Village | 79, 94 | 312, 312 | Golf | 61, 64 | 190, 204 |
+| Sky | 115, 121 | 312, 358 | Doors | 34, 43 | 129, 222 |
+| Canyon | 86, 86 | 349, 356 | Painted valley | 55, 59 | 250, 253 |
+| Toys | 123, 131 | 214, 235 | Skate yard | 56, 59 | 136, 136 |
+| Moon | 119, 133 | 190, 248 | Small planets | 44, 69 | 134, 197 |
+| Jungle | 137, 137 | 342, 342 | Shelf room | 26, 36 | 139, 192 |
 
-The market, the harbour's start and the lounge and sleeping car of the train are still over, and the park by its shops and the fair by its lane by a hair: so many small things stand within a few steps of you that no far version helps.
+All are within the limit for calls. Over the one for triangles, each by three in a hundred or less, are the market and the park at their starts, the reef during its timed run, the canyon in its dunes, and the sky while six flyers stand at the line: so many things stand within a few steps of you there that no far version helps.
 
 - `npm run pictures -- <world>` prints calls and triangles for each view. Add `--phone --q low` to see a world as a phone draws it.
+- `node tools/stands.mjs` makes the table above.
 - `BLANK=1 node tests/...` runs any test on a picture card that only counts (`tests/blank.mjs`), about ten times as fast.
-- `node tests/phones.mjs` checks the rest of what this page promises for phones.
+- `node tests/phones.mjs` checks the rest of what this page promises for phones, `node tests/leaks.mjs` that a third visit costs no more than the second.

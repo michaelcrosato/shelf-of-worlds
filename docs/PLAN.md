@@ -4,6 +4,8 @@ Written afresh on 30 December 2026, after drawing all thirteen worlds again from
 
 ## Where it stands
 
+This part and the next were written when there were thirteen worlds. How each world stands now is in [ENGINE.md](ENGINE.md), and what each round did is at the end of this page.
+
 Thirteen worlds on one engine, each with a story, sounds, music and things to do. Ten have a timed run or more, nine let you change the weather, all let a second person join. There is a photo mode and a passport. Every world opens, plays through its story in the tests, and has been opened in a real browser at laptop and phone sizes.
 
 **Not known yet:** how it feels on a real phone, with a real controller, on a real graphics card, and how it sounds to an ear. Difficulty was tuned by scripts. Nothing below should be called finished until somebody has held it.
@@ -84,8 +86,9 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 | 11 | **House of doors**; an older wood for the fox and a year that turns; the ground piece in the village, the fair, the park and on the moon | done, 30 December |
 | 12 | **Painted valley**; the ghost ride at the fair; big coral and the small submarine on the reef | done, 31 December |
 | 13 | A round of care: every world played from its first minute as a newcomer, and what confuses, bores or stutters put right; lighter on phones; sound and words | done, 31 December |
-| 14 | **Skate yard** and **Small planets**; a race in the sky | next |
-| 15 on | **Valley of giants**; deliveries by boat, the river by raft, after bedtime; languages; the sharpest pictures | |
+| 14 | **Skate yard** and **Small planets**; a race in the sky; the guides brought up to date | done, 31 December |
+| 15 | **Valley of giants**; deliveries by boat in the market; the river by raft in the jungle | next |
+| 16 on | After bedtime in the toy room; languages; the sharpest pictures; steadier and quicker on small phones | |
 
 The order may change when somebody has played it on a real phone. That is worth more than any line above.
 

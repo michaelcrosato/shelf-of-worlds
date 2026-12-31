@@ -1,7 +1,7 @@
 // Show the way, walked: somebody goes wherever the mark points, with a stick and nothing else, and has to get there.  node tests/guide.mjs [id]
 // (a jump at an edge on the roofs, as the first words there say). Worlds that draw their paths: engine/play/way.js
 import { spawnSync } from 'child_process'; import { openPage, ok, end } from './page.mjs';
-const { hypot, atan2, sin, cos, PI } = Math, id = process.argv[2]; if (!id) { let bad = 0; for (const w of ['jungle', 'fair', 'roofs', 'train']) bad |= spawnSync(process.execPath, [process.argv[1], w], { stdio: 'inherit' }).status; process.exit(bad ? 1 : 0); }
+const { hypot, atan2, sin, cos, PI } = Math, id = process.argv[2]; if (!id) { let bad = 0; for (const w of ['jungle', 'fair', 'roofs', 'train', 'skate', 'planets']) bad |= spawnSync(process.execPath, [process.argv[1], w], { stdio: 'inherit' }).status; process.exit(bad ? 1 : 0); }
 console.warn = () => { }; const P = await openPage(), p = P.pad(), W = await P.open(id), me = W.me; P.tap(p, 1); P.run(.3);
 const put = (x, z, ry = PI) => { if (W.mover !== W.feet) W.board(W.feet, true); Object.assign(me, { x, z, ry, y: W.space.floor(x, z, 60), busy: false }); W.cam.snap(me); P.run(.2); };
 // follow the mark for at most t seconds, until `there`
@@ -11,4 +11,15 @@ if (id === 'jungle') { const s = follow(75, by(1.6)); ok(by(1.8)(), 'from the ca
 if (id === 'fair') for (const [i, n] of W.quest.items.entries()) { W.quest.items.forEach((q, k) => { q.got = k !== i; }); for (const [x, z] of [[0, 40], [0, -10]]) { put(x, z); follow(60, by(2.6)); ok(by(2.8)(), `to pipe ${i + 1} from ${z > 0 ? 'the gate' : 'the plaza'}`, [me.x, me.z, n.x, n.z]); } }
 if (id === 'roofs') { follow(20, () => W.near); P.tap(p, 3); P.run(.3); ok(!!W.job, 'the first parcel is taken'); const s = follow(40, () => W.near && /Hand/.test(W.spots.label(W.near))); ok(/Hand/.test(W.near ? W.spots.label(W.near) : ''), 'and the lights lead to the gardener', [me.x, me.z, s]); const r = W.rounds; let far = 0; for (const a of r) for (const b of r) if (a !== b && W.paths.far({ x: a.g.x, y: a.g.y, z: a.g.z }, { x: b.h.x, y: b.y, z: b.h.z }) > 1e8) far++; ok(!far, 'from every door there is a way to every parcel', far); }
 if (id === 'train') { P.run(9); for (let i = 0; i < 40 && !W.jolted; i++) P.run(1); ok(W.jolted, 'the tunnel comes within forty seconds'); put(-.4, 26.4); const s = follow(40, by(1.1)); ok(by(1.3)(), 'out of a compartment and along the corridor to what is lost', [me.x, me.z, s]); }
+if (id === 'skate') { follow(12, () => W.mover === W.deck); ok(W.mover === W.deck, 'to your board, and onto it', [me.x, me.z]); W.board(W.feet, true); for (const [i, n] of W.quest.items.entries()) { W.quest.items.forEach((q, k) => { q.got = k < i; }); W.scene = null; put(...(i % 2 ? [44, -14] : [0, 11])); P.run(.3); follow(75, by(3)); ok(by(3.2)(), `on foot to ${n.f.name}, from ${i % 2 ? 'the far corner' : 'the start'}`, [me.x, me.y, me.z, n.x, n.z]); } }
+// on small round worlds: over the ground, and a running jump where it says so
+if (id === 'planets') {
+  const { vec } = await import('../engine/play/round.js'), S = W.story, F = W.field.of, right = vec(), back = vec(), v = vec(); P.button(p, 7, 1);
+  for (const [i, n] of S.q.items.entries()) {
+    S.q.items.forEach((q, k) => { q.got = k !== i && (i > 0 || k > 0); }); if (i) S.q.items[0].got = true; const from = i % 2 ? 'sea' : 'home'; if (W.mover !== W.feet) W.board(W.feet, true); W.feet.put(F[i ? from : 'home'], vec(.05, 1, .1).normalize(), PI); W.cam.snap(me); P.run(.3); const goal = () => { const q = S.at(n.id) || F[n.id]?.c; return q && hypot(q.x - me.x, q.y - me.y, q.z - me.z); }, sill = F.home.at(S.sill, 1.3), left = () => i ? goal() : Math.hypot(sill.x - me.x, sill.y - me.y, sill.z - me.z), there = () => left() < 3; let s = 0, near = 1e9;
+    while (s < 90 && !there()) { const it = W.quest.nearest(me)?.it; if (!it) break; const g = S.at(it.id) || it, m = W.def.via(W, { ...it, x: g.x, y: g.y, z: g.z }) || g; v.set(m.x - me.x, m.y - me.y, m.z - me.z); W.cam.sides(me.up, right, back); v.addScaledVector(me.up, -v.dot(me.up)).normalize(); p.axes[0] = v.dot(right); p.axes[1] = v.dot(back); if (m.jump === 'Run and jump' && m.left < 3.4 && W.feet.ground) P.tap(p, 0, .03); P.run(1 / 30); s += 1 / 30; near = Math.min(near, left()); if (process.env.LOUD && n.id === process.env.LOUD && Math.round(s * 30) % 60 === 0) console.log('   ', s.toFixed(0), me.ball.id, 'left', left().toFixed(1), 'mark', m.jump || (m.drop ? 'drop' : ''), (m.left ?? 0).toFixed?.(1), W.feet.ground); }
+    p.axes[0] = p.axes[1] = 0; P.run(.2); ok(left() < 4.2, `to ${n.id}, from ${i ? from : 'the start'}`, [me.ball.id, left().toFixed(1), near.toFixed(1), s.toFixed(0)]);
+  }
+  P.button(p, 7, 0);
+}
 ok(!P.errs.length, 'no errors', P.errs[0]); end('guide in ' + id);

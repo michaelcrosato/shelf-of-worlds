@@ -17,4 +17,6 @@ import * as train from './train/passport.js';
 import * as golf from './golf/passport.js';
 import * as doors from './doors/passport.js';
 import * as paint from './paint/passport.js';
-export const PAGES = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, golf, doors, paint };
+import * as skate from './skate/passport.js';
+import * as planets from './planets/passport.js';
+export const PAGES = { market, park, reef, harbour, village, sky, canyon, toys, moon, jungle, roofs, fair, fox, train, golf, doors, paint, skate, planets };

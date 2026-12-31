@@ -25,9 +25,11 @@ const floor3 = v => Math.min(2, Math.floor(v * 3));
 
 // ---- before the bones are solved: heads turn to the player who comes near
 const calm = { bike: 0, swim: 0, dive: 0, glide: 0, rally: 0, sled: 0, helm: .4, row: .3, lie: .2, kite: .3, trumpet: .3, cook: .5, work: .5, phone: .35, fish: .5, bass: .5, rail: .5, look: .5 };
+// a way in the world as somebody on a round world sees it: to their left, up, and ahead. q: how they stand
+const OWN = [0, 0, 0], own = (q, x, y, z) => { const a = -q.x, b = -q.y, c = -q.z, w = q.w, i = w * x + b * z - c * y, j = w * y + c * x - a * z, k = w * z + a * y - b * x, l = -a * x - b * y - c * z; OWN[0] = i * w - l * a - j * c + k * b; OWN[1] = j * w - l * b - k * a + i * c; OWN[2] = k * w - l * c - i * b + j * a; return OWN; };
 export function notice(p, me, dt) {
   const F = p.fa ||= { t: hash(p.id) * 3, blink: 0, wink: 1 + hash(p.id + 5) * 3, gx: 0, gy: 0, sx: 0, sy: 0, sac: 0, see: 0, smile: p.fm.mood, open: 0, hx: 0, hz: 0, vx: 0, vz: 0, lx: p.x, lz: p.z, lr: p.ry, sp: 0, tx: 0, tz: 0, wx: 0, wz: 0, h1: 0, u1: 0 }; F.t += dt; let see = 0, a = 0;
-  if (me && me !== p && me.visible !== false) { const dx = me.x - p.x, dz = me.z - p.z, d = hypot(dx, dz); a = wrap(atan2(dx, dz) - p.ry); if (d < 3.4 && abs(me.y - p.y) < 1.6 && abs(a) < 1.5) see = (calm[p.act] ?? 1) * (1 - sm(d, 2.4, 3.4)) * (1 - sm(abs(a), 1.0, 1.5)); }
+  if (me && me !== p && me.visible !== false) { const g = p.globe && own(p.globe, me.x - p.x, me.y - p.y, me.z - p.z), dx = g ? g[0] : me.x - p.x, dz = g ? g[2] : me.z - p.z, d = hypot(dx, dz); a = wrap(atan2(dx, dz) - (g ? 0 : p.ry)); if (d < 3.4 && abs(g ? g[1] : me.y - p.y) < 1.6 && abs(a) < 1.5) see = (calm[p.act] ?? 1) * (1 - sm(d, 2.4, 3.4)) * (1 - sm(abs(a), 1.0, 1.5)); }
   const k = 1 - exp(-dt * 4.5); F.see += (see - F.see) * k; if (see > .01) F.at = F.at === undefined ? a : F.at + wrap(a - F.at) * k; const y = clamp((F.at || 0) - (p.look || 0) * .9, -.95, .95) * F.see; if (F.see > .01) { p.rig.add(B.neck, 0, y * .30); p.rig.add(B.head, 0, y * .45); } F.rest = y * .25; return F;
 }
 
@@ -53,7 +55,7 @@ const holds = (p, b) => { const L = p.items; for (let i = 0; i < L.length; i++) 
 export function small(p, a, o, dt, near) {
   const f = p.fm, F = p.fa, g = p.rig, r = g.r, R = b => r[b * 3], t = p.t, id = p.id, H = B.head, ex = EYE[0], ey = EYE[1], ez = EYE[2];
   // --- how they move, felt by hair and cloth
-  const inv = 1 / max(dt, 1e-3), dx = p.x - F.lx, dz = p.z - F.lz, jump = hypot(dx, dz) > 2, cs = cos(p.ry), sn = sin(p.ry), vf = jump ? 0 : (dx * sn + dz * cs) * inv, vs = jump ? 0 : (dx * cs - dz * sn) * inv, vr = jump ? 0 : wrap(p.ry - F.lr) * inv; F.lx = p.x; F.lz = p.z; F.lr = p.ry; const lie = min(1, abs(p.rx) / .9), wind = .5 + .5 * sin(t * .8 + p.x * .2 + p.z * .13);
+  const G = p.globe, inv = 1 / max(dt, 1e-3), dx = p.x - F.lx, dz = p.z - F.lz, jump = hypot(dx, dz) > 2, cs = cos(p.ry), sn = sin(p.ry), vf = G ? p.speed : jump ? 0 : (dx * sn + dz * cs) * inv, vs = G || jump ? 0 : (dx * cs - dz * sn) * inv, vr = G ? p.spin || 0 : jump ? 0 : wrap(p.ry - F.lr) * inv; F.lx = p.x; F.lz = p.z; F.lr = p.ry; const lie = min(1, abs(p.rx) / .9), wind = .5 + .5 * sin(t * .8 + p.x * .2 + p.z * .13);
   const go = clamp(vf, -8, 9), bob = min(1, p.speed / 2.2) * sin(p.phase * 2 + .6), wantX = clamp(go * .085, -.3, .55) + bob * .09 + .02 * sin(t * 1.3 + id) + .02 * wind, wantZ = clamp(vr * .10 + vs * .06, -.45, .45) + min(1, p.speed / 2) * .10 * sin(p.phase + .5) + .015 * sin(t * 1.1 + id * 2);
   const st = min(dt, .05), n = max(1, Math.ceil(dt / .05)); for (let i = 0; i < min(n, 4); i++) { F.vx += ((wantX - F.hx) * 90 - F.vx * 9) * st; F.vz += ((wantZ - F.hz) * 90 - F.vz * 9) * st; F.hx += F.vx * st; F.hz += F.vz * st; }
   // --- the hems of skirts and coats: each quarter follows its own leg, and hangs down when it can

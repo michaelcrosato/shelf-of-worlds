@@ -61,11 +61,8 @@ export class Quest {
   got() { return this.items.length - this.left(); }
   take(it) { if (it.got) return; it.got = true; this.save(); this.o.take?.(it, this); if (!this.left() && !this.done) { this.done = true; this.o.finish?.(this); } }
   save() { try { localStorage.setItem(this.id, JSON.stringify(this.items.filter(i => i.got).map(i => i.i))); } catch { } }
-  // somebody new is shown the way: once at the start, and again when nothing has been found for a while (s seconds). A world that wants this calls it every frame in which it fits
-  lead(dt, s = 50) {
-    const W = this.W, was = this.led; let n = 0; for (const it of this.items) if (it.got) n++; if (was !== n) { this.led = n; this.leadT = n === this.items.length ? 6 : was === undefined ? n ? 6 : 2.5 : s; } if (W.ping > 0 || W.trial?.on || n === this.items.length && !W.def.spot?.(W)) return;
-    if ((this.leadT -= dt) <= 0) { this.leadT = s; W.ping = 9; W.goal(); }
-  }
+  // somebody new is shown the way: once at the start, and again when nothing has been found for a while (s seconds). A world that wants this calls it every frame in which it fits (World.lead does it)
+  lead(dt, s = 50) { this.W.lead(dt, s, this); }
   reset() { this.items.forEach(i => { i.got = false; }); this.done = false; this.led = undefined; this.save(); this.o.reset?.(this); }
   text() { return this.done ? this.o.after : this.o.words; }
   nearest(p) { let b = null, d = 1e9; for (const it of this.items) { if (it.got || (it.when && !it.when())) continue; const e = hypot(it.x - p.x, it.z - p.z); if (e < d) { d = e; b = it; } } return b ? { it: b, d } : null; }

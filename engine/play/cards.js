@@ -63,7 +63,11 @@ const all = {
     { id: 'tree', kind: 'place', at: [64, 150, 13, 16], title: 'Under the old tree', words: 'Land on the small island with the tree and the swing.' },
     { id: 'peak', kind: 'place', at: [-134, -152, 40, 48], sky: 'moon', title: 'Snow by moonlight', words: 'Fly to the cold peak under the moon, and set foot on it.' },
     { id: 'arch', kind: 'photo', of: [-12, 4, -14], from: 150, title: 'A door with no wall', words: 'Bring back a picture of the island with the arch.' },
-    { id: 'cat', kind: 'cat', title: 'Where only flyers land', words: 'Find the sky cat on its own small island, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Where only flyers land', words: 'Find the sky cat on its own small island, and stroke it.' },
+    { id: 'cup', kind: 'tell', what: 'cup', of: 'place', most: 3, row: /Root and branch/, title: 'Among the first three', words: 'Come third or better in any course of the Cloud Cup.' },
+    { id: 'middle', kind: 'tell', what: 'cup', of: 'mid', least: 8, row: /Root and branch/, title: 'Right through the middle', words: 'In one race of the Cloud Cup, fly through the very middle of eight gates.' },
+    { id: 'goose', kind: 'tell', what: 'goose', row: /goose/, title: 'For no reason', words: 'Race the goose, all the way to its last gate.' },
+    { id: 'birds', kind: 'tell', what: 'birds', title: 'Company', words: 'Fly gently and straight for a while, until the birds come along.' }
   ],
   canyon: [
     { id: 'loop', kind: 'run', trial: 'loop', under: 130, title: 'Round the loop', words: 'Drive the canyon loop in 2:10.' },
@@ -163,6 +167,24 @@ const all = {
     { id: 'hill', kind: 'place', at: [10, -37, 7], sky: 'night', title: 'White stars', words: 'Let it be ink night, and stand under the great tree.' },
     { id: 'mill', kind: 'photo', of: [47, 23, 55], from: 60, title: 'Sails for a frame', words: 'Bring back a picture of the windmill.' },
     { id: 'cat', kind: 'cat', title: 'Finish the cat', words: 'Find the cat that was left half coloured, and stroke it.' }
+  ],
+  skate: [
+    { id: 'home', kind: 'run', trial: 'home', under: 38, title: 'The long way down', words: 'Before the light goes: from the big steps to the front door in 38 seconds.' },
+    { id: 'line', kind: 'tell', what: 'line', least: 1500, title: 'All in one breath', words: 'String tricks together until one line is worth 1,500.' },
+    { id: 'two', kind: 'tell', what: 'two', least: 4000, row: /Two minutes/, title: 'Go everywhere', words: 'Score 4,000 in two minutes. The same trick twice counts less.' },
+    { id: 'swim', kind: 'tell', what: 'swim', title: 'First one in', words: 'Let the morning after come, and jump into the deep end.' },
+    { id: 'tower', kind: 'place', at: [-29.4, -5, 1.6, 3], sky: 'night', title: 'The bath by lamplight', words: 'Let the lamps come on, and stand on top of the diving tower.' },
+    { id: 'fish', kind: 'photo', of: [-19.4, .1, -5], from: 22, title: 'Good nose, that fish', words: 'Bring back a picture of the great tiled fish.' },
+    { id: 'cat', kind: 'cat', title: 'Who taught it?', words: 'Find the cat among the changing cabins, and stroke it.' }
+  ],
+  planets: [
+    { id: 'houses', kind: 'run', trial: 'houses', under: 35, title: 'Round the houses', words: 'Six worlds and home again, through every ring, in 35 seconds.' },
+    { id: 'round', kind: 'tell', what: 'round', row: /Once round/, title: 'Back where you began', words: 'Walk straight on, right round a world, until you are where you were.' },
+    { id: 'comet', kind: 'tell', what: 'comet', row: /comet/, title: 'The last one tonight', words: 'Wait for the comet to come past, and jump on.' },
+    { id: 'ball', kind: 'tell', what: 'ball', least: 3, row: /ball that comes back/, title: 'From behind', words: 'Throw the ball away from you, and catch it as it comes back. Three times.' },
+    { id: 'keeper', kind: 'place', at: [-12.9, -18.4, 3.4, 5.3], sky: 'night', title: 'The light at night', words: 'Let the deep night come, and stand by the lighthouse.' },
+    { id: 'tree', kind: 'photo', of: [10.1, 11, -18.5], from: 34, title: 'One tree, one world', words: 'Bring back a picture of the tree that is a whole wood.' },
+    { id: 'cat', kind: 'cat', title: 'Twice before lunch', words: 'Find the cat beside the crooked house, and stroke it.' }
   ]
 };
 export const ORDER = Object.keys(all);

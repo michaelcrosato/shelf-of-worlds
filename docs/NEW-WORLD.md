@@ -26,6 +26,7 @@
 | `menu(W)` | Extra lines in the menu |
 | `forget(W)` | Clears what this world saved, for "Start this world again" |
 | `two`, `skies` | Whether two can share it, and its other hours and weathers. See below |
+| `lead(W)`, `via(W, it)`, `spot(W)`, `far(d, it, W)` | The mark that shows the way: when it comes by itself, which way round it goes, where it points once the quest is done, and the words under it. See "Showing the way" |
 
 ## Handy things on `W`
 
@@ -35,6 +36,30 @@
 - `new Quest(W, { items, words, after, take })` is a hunt, saved on the player's device.
 - `W.board(mover)` and `W.off(x, z)` get on and off things.
 - `W.ui.say('<b>Cook:</b> "..."')`, `W.sound.play('take')`, `W.input.rumble(.3)`, `W.after(2, () => ...)`.
+
+## Showing the way
+
+Somebody who opens your world for the first time should not have to know a button for help. There is one mark, a small sign in the air with a distance under it, and it always points at the next thing: the nearest item of `W.quest`, the next gate of a timed run, or `spot(W)` when the quest is done. The player calls it with Create, the touchpad, Tab or the round button (`ping`). `W.ping = 6` shows it for six seconds from your own code.
+
+**It comes by itself**, if you ask for it, in one of two ways. Both are the same clock (`World.lead`); take one of them.
+
+- `W.quest.lead(dt)` in `update`, in every frame in which it fits (on foot, nobody talking, no game going on). It shows the mark once soon after the start, and again whenever nothing has been found for 50 seconds. `lead(dt, 40)` for another number. This suits a hunt.
+- `lead: W => 9` in the world file: that many seconds after the last mark went it comes again, and 0 means not now. This suits a story that knows best itself: 4 seconds before the bag is picked up, never once two letters are delivered.
+
+**It goes along ways that can be walked**, once you draw them:
+
+```js
+W.paths = new Way(W, [[[0, 47], [0, 8], [0, -26]], [[0, 8], [-14, 8], [-14, 26]]]);     // in build or ready: lines of [x, z], and y where one walks on something else than the ground
+via: (W, it) => W.paths.to(W.me, it),                                                 // in the world file
+```
+
+Lines join wherever they come within 2.8 metres of each other. A line with `one = true` goes one way only (a slide), one with `tight = true` is a passage whose every corner has to be walked to; `{ ahead: 9, bend: 4, join: 2.8 }` are for going indoors, where all three are smaller. `via` may return a point of its own (`{ x, y, z, up, left }`), or null for straight on: that is how one is sent to the hole in the top of the reef first, and only then to the stone. `tests/guide.mjs` walks after the mark with a stick and nothing else, and has to arrive. Give your world a line in it.
+
+**Looking, for a moment.** When something has just happened that people might miss:
+
+- `W.cam.glance(W.me, x, z, .5)` turns the picture that way, smoothly, and leaves the player where they are. For somebody who starts to talk, or a door that opened behind you. `.5` keeps your own back out of the middle.
+- `show(W, { eye, at, fov: 50, s: 4 })` from `play/show.js` lets the camera leave for a few seconds and come back. Whoever moves or looks about ends it at once. For a bridge that comes down across the valley. Not more than two or three in a world.
+- `onward(W, 'The board by the ramp has a race on it.')`, from the same file, says once, a while after the story is done, what else there is.
 
 ## Two players
 
@@ -132,8 +157,12 @@ The menu then has a page for it, and any of them comes in over about three secon
 ```sh
 node tools/look.mjs yourname --size 640x360     # pictures, drawing calls and triangles for each view
 node tests/controls.mjs pad yourname            # and keys, touch, touch yourname portrait
+node tests/guide.mjs yourname                   # whoever only follows the mark gets there
+node tests/leaks.mjs yourname                   # three visits, and nothing stays behind
 node tests/cats.mjs yourname                    # the cat can be reached, heard and stroked
 node tests/days.mjs cards yourname              # every card of the day can be done
 ```
 
 Give it a story test of its own in `tests/worlds/yourname.mjs`, which plays it from start to finish. The others are good to copy from.
+
+`node tests/eyes.mjs "phone:#yourname" "laptop:#yourname;key:Tab;wait:800"` takes pictures of it in a real browser, words and buttons included, where one is installed (it is on GitHub, not on every desk). Each argument is a size (`tv, laptop, phone, side, small`), a place, and steps: `key:`, `click:`, `tap:x,y`, `wait:`, `shot`. They land in `shots/eyes`. Look at the first ten seconds on a phone held upright before anything else.

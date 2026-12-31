@@ -1,6 +1,6 @@
 # A shelf of worlds
 
-Eighteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
+Nineteen small 3D worlds, and the room they stand in, that you can walk, ride, skate, sail, sled, swim, glide, climb and drive through in a browser. They all run on one shared engine: open `index.html` from any web server and pick one, or step into the shelf room, where all the others stand on a shelf as small lit models.
 
 | World | What you do there | How it was made |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Eighteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and 
 | **Reef dive** | Swim over coral, through a cave and into a sunken ship, photograph the sea life, wake an old mosaic, and go down in a small yellow submarine | Drawn in code |
 | **Harbour at golden hour** | Take a launch out, fish, follow dolphins to the island, climb the lighthouse, and dance on the quay after dark | Drawn in code |
 | **Snow village** | Ride a sled run, win a snowball fight, build a snowman, and find five lost lanterns for the big tree | Drawn in code |
-| **Sky islands** | Glide the morning post between seven islands above the clouds | Drawn in code |
+| **Sky islands** | Glide the morning post between seven islands above the clouds, and race the Cloud Cup against five others | Drawn in code |
 | **Canyon rally** | Slide a small car round a desert loop, against the clock or three rivals | Drawn in code |
 | **Toy room** | As tall as a pencil: drive the train, stack, knock down, and mend the great domino chain | Drawn in code |
 | **Jungle temple** | Climb and swing into a sleeping temple, and steer sunbeams with old mirrors to wake it | Drawn in code |
@@ -22,6 +22,8 @@ Eighteen small 3D worlds you can walk, ride, sail, sled, swim, glide, climb and 
 | **Little golf** | Nine holes on a table top, each a model of another world. Pull back, aim, let go, alone or in turns | Drawn in code |
 | **House of doors** | Find seven door knobs in a tall old house whose doors open somewhere else altogether | Drawn in code |
 | **Painted valley** | Carry a brush as tall as you are through a half painted valley, and bring back its colour | Drawn in code, as ink and wet paint |
+| **Skate yard** | An old swimming bath with its pools empty: push, carve, grind and string tricks together before the water comes back | Drawn in code |
+| **Small planets** | Eight worlds, each a minute's walk round. Jump from one to the next, plant bridges, and light the one that went dark | Drawn in code |
 
 Most worlds also have a timed run with medals and a ghost of your best try. The menu's **To do** page lists everything a world offers and how you did. A second controller lets a second person join in every world, on a shared screen, and in most of them the menu changes the time of day and the weather.
 

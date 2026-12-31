@@ -71,5 +71,5 @@ export const world = {
     const ghost = () => { const g = new Geo(2); g.push(0, 1.5, 0).sphere(.15, 10, 8).pop(); g.push(0, .9, 0, 0, 0, 0, [.8, 1.7, .5]).sphere(.3, 10, 8).pop(); g.tube([[.1, 1.1, .3], [.1, .1, 1.3]], .05, 6); return phantom(W, g.geometry(), [.35, .55, .95]); };
     const dry = () => W.all(() => { if (W.feet) W.feet.always = false; }); const t = new Trial(W, { id: 'wet', title: 'Before it dries', words: 'One wet line, from the pass down to the lake', look: 'gate', gates: G, medals: [68, 76, 92], foot: true, beside: 1.5, body: () => W.me, ghost, go, end: dry, finish: dry }); W.trials = [t];
   },
-  close(W) { globalThis.document?.documentElement?.classList?.remove('paper'); if (W.paint.dirty && !W.gone) store('map', W.paint.save()); W.paint.end(W.R); }
+  close(W) { globalThis.document?.documentElement?.classList?.remove('paper'); if (W.paint.dirty && !W.gone) store('map', W.paint.save()); W.paint.end(W.R); P.BRIDGE.top = P.BRIDGE.solid = null; }
 };

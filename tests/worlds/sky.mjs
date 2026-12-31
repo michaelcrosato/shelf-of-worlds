@@ -1,6 +1,7 @@
 // The sky islands from start to finish on the real page: the bag, the ramp, the wing in all its moods, six letters, the gust, the swing and the end.
-// Run: node tests/worlds/sky.mjs [story|keys|touch]   (story is the default and is played with a controller)
+// Run: node tests/worlds/sky.mjs [story|keys|touch|cup [keys|touch|two]]   (story is the default and is played with a controller; cup is the race, in sky-cup.mjs)
 import { openPage, ok, end } from '../page.mjs';
+if (process.argv[2] === 'cup') await (await import('./sky-cup.mjs')).cup(process.argv[3]);
 const how = process.argv[2] || 'story', touch = how === 'touch', P = await openPage(touch ? { touch: true, w: 390, h: 844 } : {}), { app } = P, W = await P.open('sky'), me = W.me, w = W.wing, F = W.feet, say = () => P.$('#say').textContent, asks = () => touch ? P.$('.tb.ctx')?.textContent || '' : P.$('#prompt').textContent, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PI = Math.PI;
 const stand = (x, z, ry = 0) => { if (W.mover !== F) W.board(F, true); me.x = x; me.z = z; me.ry = ry; me.y = W.space.height(x, z); F.vx = F.vy = F.vz = 0; F.ground = true; W.cam.snap(me); P.run(.15); }, air = (x, y, z, ry, v = 17) => { w.start({ x, y, z, ry, v, open: 1 }); if (W.mover !== w) W.board(w, true); w.v = v; w.t = 1; w.wx = w.wy = w.wz = 0; w.legs = 0; W.cam.snap({ x, y, z, ry }); };
 ok(W.mover === F, 'you start on foot'); ok(W.quest.items.length === 6 && !W.bag, 'six letters, still on the rack');
