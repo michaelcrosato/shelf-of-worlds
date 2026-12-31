@@ -3,6 +3,7 @@
 import { Geo } from '../../engine/gfx/geo.js';
 import { THREE, wrap } from '../../engine/world.js';
 import { amble } from '../../engine/play/paws.js';
+import { show } from '../../engine/play/show.js';
 import * as P from './plan.js';
 import { store } from './life.js';
 import { GIANTS, HOLES } from './wood.js';
@@ -24,8 +25,10 @@ export function furnish(W, w, rnd, low) {
 }
 const NEST = {}, STILL = new THREE.Vector3(), FWD = new THREE.Vector3(), AIM = new THREE.Vector3();
 
+// where to go once the season of a find has come
+const GO = { eggs: 'Look into <b>the hollow tree</b> by the barn.', ice: 'Something has changed <b>behind the little fall.</b>', apple: '<b>The wild apple tree</b> is heavy now.', badger: 'The snoring <b>in the bank by the meadow</b> has stopped.' };
 export class Year {
-  constructor(W, life) { this.W = W; this.L = life; this.k = { on: 0, t: 0, f: {}, ...(store('year') || {}) }; this.k.f ||= {}; this.go = null; this.end = null; this.lit = 0; this.t = 0; this.stale = 0; }
+  constructor(W, life) { this.W = W; this.L = life; const goal = W.goal.bind(W); /* once the cubs are home the line at the top speaks of the year */ W.goal = () => { if (!W.quest?.done || !this.k) return goal(); const n = Object.keys(this.k.f).length, f = this.k.on && this.ripeOne(), t = !this.k.on ? 'Sit with them on the old stone' : n > 3 ? 'Everything has had its season' : f ? 'Something in the wood is ready now' : 'Sing on the old stone, and turn the year'; for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(this.k.on ? n : 4, 4, t); }; this.k = { on: 0, t: 0, f: {}, ...(store('year') || {}) }; this.k.f ||= {}; this.go = null; this.end = null; this.lit = 0; this.t = 0; this.stale = 0; }
   *build() {
     const W = this.W, g0 = W.group(), up = (g, x, y, z, o) => { const p = W.group(g0); p.position.set(x, y, z); const m = W.add(g, { parent: p, cast: false, actor: true, ...o }); p.updateMatrixWorld(true); return m; };
     // three eggs, and three open beaks on thin necks
@@ -46,15 +49,18 @@ export class Year {
     const [ax, az] = [NEST.out[0], NEST.out[1]], H = HOLES[1], place = { eggs: [ax, az, 1.5], ice: [FALL.x, FALL.z + 2.4, 2.3], apple: [APPLE.x, APPLE.z, 1.9], badger: [H.out[0], H.out[1], 1.8] }; for (const f of FINDS) { const [x, z, r] = place[f.key]; f.x = x; f.z = z; add({ x, z, r, tall: 1.8, when: () => ok() && !this.k.f[f.key], label: f.label, use: () => this.look(f) }); }
   }
   // is it the season that a find waits for, where it stands?
+  ripeOne() { return FINDS.find(f => !this.k.f[f.key] && this.ripe(f)); }
   ripe(f) { return this.k.on && season(f.x, f.z)[f.season] > .6; }
   look(f) { const W = this.W, m = W.me; m.ry = atan2((f.key === 'eggs' ? NEST.x : f.key === 'ice' ? FALL.x : f.key === 'badger' ? this.hole.x : f.x) - m.x, (f.key === 'eggs' ? NEST.z : f.key === 'ice' ? FALL.z : f.key === 'badger' ? this.hole.z : f.z) - m.z); if (!this.ripe(f)) { W.sound.play(f.key === 'badger' ? 'snore' : 'sniffs', { k: .7 }); W.ui.say(f.wait, 5); return; } this.found(f); }
   found(f) {
     const W = this.W, m = W.me, S = W.sound; this.k.f[f.key] = 1; this.save(); const n = Object.keys(this.k.f).length; m.busy = true; W.after(1.6, () => { m.busy = false; m.want.up = 0; }); W.input.rumble(.15, .45, 180); W.ui.say(f.open, 7); W.tell?.('find', n); this.show(true);
+    // what opens is looked at from where it can be seen, and not from behind your own ears
+    if (!W.two) { const n = NEST, H = this.hole, g = (x, z, h) => [x, height(x, z) + h, z], a = atan2(m.x - f.x, m.z - f.z) + .7, hx = H.x + sin(H.ry - .6) * 4.0, hz = H.z + cos(H.ry - .6) * 4.0, V = { eggs: [[n.x + sin(n.a + .42) * 1.35, n.y + .62, n.z + cos(n.a + .42) * 1.35], [n.x, n.y + .10, n.z], 44], ice: [[FALL.x - .45, FALL.y0 + 1.05, FALL.z + 2.5], [FALL.x + .8, FALL.y0 + .62, FALL.z + .5], 46], apple: [g(f.x + sin(a) * 4.4, f.z + cos(a) * 4.4, .95), g(f.x, f.z, .55), 50], badger: [g(hx, hz, .95), [H.x * .4 + H.out[0] * .6, H.y + .30, H.z * .4 + H.out[1] * .6], 54] }[f.key]; W.after(.35, () => show(W, { eye: V[0], at: V[1], fov: V[2], s: f.key === 'badger' ? 5 : 3.8, drift: .4 })); }
     if (f.key === 'eggs') { S.play('crack', { k: .7 }); for (let i = 0; i < 3; i++) W.after(.5 + i * .5, () => S.play('cheep', { x: NEST.x, z: NEST.z })); W.fling.burst(NEST.x, NEST.y + .12, NEST.z, 14, .8, { c: [.42, .72, .78], size: .012, life: .9 }); }
     else if (f.key === 'ice') { m.want.up = 1; S.play('crack', { k: .9 }); W.after(.6, () => S.play('take')); W.fling.burst(FALL.x + .9, FALL.y0 + .5, FALL.z + .7, 22, .9, { c: [.86, .94, 1], size: .014, soft: .5, life: 1.2, g: 1.2 }); }
     else if (f.key === 'apple') { S.play('bump', { k: .5 }); S.play('rustle', { k: 1 }); const y = height(f.x, f.z); W.fling.burst(f.x, y + 2.6, f.z, 34, 1.6, { pick: [[1.0, .30, .06], [.95, .52, .10], [.70, .18, .05]], size: .040, life: 2.6 }); this.fruit.forEach((a, i) => { const b = m.ry + PI + (i - 2) * .62, r = i ? 1.2 + .25 * (i % 3) : .75, x = f.x + sin(b) * r, z = f.z + cos(b) * r; W.after(.25 + i * .22, () => { a.p.visible = true; a.p.position.set(x, y + 2.9, z); a.y = height(x, z); a.vy = 0; a.on = 1; }); }); const d = this.L.friends[1]; if (d.s === 'idle') { d.gx = f.x + 2.6; d.gz = f.z + 1.2; d.t = 14; } W.after(1.2, () => S.play('take')); }
     else { S.play('snore', { k: .6 }); W.after(1.0, () => { const b = this.badger; b.s = 'up'; b.t = 0; b.want.lie = 0; S.play('chuff', { x: b.x, z: b.z }); }); W.after(2.4, () => S.play('take')); }
-    if (n === FINDS.length) W.after(8, () => { S.play('done'); W.ui.say('<b>Everything has had its season.</b> There will be another one. There always is.', 7); });
+    W.goal(); if (n < FINDS.length) W.after(7.4, () => { if (this.go) return; const f = this.ripeOne(); W.ui.say(f ? GO[f.key] : `${['', 'One', 'Two', 'Three'][n]} of four. For the next one, sing the year on.`, 6); W.ping = 12; W.goal(); }); if (n === FINDS.length) W.after(8, () => { S.play('done'); W.ui.say('<b>Everything has had its season.</b> There will be another one. There always is.', 7); });
   }
   save() { store('year', { on: this.k.on, t: this.k.t, f: this.k.f }); }
   // what a find looks like now that it has been found, or not
@@ -82,13 +88,13 @@ export class Year {
       g.t += dt * (e?.rate || 1); const u = min(1, g.t / g.over), f = mix(u, sm(u), g.by > 1 ? .3 : 1); P.turn(g.from + g.by * f); W.turning = 1;
       // shadows and what lies about follow a little behind, a part at a time
       this.stale -= dt; if (this.stale < 0) { this.stale = .6; const s = R.sh; if (s && s.at && !s.next && !W.two) s.at.x += s.near * .3; else R.shadowDirty = true; } const q = floor(g.by * f * 2 + .5); if (q !== this.half) { this.half = q; W.floor.renew(); }
-      if (u >= 1) { this.go = null; W.turning = 0; this.settle(g.from + g.by, true); this.k.t = Math.round(P.YEAR.t) % 4; this.save(); if (g.sung) { W.sound.play('ok'); const m = W.me; W.ui.say(`The year has moved on. Where you stand it is <b>${P.SEASONS[P.most(m.x, m.z)]}</b> now.`, 5); } }
+      if (u >= 1) { this.go = null; W.turning = 0; this.settle(g.from + g.by, true); this.k.t = Math.round(P.YEAR.t) % 4; this.save(); if (g.sung) { W.sound.play('ok'); const m = W.me; const f = this.ripeOne(); W.ui.say(`Where you stand it is <b>${P.SEASONS[P.most(m.x, m.z)]}</b> now. ${f ? GO[f.key] : ''}`, f ? 7 : 5); W.ping = f ? 12 : 0; W.goal(); } }
     }
     const lit = g ? 1 : 0; this.lit += (lit - this.lit) * ease(dt, 1.5); this.things(dt);
   }
   sitting(e, dt) {
     const W = this.W, m = e.me, I = (e.who === W.who ? W : e.who.kept).input; e.t += dt; e.out ??= 1e9; if (e.t > 2.6 && !e.began) { e.began = 1; this.forward(4, ROUND, { story: 1 }); W.all4 = true; } if (e.t > 5 && e.rate === 1 && (I.pressed('jump') || I.pressed('use'))) { I.eat?.('jump'); I.eat?.('use'); e.rate = 7; } m.busy = true; m.want.sit = 1; m.look = .35 * sin(e.t * .16); m.nod = -.10; for (const b of this.L.cubs) if (!b.go) { b.want.sit = 1; b.want.lie = 0; b.ry = wrap(b.ry + wrap(PI + (b.i % 2 ? -.12 : .22) - b.ry) * ease(dt, 3)); b.look = .7 * sin(e.t * .27 + b.i * 1.4); }
-    if (e.began && !this.go && e.out > 1e8) { e.out = e.t + .6; W.sound.play('done'); W.input.rumble?.(.2, .4, 200); this.k.on = 1; this.k.t = 0; this.save(); W.goal(); W.ui.say('<b>Once round, and here you all are.</b> The old stone is yours now. Sing on it, and the year moves on by one season.', 9); }
+    if (e.began && !this.go && e.out > 1e8) { e.out = e.t + .6; W.sound.play('done'); W.input.rumble?.(.2, .4, 200); this.k.on = 1; this.k.t = 0; this.save(); W.goal(); W.ui.say('<b>Once round, and here you all are.</b> The old stone is yours now. Sing on it, and the year moves on by one season.', 9); W.after(9.5, () => { const f = this.ripeOne(); if (!f || this.go) return; W.ui.say(`Four small things in the wood were waiting for their season. ${GO[f.key]}`, 8); W.ping = 14; }); }
     if (e.t > e.out + 3.2) { m.busy = false; m.want.sit = 0; m.nod = m.look = 0; e.cam.mind = null; this.end = null; W.all4 = false; this.L.fin = null; for (const b of this.L.cubs) if (b.s === 'home') b.go = this.L.home(b.i); }
   }
   // apples that fall, chicks that beg, a badger that is up at last

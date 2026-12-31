@@ -147,8 +147,10 @@ export class Beasts {
     this.W = W; this.body = body; const C = W.crowd.group, m = W.mat({}), [sb, sh] = slothShapes(); this.sloth = [W.add(sb, { parent: C, actor: true, cast: true }), W.add(sh, { parent: C, actor: true, cast: true })];
       this.capy = W.add(capyGeo(), { parent: C, actor: true, cast: true }); const log = new Geo(12); log.set({ l: 'bark', c: [.72, .60, .46], u: .5 });
       log.push(0, .02, 0, 0, PI / 2).lathe([[.001, -1.3], [.22, -1.3], [.25, -1.1], [.23, 0], [.26, 1.0], [.20, 1.25], [.001, 1.25]], 9, { keep: 1 }).pop(); this.log = W.add(log, { parent: C, actor: true, cast: true, river: 1 });
+      // small fish of the lake: a shoal that keeps company with the raft for a while, and now and then one that jumps
+      { const g = new Geo(23); g.set({ l: 'plastic', c: [.62, .50, .20], r: -.25, g: .10 }); g.push(0, 0, 0, 0, PI / 2, 0, [.42, 1, 1]).lathe([[.001, -.20], [.035, -.13], [.062, 0], [.050, .10], [.001, .19]], 7, { keep: 1 }).pop(); g.set({ l: 'plastic', c: [.95, .42, .10], g: .12 }); for (const e of [1, -1]) g.push(0, .045 * e, -.23, 0, .7 * e).box(.008, .10, .10, 0).pop(); this.fish = many(W, g, W.mat({ river: 1 }), 30); this.leap = { t: 4, k: -1, x: 0, y: 0, z: 0, a: 0 }; }
       this.herons = many(W, heronGeo(), m, 9); this.pels = many(W, pelicanGeo(), m, 6);
-    this.H = []; this.X = []; this.flock = null; this.t = 0; this.on = {}; this.hop = {}; this.all = [...this.sloth, this.capy, this.log, this.herons, this.pels]; for (const q of this.all) q.visible = false;
+    this.H = []; this.X = []; this.flock = null; this.t = 0; this.on = {}; this.hop = {}; this.all = [...this.sloth, this.capy, this.log, this.herons, this.pels, this.fish]; for (const q of this.all) q.visible = false;
   }
   // where they stand of their own accord
   settle() { const T = cityTops(); this.H = T.filter(t => t.y > LOW - .4 && t.y < LOW + 6).slice(0, 7).map((t, i) => ({ x: t.x + (i % 3 - 1) * t.w * .28, y: t.y, z: t.z + (i % 2 ? 1 : -1) * t.d * .22, ry: i * 1.9, t: i * 2.3 }));
@@ -167,12 +169,19 @@ export class Beasts {
       this.capy.position.set(lerp(q.x, p.x, j), lerp(q.y + .16, p.y, j) + 1.1 * sin(PI * j), lerp(q.z, p.z, j)); this.capy.rotation.set(.05 * sin(t * 2), q.ry, .06 * sin(t * 1.7), 'YXZ');
       this.log.position.set(q.x, q.y - .05, q.z); this.log.rotation.set(.05 * sin(t * 2), q.ry, .06 * sin(t * 1.7), 'YXZ'); } }
     // herons on the roofs, one of them perhaps on the raft; pelicans on the posts
-    const H = this.herons, here = part === 3 || part === 2; H.visible = here || on.heron || !!this.hop.heron;
+    this.shoal(F, part, dt); const H = this.herons, here = part === 3 || part === 2; H.visible = here || on.heron || !!this.hop.heron;
       if (H.visible) { for (let i = 0; i < 8; i++) { const h = this.H[i]; if (!h || !here || i === 0 && (on.heron || this.hop.heron)) set(H, i, 0, -99, 0, 0, 0, 0, 0);
       else set(H, i, h.x, h.y, h.z, h.ry + .5 * sin(Math.floor(t * .13 + h.t) * 2.1), .04 * sin(t * .5 + h.t), 0, 1.25); } this.fly('heron', H, 8, F, -1.28, -1.5, 1.05, dt); H.instanceMatrix.needsUpdate = true; }
     const X = this.pels; X.visible = part === 4 || on.pelican || !!this.hop.pelican; if (X.visible) { for (let i = 0; i < 5; i++) { const h = this.X[i]; if (!h || part !== 4) set(X, i, 0, -99, 0, 0, 0, 0, 0);
       else set(X, i, h.x, h.y, h.z, h.ry + .6 * sin(Math.floor(t * .2 + h.t) * 1.7), 0, 0, 1.35); } this.fly('pelican', X, 5, F, .55, 2.45, 1.25, dt); X.instanceMatrix.needsUpdate = true; } if (this.flock) {
       this.flock.mesh.visible = part === 3 || part === 4; if (this.flock.mesh.visible) this.flock.update(dt); }
+  }
+  // three shoals go in slow loops beside and before the raft, close under the light; each fish a little behind the one before it
+  shoal(F, part, dt) {
+    const q = this.fish, t = this.t, J = this.leap, W = this.W; q.visible = part === 3; if (!q.visible) return; const c = cos(F.head), s = sin(F.head);
+    for (let i = 0; i < 29; i++) { const g = i % 3, j = (i / 3 | 0), u = t * (.34 + .05 * g) + g * 2.2 - j * .085, r = 2.1 + .5 * g + .35 * sin(j * 2.4), ox = [3.0, -3.4, .4][g] + r * cos(u) + .22 * sin(j * 1.7 + t), oz = [3.6, 4.6, 9.0][g] + r * 1.35 * sin(u) + .22 * cos(j * 2.9), vx = -r * sin(u), vz = r * 1.35 * cos(u); set(q, i, F.x + c * ox + s * oz, F.y - .42 - .30 * ((j * .37) % 1) + .06 * sin(t * 1.3 + i), F.z - s * ox + c * oz, atan2(c * vx + s * vz, -s * vx + c * vz) + .16 * sin(t * 9 + i * 2), 0, 0, 1.1 + .5 * ((i * .618) % 1)); }
+    J.t -= dt; if (J.k < 0 && J.t < 0) { const e = Math.random() * 1.5 - .75, d = 5.5 + Math.random() * 4; J.k = 0; J.t = 3.2 + Math.random() * 3.5; J.a = Math.random() * 6.3; J.x = F.x + sin(F.head + e) * d; J.z = F.z + cos(F.head + e) * d; J.y = F.y; W.ring(J.x, J.z, .7); W.sound.play('plop', { x: J.x, z: J.z, k: .7 }); }
+    if (J.k >= 0) { J.k += dt / .75; const k = min(1, J.k); set(q, 29, J.x + sin(J.a) * k * 1.3, J.y - .1 + 3.0 * k * (1 - k), J.z + cos(J.a) * k * 1.3, J.a, -1.1 + 2.2 * k, 0, 2.0); if (k >= 1) { J.k = -1; W.ring(J.x + sin(J.a) * 1.3, J.z + cos(J.a) * 1.3, 1); W.sound.play('plop', { x: J.x, z: J.z }); } } else set(q, 29, 0, -99, 0); q.instanceMatrix.needsUpdate = true;
   }
   // a bird that comes over to the raft: a long glide, then it stands there
   fly(k, m, i, F, lx, lz, s, dt) { const p = this.f ||= {}, h = this.hop[k]; F.deck(lx, lz, .16, p); if (h) { h.k += dt / 2.6; if (h.k >= 1) { this.hop[k] = null; this.on[k] = 1; } const e = min(1, h.k), u = e * e * (3 - 2 * e),

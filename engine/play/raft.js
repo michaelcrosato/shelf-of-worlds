@@ -42,10 +42,13 @@ export class Raft {
       this.go = (this.go || 0) + (go - (this.go || 0)) * ease(dt, 3); this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * ease(dt, 4);
     // the water carries it: the mean of what runs under it, and what the sweep adds to that. A stick to the right goes to the right
     const mx = w.vx * .4 + (b.vx + a.vx) * .2 + (l.vx + r.vx) * .1, mz = w.vz * .4 + (b.vz + a.vz) * .2 + (l.vz + r.vz) * .1, run = hypot(mx, mz), side = -this.sweep * (1.15 + .20 * run), on = this.go * (this.go > 0 ? 1.25 : .9),
-      px = mx + c * side + s * on, pz = mz - s * side + c * on, D = ease(dt, .85 + .16 * run); this.vx += (px - this.vx) * D; this.vz += (pz - this.vz) * D;
+      /* sideways and on are what the river means by them, however far round the raft has been knocked: right stays right */ way = atan2(w.tx, w.tz), off = wrap(way - this.ry), hd = way - clamp(off, -.6, .6), hs = sin(hd), hc = cos(hd), px = mx + hc * side + hs * on, pz = mz - hs * side + hc * on, D = ease(dt, .85 + .16 * run); this.vx += (px - this.vx) * D; this.vz += (pz - this.vz) * D;
     // it slides downhill off a step, and a stone it hangs on lets go of it
-    this.vx += w.nx * 3.0 * dt; this.vz += w.nz * 3.0 * dt; const sh = ((b.vx - a.vx) * c - (b.vz - a.vz) * s) / (2 * L), way = atan2(w.tx, w.tz), off = wrap(way - this.ry),
-      want = -this.sweep * (.55 + .06 * run) + sh * .55 + clamp(off, -1.2, 1.2) * (.22 + .10 * run) * (abs(this.sweep) > .3 ? .45 : 1); this.yawv += (want - this.yawv) * ease(dt, 1.8);
+    this.vx += w.nx * 3.0 * dt; this.vz += w.nz * 3.0 * dt; const sh = ((b.vx - a.vx) * c - (b.vz - a.vz) * s) / (2 * L),
+      /* the sweep turns the bow up to a point and no further: whoever leans on the stick for long goes across, and not round and round */ far = -off * -this.sweep > 0 ? clamp(1 - abs(off) / .85, 0, 1) : 1,
+      want = -this.sweep * (.55 + .06 * run) * far + sh * .55 + clamp(off, -1.2, 1.2) * (.22 + .10 * run) * (abs(off) > .9 ? 1.9 : abs(this.sweep) > .3 ? .45 : 1); this.yawv += (want - this.yawv) * ease(dt, 1.8);
+    // dead water behind a stone: nobody hangs there for longer than a breath, a little current reaches in and takes it along
+    this.dead = !this.fix && hypot(this.vx, this.vz) < .35 && w.s < R.len - 60 ? min(3, (this.dead || 0) + dt) : max(0, (this.dead || 0) - dt * .8); if (this.dead > 1.2) { const e = w.q < 0 ? -1 : 1; this.vx += (w.tx * 1.5 + w.tz * e * .7) * dt * 1.6; this.vz += (w.tz * 1.5 - w.tx * e * .7) * dt * 1.6; }
     if (this.fix) { const p = R.place(this.fix.s, this.fix.q), k = 2.6; this.vx += ((p[0] - x) * k - this.vx * 3) * dt * 1.6; this.vz += ((p[1] - z) * k - this.vz * 3) * dt * 1.6;
       if (this.fix.ry !== undefined) this.yawv += wrap(this.fix.ry - this.ry) * dt * 2.2; }
     this.ry = wrap(this.ry + this.yawv * dt); this.x += this.vx * dt; this.z += this.vz * dt; this.touch(dt, I);

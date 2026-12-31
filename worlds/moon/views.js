@@ -1,5 +1,5 @@
 // Viewpoints for tools/look.mjs and for the picture the first screen shows
-import * as P from './plan.js'; const { TUBE, CAVE, land, height } = P, { sin, cos, PI } = Math;
+import LAUNCH from './launchviews.js'; import * as P from './plan.js'; const { TUBE, CAVE, land, height } = P, { sin, cos, PI } = Math;
 const on = (b, s, d, up, s2, d2, up2, fov = 62) => W => { const a = b.at(s, d), c = b.at(s2, d2); at(W, ...b.at(s - 1.4, d)); W.cam.yaw = Math.atan2(a[0] - c[0], a[1] - c[1]); W.me.ry = W.cam.yaw + PI; return { t: .8, eye: [a[0], b.f(s) + up, a[1]], at: [c[0], b.f(s2) + up2, c[1]], fov }; };
 const eye = (x, z, up, X, Z, up2, fov = 56) => ({ eye: [x, land(x, z) + up, z], at: [X, land(X, Z) + up2, Z], fov });
 const awake = (W, ...ids) => { for (const it of W.quest.items) if (ids.includes(it.id) && !it.got) { it.got = true; W.jobs.set(it.id, true); } W.want.main && (W.lit.main = 1, W.lit.emer = 0); for (const k of ['radio', 'heat', 'pad', 'green']) if (W.want[k]) W.lit[k] = 1; };
@@ -40,6 +40,7 @@ export default {
   // the ground at your feet: the yard by the airlock, the gate of the round, and down in the caves
   'play: door': walk(3.4, 13.5, -2.75), 'play: yard': walk(-9, 24, -2.2), feet: eye(4, 20.5, 1.6, 2.4, 17.4, 0, 50), 'play: tube': walk(...TUBE.at(48), Math.atan2(TUBE.ux, TUBE.uz)),
   shade: walk(-104, 30, -1.4), caveplay: walk(...CAVE.at(8), Math.atan2(CAVE.ux, CAVE.uz)), portrait: walk(...P.START), walkbase: walk(9, 17, -2.6), ship: W => { awake(W, ...ALL); W.jobs.home = true; W.jobs.arrive(true); return { eye: [31, land(31, 44) + 1.8, 44], at: [47, 3.6, 31], fov: 58, t: .5 }; },
-  bloom: W => { awake(W, ...ALL); W.jobs.home = true; W.jobs.makeShip(); W.film = { t: 21.2, said: 9 }; W.lit.pad = 1; for (let i = 0; i < 66; i++) W.step(1 / 30, false); return { t: .01 }; }, meet: W => { awake(W, ...ALL); W.jobs.home = true; W.jobs.makeShip(); W.film = { t: 26.5, said: 9 }; W.step(1 / 30, false); W.off(41, 36, 1.9); W.cam.snap(W.me); return { t: .7 }; }
+  bloom: W => { awake(W, ...ALL); W.jobs.home = true; W.jobs.makeShip(); W.film = { t: 21.2, said: 9 }; W.lit.pad = 1; for (let i = 0; i < 66; i++) W.step(1 / 30, false); return { t: .01 }; }, meet: W => { awake(W, ...ALL); W.jobs.home = true; W.jobs.makeShip(); W.film = { t: 26.5, said: 9 }; W.step(1 / 30, false); W.off(41, 36, 1.9); W.cam.snap(W.me); return { t: .7 }; },
+  ...LAUNCH
 };
 void height; void cos;

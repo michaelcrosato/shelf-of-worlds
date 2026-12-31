@@ -15,7 +15,7 @@ Twenty small 3D worlds, and the room they stand in, that you can walk, ride, ska
 | **Toy room** | As tall as a pencil: drive the train, mend the great domino chain, and build a marble run of your own while the child sleeps | Drawn in code |
 | **Jungle temple** | Climb and swing into a sleeping temple, wake it with sunbeams and old mirrors, and go home by raft down the river | Drawn in code |
 | **Rooftops at blue hour** | Run, vault, slide and zip over a city at dusk with six parcels to deliver | Drawn in code |
-| **Moon base** | Bound about in low gravity, drive the rover, and bring the lights back on | Drawn in code |
+| **Moon base** | Bound about in low gravity, drive the rover, bring the lights back on, and take a rocket up and a lander home by hand | Drawn in code |
 | **Lantern fair** | Ride the coaster and the big wheel, win something silly at the stalls, and visit the Polite Ghosts | Drawn in code |
 | **Fox wood** | Be a young fox in an old wood with four seasons side by side: follow your nose, pounce, and turn the year | Drawn in code |
 | **Night train** | Be the steward on a sleeper through snowy mountains: carry the tea, catch the mail, find whose things are whose, and drive the last climb | Drawn in code |
@@ -30,7 +30,7 @@ Most worlds also have a timed run with medals and a ghost of your best try. The 
 
 - **A cat in every world.** Listen for it, come close slowly and stroke it. From then on it knows you.
 - **A card of the day.** One small task a day, the same for everybody, with a mark in the passport when it is done. A day missed is simply blank.
-- **Second chapters.** Eight worlds go on after their first story: a storm in the harbour, the canals by boat, a night in the toy room, a race in the sky and more. You can go straight to one from the first screen.
+- **Second chapters.** Nine worlds go on after their first story: a storm in the harbour, the canals by boat, a night in the toy room, a race in the sky, a launch from the moon and more. You can go straight to one from the first screen.
 - **On a phone's home screen, and without a network.** Add the page to your home screen, and the worlds you have opened start without a connection.
 - **How it runs.** A page in the menu that measures how smoothly the worlds run on your own device. What it finds stays there.
 

@@ -23,7 +23,7 @@ const STONES = [[82, -5.4, .9], [119, 5.6, 1.1], [154, -5.8, 1.0], [207, 5.8, 1.
 export const RUN = new River({
   line: LINE,
   level: [[0, 9.4], [222, 9.05], [391, 8.8], [408, 8.3], [566, 5.8], [592, 5.65], [959, 5.6]],
-  pace: [[0, 1.7], [58, 2.1], [178, 2.4], [232, 2.3], [356, 2.2], [391, 1.6], [408, 3.4], [444, 3.9], [525, 4.1], [566, 2.6], [598, 1.4], [628, 1.12], [770, 1.12], [809, 1.7], [901, 1.35], [936, .6], [965, .3]],
+  pace: [[0, 1.7], [58, 2.1], [178, 2.4], [232, 2.3], [356, 2.2], [391, 1.6], [408, 3.4], [444, 3.9], [525, 4.1], [566, 2.6], [598, 1.6], [628, 1.65], [770, 1.75], [809, 1.8], [901, 1.35], [936, .6], [965, .3]],
   chop: [[0, .16], [80, .10], [222, .10], [391, .06], [410, .5], [525, .75], [571, .45], [603, .08], [628, 0], [785, .02], [819, .10], [924, .14], [965, .22]],
   drops: [{ s: 429, h: 1.5, len: 4.6, q: -.6, w: 4.4 }, { s: 477, h: 1.9, len: 5, q: 1.4, w: 4.2 }, { s: 528, h: 2.2, len: 5.2, q: -.6, w: 4.6 }],
   stones: STONES.map(([s, q, r]) => ({ s, q, r, h: r * .8 }))
@@ -53,7 +53,7 @@ export function openAt(x, z, h) {
   const e = RUN.near(x, z, E), s = e.s, c = e.q / e.w; if (s < CAVE + 14) { const k = smooth(16, CAVE + 14, s); return [-.30 * k, .20 * k, .02, .03 + .55 * k * k]; }
   const tun = smooth(CAVE + 4, CAVE + 26, s) * (1 - smooth(208, 226, s)), can = smooth(214, 232, s) * (1 - smooth(400, 422, s)); let w = 1, y = .5, ax = 0, az = 0;
     const leaf = .40 + .26 * noise(x * .09 + 3, z * .09) + .12 * abs(c) * 0; w = lerp(w, min(.9, leaf + h * .012), tun); y = lerp(y, .30, tun);
-  if (can > 0) { const H = 20, up = clamp(h / H), k = .46 + .50 * up + .08 * (1 - c * c), o = -clamp(c, -1.3, 1.3) * .16 * (1 - up); w = lerp(w, k, can); y = lerp(y, .5 * k, can); ax = e.tz * o * can; az = -e.tx * o * can;
+  if (can > 0) { const H = 20, up = clamp(h / H), k = .66 + .32 * up + .08 * (1 - c * c), o = -clamp(c, -1.3, 1.3) * .16 * (1 - up); w = lerp(w, k, can); y = lerp(y, .5 * k, can); ax = e.tz * o * can; az = -e.tx * o * can;
     } return [ax, y, az, w];
 }
 void hypot; void sin; void cos; void exp; void max;

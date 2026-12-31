@@ -41,7 +41,7 @@ class Race extends Trial {
   // thrown back up out of the cloud: to a place just before the next gate
   back() { const C = this.C, G = this.gate(this.n) || C.gates.at(-1), i = max(2, G.i - 20), p = C.P[i], T = C.T; return { x: p[0], y: p[1] + 2, z: p[2], ry: atan2(T[i * 3], T[i * 3 + 2]) }; }
   update(dt) {
-    const W = this.W, was = this.hold; super.update(dt); if (this.gates) this.gates.m[0].material.uniforms.uA.value *= .62; if (!this.on) return; if (was && !this.hold && !this.main) this.cup.go(); if (this.hold) return;
+    const W = this.W, was = this.hold; if (was && this.cup.calm && !this.cup.set(W)) return super.update(0); super.update(dt); if (this.gates) this.gates.m[0].material.uniforms.uA.value *= .62; if (!this.on) return; if (was && !this.hold && !this.main) this.cup.go(); if (this.hold) return;
     const C = this.C, e = this.e, w = W.wing, up = W.mover === w && !w.gust, b = up ? w : W.me, P = C.P; let k = this.k; if (W.mover !== w) k = this.k = along(C, b.x, b.y, b.z, k, 10);
       const p = P[k], T = C.T, j = k * 3, h = hypot(T[j], T[j + 2]) || 1, dx = b.x - p[0], dy = b.y - p[1], dz = b.z - p[2]; e.s = C.S[k] + dx * T[j] + dy * T[j + 1] + dz * T[j + 2]; const G = this.gate(this.n), low = this.n ? C.gates[this.n - 1].s : 0; if (G) e.s = max(low, min(G.s - .1, e.s));
       e.a = (dx * T[j + 2] - dz * T[j]) / h; e.b = dy; e.air = up; e.x = b.x; e.y = b.y; e.z = b.z;
@@ -121,12 +121,20 @@ export class Cup {
     g.push(0, 2.58, 0); cup(g, .86); g.pop(); g.pop(); W.space.box(x, z, 2.4, .4, { ry, y1: y + 2.4, cam: false }); this.front = [x + sin(ry) * 1.3, z + cos(ry) * 1.3];
   }
   spots() {
-    const W = this.W, foot = () => W.mover === W.feet && !W.swinging && !this.now && !W.dining; W.spots.add({ x: this.front[0], z: this.front[1], y: this.y, r: 2.1, when: foot, label: () => { const c = this.next(); return `Race: ${c.title}`; }, use: () => this.start(this.next().id) });
+    const W = this.W, foot = () => W.mover === W.feet && !W.swinging && !this.now && !W.dining; W.spots.add({ get x() { return W.me.x; }, get z() { return W.me.z; }, get y() { return W.me.y; }, r: 4, tall: 9, when: () => this.again && !this.now && !W.dining && !W.swinging && !W.trial?.on, label: () => `Next race: ${this.next().title}`, use: () => this.start(this.next().id) }); W.spots.add({ x: this.front[0], z: this.front[1], y: this.y, r: 2.1, when: foot, label: () => { const c = this.next(); return `Race: ${c.title}`; }, use: () => this.start(this.next().id) });
     for (const r of this.racers) { let i = -1;
       W.spots.add({ get x() { return r.x; }, get z() { return r.z; }, get y() { return r.gy; }, r: r.id === 'goose' ? 2.2 : 2.7, when: () => foot() && r.state === 'rest', label: r.id === 'goose' ? 'Race the goose' : `Talk to ${r.name}`, use: () => { if (r.id === 'goose') { W.sound.play('goose', { x: r.x, z: r.z }); return this.start('goose'); } const L = r.c.says.ready; W.ui.say(`<b>${r.name}:</b> "${L[++i % L.length]}"`, 5); W.sound.play('ui'); if (r.people[0]?.act === '') { r.people[0].act = 'wave'; W.after(2, () => { r.people[0].act = ''; }); } } });
       }
   }
   // which course comes next: the first you have not flown, then the one you did worst in
+  // while you are here for the cup, the line at the top speaks of the cup: how many of the three courses have been flown, and which comes next. It lets go once you are off somewhere else
+  think() {
+    const W = this.W, old = this.goal0 ||= W.goal.bind(W), n = () => COURSES.slice(0, 3).filter(c => this.K.best[c.id]).length; if (this.mind) return W.goal(); this.mind = true;
+    W.goal = () => { if (!this.mind) return old(); const k = n(), t = this.now ? 'Through the rings, and home' : k === 3 ? 'All three courses flown' : `Next race: ${this.next().title}`; for (const u of W.two ? [W.app.ui, W.two.ui] : [W.ui]) u.goal(k, 3, t); }; W.goal();
+    let t = 0; W.each(dt => { if ((t += dt) < 1) return false; t = 0; if (this.now || W.dining || this.again || hypot(W.me.x - this.front[0], W.me.z - this.front[1]) < 40) return false; this.mind = false; W.goal(); return true; });
+  }
+  // over the line: for a while the next race is one button away, wherever you are
+  offer() { let t = 0; this.again = true; this.W.each(dt => { t += dt; if (t < 30 && !this.now && this.W.live) return false; this.again = false; return true; }); }
   next() { const b = this.K.best, L = COURSES.slice(0, 3); return L.find(c => !b[c.id]) || [...L].sort((p, q) => b[q.id] - b[p.id])[0]; }
   run(id) { return this.runs[id] ||= new Race(this.W, this, id); }
   // ---- a race
@@ -139,7 +147,10 @@ export class Cup {
     if (W.skies && C.dusk && W.skies.now !== 'dusk') { this.sky = W.skies.now; W.skies.go('dusk', 1.6); } else if (this.sky && !C.dusk) { W.skies.go(this.sky, 1.6); this.sky = null; }
     this.gates(C); this.streaks.set(C); const start = q => { W.ping = 0; q.begin(); }; W.as(W.first, () => start(run)); if (W.two) W.as(W.two, () => { const T = run.twin ||= new Race(W, this, id, run); start(T); }); const P = [run.e, ...(W.two ? [run.twin.e] : [])];
       crew.forEach((r, i) => r.ready(C, C.line.lanes[i + P.length], i)); this.all = [...crew, ...P]; this.places(true);
-    W.all(() => { W.ui.say(`<b>${C.title}.</b> ${C.words}.`, 3.4); }); W.sound.song(W.tunes.race, { k: .95 }); W.tell('raced', id); }
+    this.calm = Object.keys(this.K.best).length || C.goose || W.two ? null : { t: 0 }; const I = W.input, how = I.device === 'touch' ? 'Push your left thumb forward' : I.device === 'pad' ? 'Push the left stick' : I.chip('jump');
+    if (this.calm) W.ui.say(`<b>The Cloud Cup.</b> Six wings, one line through the rings. You run, you jump, and the wing opens by itself. ${how} when you are ready.`, 40); else W.all(() => { W.ui.say(`<b>${C.title}.</b> ${C.words}.`, 3.4); }); W.sound.song(W.tunes.race, { k: .95 }); W.tell('raced', id); }
+  // before the very first race nobody counts until you say so: there is a row of rivals to look at, and a line to read. A push of the stick or a button, and it begins
+  set(W) { const I = W.input, c = this.calm; c.t += 1 / 60; if (c.t < .8 || !(hypot(I.move.x, I.move.y) > .45 || I.pressed('jump') || I.pressed('use') || I.pressed('run') || W.two || c.t > 40)) return false; this.calm = null; W.sound.play('ok'); W.ui.say(`<b>${this.C.title}.</b> ${this.C.words}.`, 3.4); return true; }
   go() { this.going = true; this.crew.forEach(r => { r.state = 'run'; }); const W = this.W; W.sound.play('startinghorn'); W.sound.play('cheer', { x: W.me.x, z: W.me.z, k: .8 }); }
   // someone ran out of ground
   leap(r) { const W = this.W; W.sound.play(r.id === 'goose' ? 'goose' : 'flap', { x: r.x, z: r.z, k: .7 }); if (W.afar(r.x, r.z) < 60) W.puffs.burst(r.x, r.y - .6, r.z, { n: 5, wide: 1.5, sp: 2, size: .4, a: .4, c: [.86, .78, .62], life: .7 }); }
@@ -207,7 +218,7 @@ export class Cup {
     for (let i = 0; i < 6; i++) W.puffs.burst(e.x + (Math.random() - .5) * 8, e.y + 3, e.z + (Math.random() - .5) * 8, { n: 7, wide: 6, tall: 3, sp: 4, up: 2, size: .10, grow: .2, a: 1, c: C[i % 4], life: 2.2, vx: (e.v || 0) * .3 * sin(W.wing.ry), vz: (e.v || 0) * .3 * cos(W.wing.ry) }); }
   // somebody's run is over or given up. When nobody is in it any more the others go home
   left(run) { const W = this.W, r = this.now; if (!r || run !== r && run !== r.twin) return; const others = [r, r.twin].filter(q => q && q !== run && W.two && (q.on || q.over > 0)); if (others.length) return;
-    const C = this.C, eat = r.e.done && !C.goose && !this.K.supper && COURSES.slice(0, 3).every(c => this.K.best[c.id]); this.shut(eat); if (eat) W.after(.4, () => { if (W.live && !this.now) feast(W); }); }
+    const C = this.C, eat = r.e.done && !C.goose && !this.K.supper && COURSES.slice(0, 3).every(c => this.K.best[c.id]); this.shut(eat); if (r.e.done && !eat) this.offer(); if (this.mind) W.goal(); if (eat) W.after(.4, () => { if (W.live && !this.now) feast(W); }); }
   // late: keep the evening, there is supper
   shut(late) { const W = this.W; if (!this.now) return; this.now = null; this.going = false; for (const r of this.crew) r.leave(); for (const k in this.hoops) this.hoops[k].visible = false; this.streaks.set(null); this.all = null; W.more = null; W.whale.stay = null;
     W.sound.song(W.home ? W.tunes.home : W.tunes.air, { k: .7 }); W.cur = W.sound.cur; if (this.sky && !late) { const s = this.sky; this.sky = null; W.after(.1, () => { if (!this.now && !W.dining && W.skies?.now === 'dusk') W.skies.go(s, 4); }); } }

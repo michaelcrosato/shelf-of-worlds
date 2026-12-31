@@ -1,4 +1,6 @@
 // The Moon from start to finish on the real page, with a controller: the airlock, the five jobs, the ending; then the main parts by keys or by touch. Run: node tests/worlds/moon.mjs [pad|keys|touch]
+// The second chapter has a file of its own: node tests/worlds/moon.mjs launch [pad|keys|touch]
+if (process.argv[2] === 'launch') { await import('./moon-launch.mjs'); process.exit(process.exitCode || 0); }
 import { openPage, ok, end } from '../page.mjs';
 import * as M from '../../worlds/moon/plan.js';
 const how = process.argv[2] || 'pad', P = await openPage(how === 'touch' ? { touch: true, w: 844, h: 390 } : {}), W = await P.open('moon'), { app } = P, me = W.me, J = W.jobs, { sin, cos, atan2, hypot, PI, max, min, abs } = Math, wrap = a => atan2(sin(a), cos(a)), prompt = () => P.$('#prompt').textContent, said = () => P.$('#say').textContent, goal = () => P.$('#goal').textContent;

@@ -2,6 +2,7 @@
 // then on it is found, for good, and it comes to meet you when you return.
 //   hide(W, 'park', [{ x, z, y, ry, pose }, ...more places to stroll to], { meet: [x, z, ry], hint, hear })     in a world's build(). The first place is where it hides
 //   makeCat(W, id, { x, y, z, ry, pose, spot, walk })     a cat that is simply there, for a room where found cats live. It looks after itself. For a world still being built
+//     wait: () => true while it should keep quiet, so that a cat never talks over the first thing somebody learns
 //   found() -> ['park', ...]     CATS: [{ id, name, coat, line, hint }]     catOf(id)
 // Poses: sit, loaf (paws tucked in), curl (asleep), lie, wash, stretch, stand. A cat goes from one to another by itself; `still: true` keeps the one it has.
 // The body is a kind for gfx/beast.js: one skeleton, one mesh and one drawing call for all the cats of a world. The coat is worked out for each dot in the shader, from where on the resting body it lies.
@@ -142,7 +143,7 @@ class Cat {
     const see = d < 7 && abs(p.y - b.y) < 4, to = wrap(atan2(p.x - b.x, p.z - b.z) - b.ry), nap = this.pose === 'curl' && this.s === 'rest'; this.heed += ((see ? 1 : 0) - this.heed) * min(1, dt * 3); const calm = this.pose === 'wash' && this.s === 'rest' ? .15 : 1; b.look += ((see ? max(-1.35, min(1.35, to)) * calm : .5 * sin(W.t * .23 + b.seed)) * (nap ? .25 : 1) - b.look) * min(1, dt * 3.4); b.nod += ((see && b.y > p.y + .5 ? .3 : 0) - b.nod) * min(1, dt * 3); b.ear = see ? max(-.8, min(.8, to)) * .6 : .3 * sin(W.t * .5 + b.seed);
     const slow = floor(W.t * .31 + b.seed) % 5 === 0 ? max(0, sin((W.t * .31 + b.seed) % 1 * PI * 2.2)) : 0; this.lid(nap ? (d < 3.2 ? .55 : 1) : slow * (d < 4 ? 1 : .6), dt); b.wag = this.shy > 0 ? 1 : this.heed * .25; const flat = (this.c.bent || 0) * .3 + (this.shy > 0 ? .8 : 0); b.flat += (flat - b.flat) * min(1, dt * 8);
     // too fast: it shrinks back until you stand still
-    if (!this.known && this.s === 'rest' && d < 2.5 && this.v > 3.1 && !(this.shy > 0)) { this.shy = 1.6; this.sorry = 1; this.say('catchirp', .5); W.as(W.of(p), () => { W.ui.say('<b>Not so fast.</b> Stand still a moment, and let it look at you.', 2.6); }); } if (this.shy > 0 && this.v > 1.2) this.shy = max(this.shy, .9); b.want.creep = this.shy > 0 && !b.want.lie && !b.want.sit ? 1 : 0;
+    if (!this.known && this.s === 'rest' && d < 2.5 && this.v > 3.1 && !(this.shy > 0) && !this.o.wait?.()) { this.shy = 1.6; this.sorry = 1; this.say('catchirp', .5); W.as(W.of(p), () => { W.ui.say('<b>Too fast for a cat.</b> Stand still a moment, and let it look at you.', 2.6); }); } if (this.shy > 0 && this.v > 1.2) this.shy = max(this.shy, .9); b.want.creep = this.shy > 0 && !b.want.lie && !b.want.sit ? 1 : 0;
     if (this.s === 'rest') { if (this.t < 0 && !this.o.still) this.next(); if (this.pose === 'stand' || this.pose === 'stretch') b.speed = 0; }
     else if (this.s === 'walk') { const g = this.go, e = amble(b, g.x, g.z, g.v || .9, dt, W, { stop: .10, r: .11 }); if ((e < .18 || this.t < 0) && !b.vy) { if (e > .5) { b.x = g.x; b.z = g.z; b.y = g.y ?? b.y; } b.speed = 0; this.s = 'rest'; b.ry = g.ry ?? b.ry; this.sits(); this.t = rnd(8, 18); this.strike(g.pose || this.mood()); } }
     // back again: it waits where you come in, and walks up to say so
@@ -152,7 +153,7 @@ class Cat {
     // the way home is its own affair: once nobody looks, it is there
     else if (this.s === 'home') { const h = this.home, e = amble(b, h[0], h[1], 1.5, dt, W, { stop: .2, r: .11 }); if (far > 22 || e < .3 || this.t < -14) this.back(); }
     // the call, and the word for it on the screen
-    if (!this.known || this.asked > 0) { this.call -= dt; const reach = this.o.hear || 30; if (!this.heard && d < min(15, reach) && this.call > 0) this.call = 0; /* whoever comes running hears it all the same */ if (this.call < 0 && d < reach) { this.heard = true; this.asked = max(0, (this.asked || 0) - 1); this.call = d < 6 ? 5 : rnd(6, 8.5); if (d > 1.7) { this.say(d > 11 ? 'catfar' : 'catcall', min(1.5, .6 + d / 22)); this.sign(d); } } }
+    if (this.asked > 0 || !this.known && !this.o.wait?.()) { this.call -= dt; const reach = this.o.hear || 30; if (!this.heard && d < min(15, reach) && this.call > 0) this.call = 0; /* whoever comes running hears it all the same */ if (this.call < 0 && d < reach) { this.heard = true; this.asked = max(0, (this.asked || 0) - 1); this.call = d < 6 ? 5 : rnd(6, 8.5); if (d > 1.7) { this.say(d > 11 ? 'catfar' : 'catcall', min(1.5, .6 + d / 22)); this.sign(d); } } }
     this.signs(dt);
   }
   // you went on somewhere else than at the start: it turns up there, a few steps in front of you, if there is room

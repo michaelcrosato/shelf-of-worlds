@@ -15,18 +15,20 @@ export class Punt {
   enter() { const m = this.me; m.act = 'punt'; m.busy = false; m.speed = 0; this.told = false; }
   leave() { const m = this.me; m.act = ''; m.k = 0; m.rx = m.rz = 0; m.grip = null; m.hold = ''; this.thr = 0; const c = this.W.cam; c.high = 1.15; }
   // what the hands want: [throttle -1..1, steer -1..1]
-  wish(I, cam) {
+  // pulled back she goes astern, for a boat's length or so. Whoever goes on pulling wants to go that way for good: then the pole turns her round on the spot, and she goes there nose first, for as long as
+  // the stick is held (the picture swings round behind her meanwhile, so what counts is where the stick pointed when it began)
+  wish(I, cam, dt = 0) {
     const m = hypot(I.move.x, I.move.y), go = I.value('go'), back = I.held('brake'); if (I.device === 'keys') { const s = I.move.x; return [back ? -.7 : go > .05 ? go : abs(s) > .1 ? .30 : 0, back ? -s * .8 : s]; } if (go > .05 || back) return [back ? -.7 : go, back ? -I.move.x * .8 : I.move.x];
-    if (m < .16) return [0, 0]; const y0 = cam.yaw, wx = I.move.x * cos(y0) + I.move.y * sin(y0), wz = -I.move.x * sin(y0) + I.move.y * cos(y0), d = wrap(atan2(wx, wz) - this.ry); if (abs(d) > 2.25) return [-.75 * min(1, m * 1.1), max(-1, min(1, wrap(d + PI) * 1.2))]; return [min(1, m * 1.12) * max(.28, cos(d * .8)), max(-1, min(1, -d * 1.45))];
+    if (m < .16) { this.pull = 0; this.held = null; return [0, 0]; } const sa = atan2(I.move.x, I.move.y); if (this.held && abs(wrap(sa - this.held[1])) > .6) { this.held = null; this.pull = 0; } const y0 = cam.yaw, wx = I.move.x * cos(y0) + I.move.y * sin(y0), wz = -I.move.x * sin(y0) + I.move.y * cos(y0), dir = this.held ? this.held[0] : atan2(wx, wz), d = wrap(dir - this.ry); if (this.held) { if (abs(d) > .9) { this.about = d < 0 ? -1 : 1; return [.10, 0]; } this.about = 0; } else if (abs(d) > 2.25) this.pull = (this.pull || 0) + dt; else this.pull = 0; if (this.pull > 1.5 && !this.held) this.held = [dir, sa]; if (abs(d) > 2.25 && !this.held) return [-.75 * min(1, m * 1.1), max(-1, min(1, wrap(d + PI) * 1.2))]; return [min(1, m * 1.12) * max(.28, cos(d * .8)), max(-1, min(1, -d * 1.45))];
   }
   update(dt, I, cam) {
-    const o = this.o; this.t += dt; let [th, st] = this.hands ? this.hands(dt) : this.wish(I, cam); const fast = I.held('run') && th > 0; if (this.still) { th = 0; st = 0; }
+    const o = this.o; this.t += dt; this.about = 0; let [th, st] = this.hands ? this.hands(dt) : this.wish(I, cam, dt); const fast = I.held('run') && th > 0; if (this.still) { th = 0; st = 0; }
     let s = sin(this.ry), c = cos(this.ry), f = this.vx * s + this.vz * c, l = this.vx * c - this.vz * s;
     // by touch the water helps a little: it draws her off the nearer wall
     if (I.assist && th > .1) { const e = 4.4, a = o.deep(this.x + sin(this.ry + .55) * e, this.z + cos(this.ry + .55) * e), b = o.deep(this.x + sin(this.ry - .55) * e, this.z + cos(this.ry - .55) * e); st = max(-1, min(1, st + max(-.55, min(.55, (b - a) * .22)) * (1 - .55 * abs(st)))); }
     if (this.off > 0) { th = min(th, -.35); st = 0; }
     this.thr += (th - this.thr) * ease(dt, 3.2); this.st += (st - this.st) * ease(dt, 5); const top = fast ? o.fast || 6.4 : o.top || 4.6, want = this.thr * top; f += (want - f) * ease(dt, abs(want) > abs(f) ? .95 : .55); l *= exp(-dt * (1.05 + .5 * (1 - abs(this.thr))));
-    const tw = -this.st * (.62 + .125 * abs(f)) * (f < -.3 ? -.8 : 1) * min(1, .45 + abs(f) * .3 + abs(this.thr) * .5); this.w += (tw - this.w) * ease(dt, 2.9); this.ry = wrap(this.ry + this.w * dt); this.vx = s * f + c * l; this.vz = c * f - s * l; this.x += this.vx * dt; this.z += this.vz * dt;
+    const tw = -this.st * (.62 + .125 * abs(f)) * (f < -.3 ? -.8 : 1) * min(1, .45 + abs(f) * .3 + abs(this.thr) * .5); this.w += ((this.about ? this.about * 1.25 : tw) - this.w) * ease(dt, 2.9); this.ry = wrap(this.ry + this.w * dt); this.vx = s * f + c * l; this.vz = c * f - s * l; this.x += this.vx * dt; this.z += this.vz * dt;
     // the walls: four round places along her side
     const L = (o.len || 7.4) * .5 - (o.beam || 1.5) * .5, r = (o.beam || 1.5) * .5; let rub = 0, knock = 0, hit = false; s = sin(this.ry); c = cos(this.ry); const touch = (a, nx, nz, k, soft) => {
       this.x += nx * k; this.z += nz * k; const px = s * a, pz = c * a, vx = this.vx + this.w * pz, vz = this.vz - this.w * px, into = -(vx * nx + vz * nz); if (into > 0) { const g = into * (soft < 0 ? .22 : soft ? .7 : 1.08) / (1 + a * a * .16); this.vx += nx * g; this.vz += nz * g; this.w += (pz * nx - px * nz) * g * .17; knock = max(knock, into); } const al = abs(vx * nz - vz * nx); rub = max(rub, al); const drag = exp(-dt * .55); this.vx *= drag; this.vz *= drag; hit = true; const q = pz * nx - px * nz; if (abs(q) > .3) this.nose = sign(q); };

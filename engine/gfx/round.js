@@ -36,7 +36,7 @@ float sunShadow(vec3 p, vec3 n){ vec4 K=uOrbK[vOrb]; if(K.x>.5) return 1.; float
 vec2 mapUV(vec2 q){ return (q-uMap.xy)*uMap.zw; }
 vec4 skyVis(vec3 p, float rel){ return vec4(gUp*.5,1.); }
 vec3 skyTone(vec3 d){ return mix(uCoolC,uWarmC,smoothstep(-.75,.95,dot(d,uWarm.xyz))); }
-vec3 skyLight(vec3 n, vec4 v){ return skyTone(normalize(n+gUp*.4))*(.42+.58*dot(n,gUp)*.98+.02)*uOrbS[vOrb].w; }
+vec3 skyLight(vec3 n, vec4 v){ return mix(skyTone(normalize(n+gUp*.4)),uCoolC*vec3(1.0,1.25,1.45),.85*(1.-clamp(uOrbC[vOrb].w,0.,1.)))*(.42+.58*dot(n,gUp)*.98+.02)*uOrbS[vOrb].w; }
 vec3 bounce(vec3 p, vec3 n, float rel){ return uOrbG[vOrb]*(.55-.45*dot(n,gUp))*(uOrbK[vOrb].x>.5?1.:smoothstep(-.35,.7,dot(gUp,gSun)))*exp(-max(rel,0.)*.16); }
 `;
 // is a box (from B, at o) wholly behind one of the balls in H, seen from here?
@@ -64,7 +64,7 @@ export class Orbs {
     f = swap(f, 'float nl=length(vN);', `gUp=normalize(vP-uOrb[vOrb].xyz)*(uOrbK[vOrb].x>.5?-1.:1.); gSun=uOrbK[vOrb].x>.5?gUp:uOrbS[vOrb].xyz; gSunC=uOrbC[vOrb].rgb; float nl=length(vN);`);
     // the lights you carry: they hang behind you like a kite, and everything close by feels them
     f = swap(f, 'vec3 env=textureLod(uEnv', `{ vec4 L[4]; L[0]=vec4(uKite.xyz,uKiteC.a); for(int i=0;i<3;i++) L[i+1]=uTrail[i]; for(int i=0;i<4;i++){ if(L[i].w<=0.) continue; vec3 l=L[i].xyz-vP; float q=dot(l,l); if(q>64.) continue; float k=L[i].w*max(0.,.25+.75*dot(Nb,l)/sqrt(q+.01))/(1.+q*uKite.w)*smoothstep(64.,30.,q); col+=dif*uKiteC.rgb*k; } }
-  vec3 env=textureLod(uEnv`);
+  vec3 env=textureLod(uEnv`); f = swap(f, 'rough*6.5).rgb*uEnvOn;', 'rough*6.5).rgb*uEnvOn*mix(vec3(.24,.32,.55),vec3(1.),clamp(uOrbC[vOrb].w,0.,1.));'); // where no sun is up, nothing gleams as if there were
     if (o.sea) f = swap(f, 'vec3 F0=mix(vec3(.04),alb,metal);', `{ vec3 q=vP-uOrb[vOrb].xyz,g=vec3(0.); float t=uTime,dd=length(cameraPosition-vP); ${WAVES.map(([a, b, c, w, k]) => `g+=vec3(${a.toFixed(2)},${b.toFixed(2)},${c.toFixed(2)})*${(k * .9).toFixed(3)}*cos(dot(q,vec3(${a.toFixed(2)},${b.toFixed(2)},${c.toFixed(2)}))+t*${w.toFixed(2)});`).join(' ')}
       vec2 e=vec2(dot(q,vec3(.8,.2,.55)),dot(q,vec3(-.3,.9,.2))); float fd=smoothstep(26.,4.,dd); for(int i=0;i<3;i++){ float k=2.6*exp2(float(i)); vec2 p=e*k+vec2(t*.5,-t*.35)*(1.+float(i)*.3)+float(i)*7.; float a=vn(p),b=vn(p+vec2(.35,0.)),c=vn(p+vec2(0.,.35)); g+=(vec3(.8,.2,.55)*(b-a)+vec3(-.3,.9,.2)*(c-a))*.55*fd/(1.+float(i)*.6); } g-=gUp*dot(g,gUp); Nb=normalize(N-g*mix(.35,1.,fd)*vCol.a); N=normalize(mix(N,Nb,.3)); float fo=1.-vCol.a; float ln=smoothstep(.45,.8,sin(fo*16.-t*1.4+vn(e*2.3)*5.)*.5+.5)*smoothstep(.10,.55,fo)*smoothstep(.25,.6,vn(e*6.+t*.4)); alb=mix(alb,vec3(.92),clamp(ln*.8+smoothstep(.80,1.,fo)*.8*vn(e*9.-t*.5),0.,1.)); rough=mix(.09,.6,clamp(ln,0.,1.)); }
   vec3 F0=mix(vec3(.04),alb,metal);`);

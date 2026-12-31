@@ -126,7 +126,7 @@ export class Ride {
       add({ when: () => on() && me.gateNear && !me.st.gate, label: () => me.turns ? 'Turn it again' : 'Turn the wheel', use: () => me.turn() });
     const V = (x, z, o) => { const p = VIL.at(x, z); W.spots.add({ x: p[0], z: p[1], y: VIL.y, r: 2.6, ...o, when: () => me.at === 'village' && W.mover === W.feet && (o.when?.() ?? true) }); };
       V(8.7, 14, { r: 2.8, label: () => me.st.done ? 'Sit at the table' : 'Sit down with everybody', use: () => me.feast() });
-      V(-5.6, 8.9, { r: 3.4, when: () => me.st.done || me.st.pics.length, label: 'Look at the pictures', use: () => me.look() }); V(0, 1.2, { r: 2.4, label: 'Get back on the raft', use: () => me.again() });
+      V(-5.6, 8.9, { r: 3.4, when: () => me.st.done || me.st.pics.length, label: 'Look at the pictures', use: () => me.look() }); V(0, 1.2, { r: 2.4, when: () => me.st.done, label: 'Down the river once more', use: () => me.again() }); /* (not before the table: whoever pressed what was lit was back at the start of the river) */
       V(18, -2.6, { r: 2.4, label: 'Fly home to the temple', use: () => me.fly() });
   }
   canHold() { const s = this.W.raft.s, i = this.W.down.part, h = PARTS[i].hold; return s > h[0] && s < h[1] && !(this.did ||= new Set()).has(i); }
@@ -167,6 +167,8 @@ export class Ride {
     const want = st.gate ? 1 : clamp(((this.turns || 0) - (this.turning > .02 ? this.turning : 0)) * .09); if (abs(K.gateK - want) > .001) { K.gateK += (want - K.gateK) * min(1, dt * (st.gate ? 1.6 : 2.4)); K.swing(); }
     if (this.painting) { const p = this.painting; p.t += dt; const k = clamp(p.t / 7.4); this.body.canvas.u.uK.value = k; W.ui.gauge?.({ text: 'Orla paints', bar: 'line', k });
       if ((p.n = (p.n || 0) - dt) < 0) { p.n = .5 + Math.random() * .5; W.sound.play('stroke2', { k: .8 }); } if (k >= 1) { W.ui.gauge?.(null); this.painted(p); } }
+    // over the city you look down into the water by yourself
+    if (W.mover === F && !F.fix) { const r = i === 3 && s > 612 && s < 786 ? .40 : F.camera.rest; W.cam.rest += (r - W.cam.rest) * min(1, dt * .8); }
     this.body.second = W.two && !W.two.gone ? this.bow : null; this.body.update(F); this.crew(dt); this.beasts.update(dt, F, i); this.lights(dt); this.noise(dt, F); this.people(dt);
   }
   // words and small events, each at its place
@@ -236,7 +238,7 @@ export class Ride {
     this.flies.q.visible = this.flies.K.value > .02;
     if (!this.glows && K.built[4] === 2 && VIL.lamps.length) K.away.make(() => { this.glows = new Glows(W.R, VIL.lamps.map(([x, y, z]) => ({ x, y, z, c: [.85, .46, .18], s: .95, r: 3.4, g: VIL.y + .04 })));
     this.glows.set(0); }); }
-  people(dt) { const W = this.W, K = W.down; if (K.part === 4 && K.built[4] === 2 && !W.villagers) villagers(W); if (!W.villagers) return; const on = K.part === 4, F = W.raft;
+  people(dt) { const W = this.W, K = W.down; for (const m of W.everyone) if (m.happy > 0) m.happy = max(0, m.happy - dt * .55); /* two seconds of joy, and the hands are back on the sweep */ if (K.part === 4 && K.built[4] === 2 && !W.villagers) villagers(W); if (!W.villagers) return; const on = K.part === 4, F = W.raft;
     for (const q of W.villagers) { q.visible = on; if (!on) continue; const m = this.at === 'village' ? W.nearest(q.x, q.z) : F, d = hypot(m.x - q.x, m.z - q.z), a = atan2(m.x - q.x, m.z - q.z); if (q.act === 'bench') continue;
     if (d < 60) q.ry += wrap(a - q.ry) * min(1, dt * 2); q.act = this.at === 'village' ? (this.happy > 0 ? 'clap' : d < 4 ? 'talk' : 'look') : d < 70 ? q.does : 'look'; } this.happy = max(0, (this.happy || 0) - dt); }
   // ---- things that happen to the raft

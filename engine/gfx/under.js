@@ -47,7 +47,7 @@ export class Under {
         #ifdef ALIVE
         sc=mix(vec3(1.5,.86,.30),vec3(1.5,.42,.62),smoothstep(10.,66.,d))*1.15;
         #endif
-        col+=sc*(l*.62+rm*.55+.035+exp(-a*1.1)*.8)*exp(-a*uSonK.y)*step(0.,a)*uSonK.x*exp(-e*.011); }
+        /* (what the ring has not reached yet: a is far below nothing there, and exp of that would be endless, which turns the rock black) */ float a1=max(a,0.); col+=sc*(l*.62+rm*.55+.035+exp(-a1*1.1)*.8)*exp(-a1*uSonK.y)*step(0.,a)*uSonK.x*exp(-e*.011); }
       outC=vec4(clamp(col*uGain,`);
     m.fragmentShader = head + WATER.replace('uniform vec4 uWat,uPing;', 'uniform vec4 uWat,uPing;') + body; Object.assign(m.uniforms, this.u); if (!m.uniforms.uSunDir) m.uniforms.uSunDir = this.R.U.uSunDir; m.needsUpdate = true; return m;
   }

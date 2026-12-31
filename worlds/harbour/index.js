@@ -34,8 +34,9 @@ const EDGES = [...PIERS.slice(0, 2).flatMap(p => [[p.x0, p.z - p.w / 2, 0, p.z -
 const WAY = { x: 0, z: 0, y: 0, up: 1.6 };
 function aboard(W, p) { const B = W.boat, P = PIERS.slice(0, 2).find(q => B.x > q.x0 - 2 && B.x < 1 && abs(B.z - q.z) < 4.6), o = WAY; if (P && p.x > -1.1) { o.x = -1.6; o.z = P.z; o.y = Q; } else if (P) { o.x = max(P.x0 + .6, B.x); o.z = P.z + Math.sign(B.z - P.z) * (P.w / 2 - .35); o.y = Q; } else { o.x = B.x; o.z = B.z; o.y = B.y + .8; } return o; }
 // to the lamp on foot: along the path behind the beach, to the foot of the winding steps, and then a few steps ahead of you all the way up
-function upTower(W, m) {
+function upTower(W, m, up = true) {
   const o = WAY, L = LIGHT, { a0, a1 } = W.stair, step = u => { const a = a0 + (a1 - a0) * u; o.x = L.x + cos(a) * (L.r + .75); o.z = L.z - sin(a) * (L.r + .75); o.y = L.y + max(0, u) * L.top; return o; }, d = hypot(m.x - L.x, m.z - L.z), u = (m.y - L.y) / L.top;
+  if (!up) { /* and down again: to the head of the steps first */ if (u > .97 && d < L.r + .55) { step(1.02); if (hypot(o.x - m.x, o.z - m.z) > .5) return o; } step(max(-.02, u - .05)); const w = u < .07 ? .6 : .12; o.x += (o.x - L.x) * w; o.z += (o.z - L.z) * w; return o; }
   if (d < 13 && u <= .05) { step(-.02); if (hypot(o.x - m.x, o.z - m.z) > 1.7) return o; return step(.08); } if (d < 5 && u > .05) { if (u < .92) return step(min(1, u + .10)); o.x = L.x; o.z = L.z; o.y = L.y + L.top + .8; return o; }
   let i = 0, b = 1e9; PATH.forEach(([x, z], k) => { const e = hypot(m.x - x, m.z - z); if (e < b) { b = e; i = k; } }); if (i || b < 4) i++; if (i >= PATH.length) return step(-.02); o.x = PATH[i][0]; o.z = PATH[i][1]; o.y = W.space.height(o.x, o.z); return o;
 }
@@ -73,7 +74,7 @@ export const world = {
     W.sparks = new Sparks(R, { count: 90, size: .04, gravity: 2.4, fade: .8 }); motes(R, { count: 220, size: .006, box: 15, fall: .02, wind: .4, sway: .5, color: [1, .86, .60], alpha: .4, sunK: .6, near: 1.4 });
     W.lit = !!saved(); W.quest = new Quest(W, { items: W.buoys.map((b, i) => ({ x: b.x, z: b.z, y: 0, up: 4.2, where: WHERE[i], b })), words: 'Light the four dark buoys', after: W.lit ? 'The fleet is home' : 'Climb the lighthouse and light the lamp', take: it => take(W, it) }); W.quest.items.forEach(it => { it.b.on = it.got; it.b.k = it.got ? 1 : 0; }); if (W.lit && !W.quest.done) { W.quest.items.forEach(it => { it.got = true; it.b.on = true; it.b.k = 1; }); W.quest.done = true; W.quest.save(); }
     // on foot the mark shows the way to the boat, in the boat to the nearest dark buoy
-    const near = W.quest.nearest.bind(W.quest); W.quest.nearest = p => W.mark ? { it: W.mark, d: 0 } : W.mover === W.boat || !W.boat ? near(p) : { it: aboard(W, p), d: 0 }; spots(W); moreSpots(W); W.quest0 = W.quest; W.storm.still(); W.storm.spots();
+    const near = W.quest.nearest.bind(W.quest); W.quest.nearest = p => W.mark ? { it: W.mark, d: 0 } : W.mover === W.boat || !W.boat ? near(p) : { it: aboard(W, p), d: 0 }; spots(W); moreSpots(W); W.quest0 = W.quest; W.storm.still(); W.storm.spots(); W.winding = (m, up) => upTower(W, m, up);
     // the cat of this place: where it hides, where it waits for you once it knows you, and a hint for the list
     hide(W, 'harbour', [{ x: -22.5, y: 1.78, z: 24.8, ry: .4, pose: 'sit', tight: true }], { meet: [9.8, .2, 1.7], hint: 'Somebody counts the boats in every evening, from a seat on the mole.' }); return {};
   },
@@ -83,7 +84,7 @@ export const world = {
   things: W => [...W.storm.things(), { name: 'Fish log', state: `${W.rod.got} of ${W.rod.all}`, help: 'Every kind there is in the harbour and the bay, and the biggest of each. Fish from the piers, the mole, the island, or the launch when she lies still.', book: fishLog },
     { name: 'Across the bay', state: `${PLACES.filter(p => W.seen.has(p[0])).length} of ${PLACES.length}`, help: 'Take the launch out past the buoys. ' + (PLACES.find(p => !W.seen.has(p[0]))?.[1] || 'You have been everywhere there is to go.'), go: W => { const p = PLACES.find(p => !W.seen.has(p[0])) || PLACES[0]; W.mark = { x: p[2], z: p[3], y: p[4] || 0, up: 3 }; W.ping = 12; } },
     { name: 'The old beacon', state: W.fire?.on ? 'Done' : '', help: W.fire?.on ? 'It burns on top of the watchtower, and the goat likes the warmth.' : 'There is a fire basket at the top of the watchtower on the island. Nobody has lit it for sixty years.', go: W => { W.mark = { x: TOWER.x, z: TOWER.z, y: 14, up: 1 }; W.ping = 12; } }],
-  spot: W => W.mark && W.ping > 0 ? W.mark : W.lit ? null : W.mover === W.boat ? { x: PIERS[2].x, z: PIERS[2].z1, y: Q, up: 1.4 } : upTower(W, W.me),
+  via: (W, it) => W.storm.via(it), spot: W => W.mark && W.ping > 0 ? W.mark : W.lit ? null : W.mover === W.boat ? { x: PIERS[2].x, z: PIERS[2].z1, y: Q, up: 1.4 } : upTower(W, W.me),
   update(W, dt) {
     const R = W.R, me = W.me, cam = R.camera.position, t = W.t; if ((W.mover === W.feet || W.mover === W.boat) && !W.seat && !W.mark && !W.storm.on) W.quest.lead?.(dt, 40); W.sail(dt); if (W.storm.gale < .5) moveFolk(W, dt); moreStep(W, dt); bayStep(W, dt); near(W, cam); W.sparks.update(dt); W.hoot = max(0, (W.hoot || 0) - dt);
     // the evening comes down over a quarter of a minute once the lamp is lit

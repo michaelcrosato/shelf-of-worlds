@@ -43,7 +43,7 @@ export const world = {
     hide(W, 'fox', [{ x: 101, z: -13, ry: -1.4, pose: 'loaf' }], { label: c => c.known ? `Touch noses with ${c.name}` : 'Touch noses', meet: [1.6, -22.4, .3], hint: 'The farm has a cat, and the cat has the barn.' });
   },
   hello(W) { if (W.quest.done) { if (W.year.k.on) W.ui.say('The wood is quiet, and the year goes when you sing.'); else if (store('night')) W.ui.say('The wood is quiet. Everybody is home. <b>The old stone</b> on the hill is still warm.', 6); return; } W.ui.say(W.quest.got() ? 'Some of the cubs are still out there.' : `<b>Four cubs have wandered off,</b> one into each season. Hold ${W.input.chip?.('nose') || 'the nose button'} and follow the bright threads.`, 8); W.ping = 10; },
-  lead: W => W.life.cubs.some(c => c.s !== 'wait' && c.s !== 'home') ? 20 : W.quest.got() ? 0 : 16,
+  lead: W => W.life.cubs.some(c => c.s !== 'wait' && c.s !== 'home') ? 20 : W.quest.done ? (W.year.go || W.year.end || Object.keys(W.year.k.f).length > 3 ? 0 : 24) : W.quest.got() ? 0 : 16,
   things: W => [...W.life.rows(), W.brush.row()], spot: W => W.year.next(), forget(W) { W.life?.forget(); W.year?.forget(); W.brush?.forget(); W.trials?.forEach(t => t.forget()); },
   sounds(W) {
     const S = W.sound; S.scene({ room: 'trees', key: 2, packs: ['wild', 'wood'], music: 1.5 }); S.loop('leaves', 'leaves', { k: .55, v: .6 }); S.loop('wind', 'wind', { k: .5, v: 0 }); S.loop('brook', 'stream', { k: .6, v: 0 }); S.loop('fall', 'bigfall', { x: P.FALL.x, y: .5, z: P.FALL.z, near: 4, k: .45 }); S.loop('insects', 'insects', { k: .42, v: 0 });

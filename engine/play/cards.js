@@ -100,7 +100,11 @@ const all = {
     { id: 'lander', kind: 'place', at: [71, 7, 9], title: 'Where it came down', words: 'Walk out to the old lander.' },
     { id: 'green', kind: 'photo', of: [19.5, 2.4, -7], from: 45, title: 'Something green', words: 'Bring back a picture of the greenhouse.' },
     { id: 'dish', kind: 'photo', of: [24, 7, -31], from: 70, title: 'The big ear', words: 'Bring back a picture of the big dish.' },
-    { id: 'cat', kind: 'cat', title: 'Among the spare parts', words: 'Find the one in the small round helmet, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Among the spare parts', words: 'Find the one in the small round helmet, and stroke it.' },
+    { id: 'leaves', kind: 'tell', what: 'calm', least: 10, row: /^Lift off/, title: 'Like a feather', words: 'Drive the seedlings to the rocket with ten of the twelve still standing.' },
+    { id: 'snow', kind: 'run', trial: 'soft', under: 42, title: 'Hardly a mark', words: 'Come down on three small pads, and spend no more than 42 kilos.' },
+    { id: 'watch', kind: 'place', at: [-2.0, -93.7, 4], title: 'The big window', words: 'Walk out to the hut on the plain, and wave at whoever is on watch.' },
+    { id: 'heron', kind: 'photo', of: [-26, 18, -112], from: 130, title: 'A needle on the plain', words: 'Bring back a picture of the rocket on its pad.' }
   ],
   jungle: [
     { id: 'treetop', kind: 'run', trial: 'treetop', under: 60, title: 'Over the canopy', words: 'Run the treetop way in one minute.' },

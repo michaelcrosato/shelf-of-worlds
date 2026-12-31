@@ -13,7 +13,7 @@ export function lay(W) {
     const q = P.under(x, z); if (q === 'pad') return; o.y = P.height(x, z); if (max(abs(P.height(x + .5, z) - o.y), abs(P.height(x, z + .5) - o.y), abs(P.height(x - .5, z) - o.y), abs(P.height(x, z - .5) - o.y)) > .34) return; /* nothing lies on a cliff, or half in a wall */ if (q === 'rock') { const b = P.inBurrow(x, z); if (!b) return; const s = b.find(x, z).s;
       o.kind = b === CAVE ? s > 19 + 5 * noise(x * .4, z * .4) ? 'frost' : 'slag' : 'slag'; o.keep = .55 + .45 * noise(x * .3, z * .3); return; }
     if (hypot(x - P.HUB.x, z - P.HUB.z) < P.HUB.r + .6 || hypot(x - P.BUNK.x, z - P.BUNK.z) < P.BUNK.r + .5 || abs(x) < LOCK.w + .5 && z > -1 && z < LOCK.z1 + .6 || x > 6 && x < P.GREEN.x1 + .6 && abs(z - P.GREEN.z) < P.GREEN.r + .5 || hypot(x - P.GARAGE.x, z - P.GARAGE.z) < 4.6) return;
-    let k = hypot(x + 126, z + 92) < 58 ? 1 : 0; for (const [a, b, r] of B) { const e = hypot(x - a, z - b) / r; if (e > .8 && e < 1.9) k = max(k, 1 - abs(e - 1.15) / .75); } const n = noise(x * .21 + 3, z * .21); o.kind = k > .35 + .5 * n ? 'slag' : 'dust'; o.keep = .30 + .70 * sm((n - .25) / .5); } });
+    let k = hypot(x + 126, z + 92) < 58 ? 1 : 0; for (let i = 0; i < B.length; i++) { const b = B[i], r = b[2], dx = x - b[0], dz = z - b[1], R = r * 1.9; if (dx > R || dx < -R || dz > R || dz < -R) continue; const e = Math.sqrt(dx * dx + dz * dz) / r; if (e > .8 && e < 1.9) k = max(k, 1 - abs(e - 1.15) / .75); } const n = noise(x * .21 + 3, z * .21); o.kind = k > .35 + .5 * n ? 'slag' : 'dust'; o.keep = .30 + .70 * sm((n - .25) / .5); } });
   airless(W, F); W.floorZone = '';
 }
 // the same small shapes in hard light: the land's own shadow lies on them, no sky lights them under a roof, your lamp does, and their shadows have an edge

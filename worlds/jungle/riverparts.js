@@ -143,7 +143,7 @@ export function* canyon(W, K) {
     for (const side of [1, -1]) yield* cliff(W, g, 219, 414, side, Hs(side), { nu: low ? 12 : 16, nv: low ? 12 : 16 });
   W.add(g, { ...ROCK, mossy: .42, hang: .34, river: 1, cells: [40, 40], dens: 1 }); yield;
   // the faces
-  const geo = (yield* headGeo(low ? .078 : .056)).geometry(); yield; const m = new THREE.InstancedMesh(geo, W.mat({ ...STON, hang: .30, mossy: .62, bump: 1.5 }), HEADS.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(),
+  const geo = (yield* headGeo(low ? .102 : .056)).geometry(); yield; const m = new THREE.InstancedMesh(geo, W.mat({ ...STON, hang: .30, mossy: .62, bump: 1.5 }), HEADS.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(),
     e = new THREE.Euler(0, 0, 0, 'YXZ'); HEADS.forEach(([s, side, off, turn, size, sink, tilt], i) => { const mid = !side, p = P(s, mid ? HEAD.q : side * (wide(s) + off + size * .10)), a = yaw(s) + PI,
     ry = mid ? a + .5 : a + side * turn; q.setFromEuler(e.set(mid ? -.50 : -.06, ry, mid ? .42 : tilt));
     m.setMatrixAt(i, M.compose(new THREE.Vector3(p[0], lvl(s) + size * 1.12 - sink, p[1]), q, new THREE.Vector3(size, size, size))); K.heads.push({ x: p[0], y: lvl(s) + size * .9, z: p[1], s, size }); });

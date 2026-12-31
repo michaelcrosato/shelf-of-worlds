@@ -8,6 +8,7 @@ import { Squall } from '../../engine/gfx/squall.js';
 import { Glows } from '../../engine/gfx/lampglow.js';
 import { Rope, Tow } from '../../engine/play/heavy.js';
 import { bodies } from '../../engine/play/life.js';
+import { Way } from '../../engine/play/way.js';
 import { mood } from '../../engine/audio/score.js';
 import '../../engine/audio/gale.js';
 import { Heave } from './heave.js';
@@ -89,7 +90,7 @@ export class Storm {
         W.add(f, { parent: B, actor: 1 }); W.light.mesh(l3, B); B.visible = false; this.fireLamp = { x: FIRE.x, y: Q + .5, z: FIRE.z, c: [1, .52, .18], k: 0, s: 1.6 }; }
     // hands for the night, in oilskins, and the two from the small boat with a blanket each for when they are home
     const oil = (o, at) => { const p = cr.person({ body: 'coat', legs: 'pants', shoe: 'boot', hair: 'short', hat: 'sun', top: [.98, .70, .10], pants: [.09, .10, .13], accent: [.98, .72, .12], ...o, at: { ...at, y: Q } });
-      p.visible = false; return p; }; this.crew = [oil({ skin: [.36, .21, .13] }, { x: 3.0, z: 11.3, ry: -PI / 2 - .5 }), oil({ skin: [.70, .47, .35], beard: 1, hairc: [.62, .58, .54] }, { x: 1.7, z: -5.2, ry: -PI / 2 }),
+      p.visible = false; return p; }; this.crew = [oil({ skin: [.36, .21, .13] }, { x: 3.1, z: 17.2, ry: -PI / 2 - .3 }), oil({ skin: [.70, .47, .35], beard: 1, hairc: [.62, .58, .54] }, { x: 1.7, z: -5.2, ry: -PI / 2 }),
       oil({ top: [.86, .30, .10], accent: [.86, .32, .10], skin: [.55, .35, .22] }, { x: -31, z: 25.5, ry: -PI / 2 + .3, size: .96 }), oil({ hair: 'bob', skin: [.62, .42, .30] }, { x: -36.4, z: 25.9, ry: -PI / 2 - .2 })];
     this.two = [oil({ top: [.22, .44, .52], accent: [.22, .46, .54], beard: 1, hairc: [.78, .75, .70], skin: [.66, .44, .33] }, { x: 0, z: 0, size: 1 }),
       oil({ top: [.94, .72, .16], accent: [.80, .22, .12], hair: 'pony', skin: [.42, .26, .17] }, { x: 0, z: 0, size: .74 })]; for (const p of this.crew) p.home0 = { x: p.x, z: p.z, ry: p.ry };
@@ -126,9 +127,8 @@ export class Storm {
   tasks(step) {
     const n = k => Array.from({ length: k }, () => ({ got: false }));
     return { ready: { items: n(7), text: () => { const a = this.moor.filter(m => m.n < 3).length, b = this.hang.filter(h => !h.in).length, c = this.coiled;
-      return !a && !b && c === 2 ? 'Everything is fast' : 'Make ready: ' + [a && (a === 1 ? 'one mooring' : `${a} moorings`), b && (b === 1 ? 'one lantern' : `${b} lanterns`),
-      c < 2 && (c ? 'the coil to the launch' : 'the coil of rope')].filter(Boolean).join(', ');
-      } }, lamp: { items: n(3), text: () => ['Fetch the new mantle from the keeper', 'Up the steps, and light the lamp', 'Start it turning'][this.at] || '' },
+      const L = [a && (a === 1 ? 'tie down one more boat' : `tie down ${a} boats`), b && (b === 1 ? 'bring in one lantern' : `bring in ${b} lanterns`), c < 2 && (c ? 'put the rope in the launch' : 'fetch the rope')].filter(Boolean).join(', ');
+      return L ? L[0].toUpperCase() + L.slice(1) : 'Everything is fast'; } }, lamp: { items: n(3), text: () => ['The light is out. Run to its keeper', 'Up the winding steps, and light the lamp again', 'Push the wheel, so that it turns'][this.at] || '' },
       out: { items: n(2), text: () => this.at ? 'Get a line across' : 'Take the launch out, past the buoys, to the rocks' }, tow: { items: n(2), text: () => this.at ? 'Bring them in to the pier' : 'Home, with the tow behind you' },
       home: { items: n(1), text: () => 'There is soup in the market' } }[step] || { items: [], text: () => '' };
   }
@@ -140,8 +140,8 @@ export class Storm {
       this.lost(step === 'out' || step === 'tow' || step === 'ready' || step === 'lamp');
     const i = STEPS.indexOf(step), at = (x, z, ry) => { me.x = x; me.z = z; me.y = W.space.floor(x, z, 3); me.ry = ry; W.feet.vx = W.feet.vz = 0; W.cam.snap(me); }; if (i > 0) { for (const m of this.moor) { m.n = 3;
       m.boat.sway = .06; } for (const h of this.hang) this.bring(h); } this.coil.visible = true; this.stow(); W.sailed = 1; const b = W.boat;
-    if (step === 'ready') { at(2.4, 10.2, -PI / 2 + .3); Object.assign(b, { x: -8, z: 6.4, ry: -PI / 2, v: 0, thr: 0 });
-      W.after(.6, () => W.ui.say('<b>Harbour master:</b> "It is coming in fast. Double the moorings, get those lanterns in, and put the long coil in the launch. You never know."', 9)); }
+    if (step === 'ready') { at(3.5, 10.2, -.55); W.ping = 9; /* the first boat to be tied down is before you, a few steps away */ Object.assign(b, { x: -8, z: 6.4, ry: -PI / 2, v: 0, thr: 0 });
+      W.after(.6, () => W.ui.say('<b>Harbour master:</b> "It is coming in fast. Tie the boats down twice, get those lanterns in, and put the long rope in the launch. You never know."', 9)); }
     if (step === 'lamp') { at(1.9, 9.6, PI); W.after(.5, () => this.fails()); } if (step === 'out') { this.round(); at(PIERS[2].x, -17.5, 0);
       W.after(.6, () => W.ui.say('<b>They are by the rocks, past the last buoy.</b> Take the launch, and keep the light behind you.', 7)); } if (step === 'tow') { Object.assign(b, { x: -150, z: 30, ry: PI / 2 - .1, v: 2, thr: .4 });
       Object.assign(this.tow.b, { x: -162, z: 31, ry: PI / 2, vx: 2, vz: 0 }); W.board(b, true); W.cam.snap(me, b.ry + PI); this.fast(); } if (step === 'home') { this.landed(); at(2.0, 8.8, PI); } b.rest(); W.goal();
@@ -163,6 +163,13 @@ export class Storm {
     if (this.step === 'tow') return near([this.at ? { x: -7, z: PIERS[1].z - 2, y: Q, up: 1.5 } : W.boat.x < -64 ? { x: -58, z: 3.5, y: 0, up: 3 } : { x: MOUTH.x + 15, z: MOUTH.z - 4, y: 0, up: 3 }]);
     return near([{ x: FIRE.x, z: FIRE.z, y: Q, up: 2.2 }]); }
 
+  // on foot the mark goes along the quay, the piers and the path to the light, and not straight through pots, tables and water
+  via(it) {
+    const W = this.W, m = W.me, L = LIGHT; if (!this.step || W.mover !== W.feet) return null; const up = m.y > L.y + .3 && hypot(m.x - L.x, m.z - L.z) < 5, high = it.y > L.y + 5;
+    if (up || high && hypot(m.x - L.x, m.z - L.z) < 9) { const o = W.winding(m, high); return { x: o.x, y: o.y, z: o.z, up: o.up, left: hypot(it.x - m.x, it.z - m.z) + abs(it.y - m.y) }; }
+    this.ways ||= new Way(W, [[[3.3, 10.5], [3.9, -5], [4, -13.5], [1, -17], [1, -23], [-1, -25.5], [-37, -25.5], [-38, -26], [-41, -26], [-42.5, -24.5], [-45.5, -21.5], [-47, -18.5]], [[-29, -25.5], [-29.5, -15.5, 1.1]], [[4, -7], [7, -10]], [[3.3, 10.5], [-1, 10.1, 1.1], [-6, 9.8, 1.1], [-8, 8, 1.1]],
+      [[3.9, -1], [1.5, -3], [1, -7.5], [-2, -9.5, 1.1]], [[3.4, 11], [1, 14]], [[3.4, 11], [3.5, 17], [2.2, 19]], Object.assign([[2.2, 19], [2.2, 24.6], [1.4, 26.4], [-4.5, 26.4, 1.3], [-16.5, 25.8, 1.3]], { tight: true })], { ahead: 7, bend: 3 }); return this.ways.to(m, it);
+  }
   // ---- part one: making ready
   haul(m) { const W = this.W, r = m.rope, a = m.rope.a, b = m.rope.b, d = hypot(a.x - b.x, a.y - b.y, a.z - b.z), slack = r.len - d; W.me.act = 'pickup'; W.me.k = .7; W.after(.5, () => { if (W.me.act === 'pickup') W.me.act = '';
     }); if (m.wait > 0) return; m.wait = .45; if (slack > .10 || m.easy > 3) { m.n++; m.easy = 0; W.sound.play('taut', { x: a.x, z: a.z, k: .8 }); W.input.rumble(.35 + .15 * m.n, .3, 130); if (m.n >= 3) { m.boat.sway = .06;
@@ -170,7 +177,7 @@ export class Storm {
     W.sound.play('taut', { x: a.x, z: a.z, k: .35 }); W.input.rumble(.15, .4, 80); W.ui.say('<b>She is pulling.</b> Wait until she swings back and the line goes slack.', 3); } }
   bring(h) { h.in = true; h.b.rotation.set(0, h.i, 0); h.b.position.set(2.05 + h.i * .42, Q + .62, 12.6 + .14 * (h.i % 2)); h.lamp.x = h.b.position.x; h.lamp.y = Q + .15; h.lamp.z = h.b.position.z; h.b.updateMatrixWorld(true); }
   got() { const n = this.moor.filter(m => m.n >= 3).length + this.hang.filter(h => h.in).length + (this.coiled === 2 ? 1 : 0), q = this.W.quest; if (this.step !== 'ready') return; q.items.forEach((it, i) => { it.got = i < n; });
-    this.at = n; this.W.goal(); if (n >= 7) { this.step = 'wait'; this.W.after(2.2, () => { if (this.step === 'wait') this.start2('lamp'); }); } }
+    this.at = n; this.W.goal(); if (n < 7) this.W.after(.9, () => { if (this.step === 'ready') { const m = this.W.me, q = this.near(m)?.it; this.W.ping = 8; if (q) this.W.cam.glance(m, q.x, q.z, .2); } }); if (n >= 7) { this.step = 'wait'; this.W.after(2.2, () => { if (this.step === 'wait') this.start2('lamp'); }); } }
   // from one part to the next, without going anywhere
   start2(step) { const W = this.W, T = this.tasks(step); this.step = step; this.at = 0; this.t = 0; W.quest.items = T.items; W.quest.text = T.text; W.quest.got = () => T.items.filter(i => i.got).length;
     W.quest.left = () => T.items.filter(i => !i.got).length; store(KEY, step); if (step === 'lamp') this.fails(); W.goal(); W.ping = 7; }
@@ -250,19 +257,19 @@ export class Storm {
   // ---- what one can do. Everything here is quiet unless there is a storm
   spots() {
     const W = this.W, S = W.spots, foot = () => W.mover === W.feet && !W.seat && !W.watch, on = s => foot() && this.gale > .5 && this.step === s, say = (p, name, lines) => S.add({ get x() { return p.x; }, get z() { return p.z;
-      }, get y() { return p.y; }, r: 1.9, when: () => foot() && p.visible && (this.gale > .5 || this.two.includes(p)), label: `Talk to the ${name}`, use: () => { const L = lines(), i = p.said2 = (p.said2 ?? -1) + 1;
+      }, get y() { return p.y; }, r: 1.9, when: () => foot() && p.visible && (this.gale > .5 || this.two.includes(p)) && !(this.step === 'ready' && this.t < 16), label: `Talk to the ${name}`, use: () => { const L = lines(), i = p.said2 = (p.said2 ?? -1) + 1;
       W.ui.say(`<b>${name[0].toUpperCase() + name.slice(1)}:</b> "${L[i % L.length]}"`, 6); W.sound.play('ui'); } });
     S.add({ x: GLASS.x + .3, z: GLASS.z, y: Q, r: 1.5, when: foot, label: () => this.gale > .5 || !W.lit ? 'Look at the glass' : 'Tap the glass', use: () => { W.sound.play('tick2');
       if (this.gale > .5) W.ui.say(this.step ? '<b>As low as it goes.</b> The needle is lying down.' : '<b>As low as it goes.</b> Somebody is out in this. It says so on the board, and under To do in the menu.', 5);
       else if (!W.lit) W.ui.say('<b>Fair, and falling a little.</b> Tomorrow evening may be another matter.', 5); else if (this.wash > .5) W.ui.say('<b>Set fair.</b> You would never think it.', 4);
       else { W.ui.say('<b>The needle drops as you watch.</b>', 4); W.sound.play('gust'); W.after(1.6, () => this.resume()); } } });
-    for (const m of this.moor) S.add({ x: m.stand[0], z: m.stand[1], y: Q, r: 1.9, when: () => on('ready') && m.n < 3, label: () => m.n ? `Haul (${m.n} of 3)` : 'Take a turn and haul', use: () => this.haul(m) });
-      for (const h of this.hang) S.add({ x: h.x, z: h.z, y: Q, r: 1.8, when: () => on('ready') && !h.in, label: 'Bring in the lantern', use: () => { this.bring(h); W.sound.play('take'); W.input.rumble(.2, .3, 90); W.me.act = 'pickup';
+    for (const m of this.moor) S.add({ x: m.stand[0], z: m.stand[1], y: Q, r: 1.9, pull: 1.6, when: () => on('ready') && m.n < 3, label: () => m.n ? `Haul (${m.n} of 3)` : 'Tie the boat down', use: () => this.haul(m) });
+      for (const h of this.hang) S.add({ x: h.x, z: h.z, y: Q, r: 2.0, pull: 1.6, when: () => on('ready') && !h.in, label: 'Bring in the lantern', use: () => { this.bring(h); W.sound.play('take'); W.input.rumble(.2, .3, 90); W.me.act = 'pickup';
       W.me.k = .1; W.after(.6, () => { if (W.me.act === 'pickup') W.me.act = ''; }); const n = this.hang.filter(q => !q.in).length;
       W.ui.say(n ? `<b>One less to break.</b> ${n === 1 ? 'One more' : 'Two more'} along the quay.` : '<b>That is all the lanterns.</b>', 3); this.got(); } });
-    S.add({ x: COIL[0], z: COIL[1], y: Q, r: 1.7, when: () => on('ready') && this.coiled === 0, label: 'Pick up the coil', use: () => { this.coiled = 1; this.coil.visible = false; const m = W.me; m.hold = 'box';
+    S.add({ x: COIL[0], z: COIL[1], y: Q, r: 1.9, pull: 1.6, when: () => on('ready') && this.coiled === 0, label: 'Pick up the rope', use: () => { this.coiled = 1; this.coil.visible = false; const m = W.me; m.hold = 'box';
       m.items = [...(m.items || []), { thing: 'coil', bone: 'chest', at: [0, -.30, .36] }]; this.bearer = m; W.sound.play('take'); W.goal(); } }); S.add({ get x() { return W.boat.x; }, get z() { return W.boat.z;
-      }, get y() { return W.boat.y; }, r: 3.3, tall: 3, when: () => on('ready') && this.coiled === 1 && this.bearer === W.me, label: 'Stow the coil in the launch', use: () => { this.coiled = 2; this.drop(W.me, 'coil'); this.stow();
+      }, get y() { return W.boat.y; }, r: 3.3, tall: 3, when: () => on('ready') && this.coiled === 1 && this.bearer === W.me, label: 'Put the rope in the launch', use: () => { this.coiled = 2; this.drop(W.me, 'coil'); this.stow();
       W.sound.play('ok'); W.sound.play('splash', { k: .2 }); this.got(); } });
     const K = W.talk.keeper; S.add({ get x() { return K.x; }, get z() { return K.z; }, get y() { return K.y; }, r: 2.3, when: () => on('lamp') && this.at === 0, label: 'Take the new mantle', use: () => { W.sound.play('take');
       W.ui.say('<b>Keeper:</b> "Mind it, it is only ash and good intentions. Up you go. My knees would never get there in time."', 7); this.tick(0); } });
@@ -288,11 +295,11 @@ export class Storm {
   }
   // every spot of the first chapter keeps quiet while there is a storm, except those that a storm needs too
   still() { for (const s of this.W.spots.list) { const w = s.when, keep = /^(Take the boat out|Step ashore|Sit down|Ride along)$/.test(typeof s.label === 'string' ? s.label : '');
-    if (!keep) s.when = () => !(this.gale > .5) && (!w || w()); else if (s.label === 'Take the boat out') s.when = () => (!w || w()) && !(this.gale > .5 && /ready|wait|lamp/.test(this.step)); } }
+    if (!keep) s.when = () => !(this.gale > .5 || this.step) && (!w || w()); else if (s.label === 'Sit down') s.when = () => (!w || w()) && !(this.gale > .5 && this.step && this.step !== 'home'); /* nobody rests now */ else if (s.label === 'Take the boat out') s.when = () => (!w || w()) && !(this.gale > .5 && /ready|wait|lamp|home/.test(this.step)); } }
 
   // ---- every frame
   update(dt) {
-    const W = this.W, k = this.gale, Q1 = this.Q, S = W.sound; this.t += dt; if (k > .02 || Q1.k > 0) { this.wet = 1; Q1.update(dt, W.R.camera, { busy: W.skies?.busy, quiet: W.input.set?.shake === false, dry: this.under() }); } else if (this.wet) { this.wet = 0; Q1.clear(); }
+    const W = this.W, k = this.gale, Q1 = this.Q, S = W.sound; this.t += dt; if (this.step && k > .5 && !W.watch && (W.mover === W.feet || W.mover === W.boat)) W.lead(dt, 14); if (k > .02 || Q1.k > 0) { this.wet = 1; Q1.update(dt, W.R.camera, { busy: W.skies?.busy, quiet: W.input.set?.shake === false, dry: this.under() }); } else if (this.wet) { this.wet = 0; Q1.clear(); }
     S.rate('gale', k * (this.under() ? .5 : 1), k * (.55 + .3 * sin(W.t * .21) + .15 * sin(W.t * .53))); S.rate('downpour', k * (this.under() ? .8 : .7)); S.rate('breakers', k * .9);
       if (k < .02) { if (!this.told && W.lit && W.e === 1 && !this.done && W.mover === W.feet && hypot(W.me.x - GLASS.x, W.me.z - GLASS.z) < 4.5) { this.told = 1;
       W.ui.say('<b>The glass on the post has dropped.</b> Give it a tap, and see.', 5); } this.second(dt); if (this.boat.visible) this.small(dt); if (this.wash > .5) this.morning(dt); return; }
@@ -314,7 +321,7 @@ export class Storm {
     this.seas(dt); this.people(dt); if (this.boat.visible) this.small(dt);
     if (this.coil.visible && this.coiled === 2) { const M = W.boat.body; this.coil.position.set(0, W.boat.o.seat[1] + .02, -1.0).applyMatrix4(M.matrixWorld); this.coil.rotation.copy(M.rotation); } if (this.coil.visible) this.coil.updateMatrixWorld(true);
     // one part leads to the next
-    if (this.step === 'out' && !this.at && this.within() < 34 && (W.mover === W.boat)) { this.tick(0); W.ui.say('<b>There they are.</b> Come in close, not too close, and lose your way. Then throw them the line.', 7);
+    if (this.step === 'out' && !this.at && this.within() < 34 && (W.mover === W.boat)) { this.tick(0); W.ui.say('<b>There they are.</b> Come in close, not too close, and stop. Then throw them the line.', 7);
       this.two[0].act = 'wave'; } if (this.step === 'tow') { this.passage(dt); if (this.at && W.boat.x > -17 && abs(W.boat.v) < 3.4 && abs(W.boat.z) < 20) { this.tick(1);
       W.ui.say('<b>Hands reach down.</b> They have them. They have both of them. Step ashore, there is a fire in the market.', 7); this.landed(true); this.start2('home'); W.sound.play('done'); } }
     this.second(dt);

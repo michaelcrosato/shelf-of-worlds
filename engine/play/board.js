@@ -62,12 +62,12 @@ export class Board {
   }
   // what the hands ask for
   read(dt, I) {
-    const mx = I.move.x, my = I.move.y, busy = this.me.busy, touch = I.device === 'touch', help = I.set?.assist !== false; this.help = help; this.tx = busy ? 0 : mx; this.ty = busy ? 0 : my; const s = sign(this.tx) * max(0, abs(this.tx) - .08) ** 1.25 * 1.12; this.steer += (cl(s, -1, 1) - this.steer) * ease(dt, 13); this.run = I.held('run') && !busy && (!touch || abs(this.tx) < .5);
+    const mx = I.move.x, my = I.move.y, busy = this.me.busy, touch = I.device === 'touch', help = I.set?.assist !== false; this.help = help; this.tx = busy ? 0 : mx; this.ty = busy ? 0 : my; const far = hypot(mx, my), lx = I.assist && far > .3 ? cl(this.tx / far * 1.3, -1, 1) : this.tx /* by touch the pushing is done for you, so all of the thumb is for leaning: half way to the side is hard over */, s = sign(lx) * max(0, abs(lx) - .08) ** 1.25 * 1.12; const lead = I.assist && this.guide && !busy ? this.guide(this) * cl(1 - abs(this.tx) / .5) : 0; /* guide: d => -1 .. 1, a hand on the shoulder for somebody's first minute, gone as soon as the thumb leans */ this.steer += (cl(s * lead > 0 ? sign(s) * max(abs(s), abs(lead)) : s + lead, -1, 1) - this.steer) * ease(dt, 13); this.run = I.held('run') && !busy && (!touch || abs(this.tx) < .25);
     // by touch the thumb only steers: the pushing is done for you, unless you pull back
     this.go = busy ? 0 : I.assist ? (my > .55 ? 0 : hypot(mx, my) > .12 ? 1 : 0) : max(I.value('run') > .1 ? 1 : 0, my < -.25 ? 1 : 0, !I.keyed && abs(mx) > .5 && my < .3 ? .6 : 0); this.brake = busy ? .6 : max(I.value('brake'), my > .55 && abs(mx) < .75 ? (my - .4) * 1.6 : 0);
     // jump: the crouch is while it is down, the leap is when it lets go. A tap is a small one
     const j = I.held('jump') && !busy; if (j) { this.hold += dt; this.held = true; } else if (this.held) { this.held = false; this.want = .14; this.power = cl((this.hold - .05) / .42); this.hold = 0; } else this.want = max(0, this.want - dt);
-    if (I.pressed('flip') && !busy) { this.ask = .22; this.askW = this.aim(); } else this.ask = max(0, (this.ask || 0) - dt); const sw = this.swipe; if (sw) { this.swipe = null; this.ask = .25; this.askW = way(sw[0], sw[1]); }
+    if (I.pressed('flip') && !busy) { this.ask = .22; this.askW = this.aim(); } else this.ask = max(0, (this.ask || 0) - dt); const sw = this.swipe; if (sw) { this.swipe = null; this.ask = .25; this.askW = way(sw[0], sw[1]); if (this.want > 0) this.power = max(this.power, .6); /* let go with a flick: high enough for the board to come round */ }
     this.g2 = (I.held('grab') || touch && this.mode === 'air' && j && this.airT > .16) && !busy; if (touch && this.mode === 'air') { I.look.x *= .15; I.look.y *= .15; }
   }
   aim() { return way(this.tx, this.ty); }
@@ -125,7 +125,7 @@ export class Board {
   fly(up) { this.mode = 'air'; this.airT = 0; this.vert = null; this.flown = 0; this.spin = cl(-this.steer * 1.2 + (this.w || 0) * .5, -2.4, 2.4) * (up ? .5 : .3); this.spun = 0; this.pushT = 0; this.y0 = this.y; this.top = this.y; this.flips = 0; this.W.on?.('air', this); }
   // straight up off a lip: it comes back down the same wall, turned round, unless you lean out over the edge
   lift(n, popped) {
-    const l = hypot(n[0], n[2]) || 1, i = [n[0] / l, n[2] / l], v = this.v, vy = v[1], al = [v[0] - i[0] * (v[0] * i[0] + v[2] * i[1]), v[2] - i[1] * (v[0] * i[0] + v[2] * i[1])]; const e = this.edge(this.x, this.y, this.z), rim = e ? e.y : this.y; const out = (this.ty < -.5 && (vy < 2.5 || popped) || vy < 1.3 && this.go) && !this.g2; this.fly(1); this.off = out ? .4 : .18;
+    const l = hypot(n[0], n[2]) || 1, i = [n[0] / l, n[2] / l], v = this.v, vy = v[1], al = [v[0] - i[0] * (v[0] * i[0] + v[2] * i[1]), v[2] - i[1] * (v[0] * i[0] + v[2] * i[1])]; const e = this.edge(this.x, this.y, this.z), rim = e ? e.y : this.y; const out = (this.ty < -.5 && (vy < 2.5 || popped) || vy < 1.3 && this.go || this.wantOut?.(this)) && !this.g2; /* wantOut: d => true, when what comes next is up there and not in here */ this.fly(1); this.off = out ? .4 : .18;
     // up (or down) to the rim, and just inside it
     this.y = max(this.y, rim); const T = max(.2, 2 * vy / this.o.g), t = hypot(al[0], al[1]); if (out) { this.v = [al[0] * .7 - i[0] * 1.9, max(1.4, vy), al[1] * .7 - i[1] * 1.9]; this.vert = null; this.f = unit([this.v[0], this.v[1] * .4, this.v[2]]); this.spin = 0; return; }
     if (e) { this.x = e.x + i[0] * .03; this.z = e.z + i[1] * .03; } this.v = [al[0] + i[0] * .16 / T, vy, al[1] + i[1] * .16 / T]; const c = cross(this.n, this.f), sd = abs(this.steer) > .25 ? -sign(this.steer) : t > .3 ? sign((al[0] * -i[1] + al[1] * i[0])) * -1 : (this.turned = -(this.turned || 1)); void c;
