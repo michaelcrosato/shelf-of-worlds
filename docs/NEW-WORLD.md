@@ -1,7 +1,7 @@
 # Making a new world
 
 1. Copy `worlds/_starter` to `worlds/yourname`.
-2. Add a line for it to `worlds/list.js`: an id, a title, one line of words, four colours, and how to load it.
+2. Add a line for it to `worlds/list.js`: an id, a title, one line of words, four colours, and how to load it. Then give it a place on the shelf in `worlds/shelves.js`: a bay, a short name, one line, which part of its picture to keep, and, if it has one, its second chapter and how to go straight there (`#world/chapter` opens it from an address). A world that is not in there still shows, at the end.
 3. Run `npm start` and open `http://localhost:8080/#yourname`.
 4. Give it a `cover` view in `views.js` and run `npm run covers -- yourname` for its picture on the first screen.
 

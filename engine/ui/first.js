@@ -90,7 +90,7 @@ export class First {
   ahead(w) { clearTimeout(this.sendT); if (save() || (this.sent ||= new Set()).has(w.id)) return; this.sendT = setTimeout(() => { if (this.app.state !== 'pick') return; this.sent.add(w.id); w.load?.().catch?.(() => { this.sent.delete(w.id); }); }, 700); }
   // slide just far enough that what you are on has something on both sides of it
   see(b) {
-    const S = this.shelf, r = b?.getBoundingClientRect?.(), q = S.getBoundingClientRect?.(); if (!r?.width || !q?.width || !S.scrollTo) return; const behavior = this.app.calm ? 'auto' : 'smooth'; if (this.upright) { const m = min(q.height * .22, (q.height - r.height) / 2), y = r.top < q.top + m ? r.top - q.top - m : r.bottom > q.bottom - m ? r.bottom - q.bottom + m : 0; if (abs(y) > 2) S.scrollTo({ top: S.scrollTop + y, behavior }); return; }
+    const S = this.shelf; /* none yet where the page goes straight into a world */ if (!S) return; const r = b?.getBoundingClientRect?.(), q = S.getBoundingClientRect?.(); if (!r?.width || !q?.width || !S.scrollTo) return; const behavior = this.app.calm ? 'auto' : 'smooth'; if (this.upright) { const m = min(q.height * .22, (q.height - r.height) / 2), y = r.top < q.top + m ? r.top - q.top - m : r.bottom > q.bottom - m ? r.bottom - q.bottom + m : 0; if (abs(y) > 2) S.scrollTo({ top: S.scrollTop + y, behavior }); return; }
     const m = min(q.width * .24, (q.width - r.width) / 2), x = r.left < q.left + m ? r.left - q.left - m : r.right > q.right - m ? r.right - q.right + m : 0; if (abs(x) > 2) S.scrollTo({ left: S.scrollLeft + x, behavior });
   }
   // ---- going in

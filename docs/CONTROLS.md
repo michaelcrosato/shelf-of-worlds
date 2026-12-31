@@ -14,7 +14,8 @@ The layout follows the owner's own standard: a big-screen, controller-first game
 8. **The press that closes a menu does nothing else.**
 9. **A buzz is short and rare.** Where a controller rumbles, a phone that can buzz does so for 12 to 55 thousandths of a second, and "Buzz" on the Controls page turns it off.
 10. **Losing the controller pauses.** So does leaving the page or giving the pointer back. With two players a line says whose it was, and the game waits for that one.
-11. **Text is big enough for a sofa.** Type grows with the screen, and "Large" text is in the menu. On a phone nothing is under 13 px.
+11. **Text is big enough for a sofa.** Type grows with the screen, and Settings makes it larger, up to a third again. On a phone nothing is under 13 px. Words over the picture stand on one dark label, so that they can be read over snow and sun.
+12. **Comforts are found and understood by a ten year old.** Settings is one page, on the first screen and in every world: size of the words, colour of the mark, less movement, sounds in words, a slider each for music, effects and voices with a button to hear them, sticks swapped, press once instead of holding. Its rows are in `engine/ui/settings.js`.
 
 ## Schemes
 

@@ -88,8 +88,9 @@ A lighthouse in a storm and a balloon race were on the older list. They do more 
 | 13 | A round of care: every world played from its first minute as a newcomer, and what confuses, bores or stutters put right; lighter on phones; sound and words | done, 31 December |
 | 14 | **Skate yard** and **Small planets**; a race in the sky; the guides brought up to date | done, 31 December |
 | 15 | **Valley of giants**; deliveries by boat in the market; the river by raft in the jungle | done, 31 December |
-| 16 | After bedtime in the toy room, with a marble run you build yourself; a first screen and a shelf room fit for twenty worlds; the finest picture on a real graphics card, and a steadier one on a phone | next |
-| 17 on | Another round of care over the seven newest worlds; the moon, canyon, park and village second chapters; other languages | |
+| 16 | After bedtime in the toy room, with a marble run you build yourself; a first screen, a shelf room and settings fit for twenty worlds; playing without a network; a finer picture on a real graphics card, and a steadier one on a phone | done, 31 December |
+| 17 | A second round of care, over the newest worlds and every second chapter; a launch on the moon | next |
+| 18 on | A night stage in the canyon, a kite day in the park, a ski run in the village; other languages | |
 
 The order may change when somebody has played it on a real phone. That is worth more than any line above.
 

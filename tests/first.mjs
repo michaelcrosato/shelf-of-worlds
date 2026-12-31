@@ -27,6 +27,8 @@ if (want('screen')) {
   // on its side, and on a television: one row
   turn(1920, 1080); app.pick(); lay(); P.run(.1); for (let k = 0; k < 3; k++) P.tap(p, 15); ok(one.at === 3, 'on a wide screen right is the next'); P.tap(p, 12); ok(P.$('#pick').dataset.zone === 'acts', 'and up the button, from anywhere'); P.tap(p, 0); ok(app.state === 'load', 'which goes in'); await later(() => app.state === 'play'); app.leave(); turn(390, 844);
 }
+// ---- straight into a world by its address: the first screen has no shelf yet when the page is measured for the first time
+if (want('chapters')) { const U = app.ui.one, kept = U.shelf; U.shelf = undefined; let e = ''; try { U.see(app.ui.panes[0]); U.see(undefined); } catch (x) { e = x.message; } ok(!e, 'a page that goes straight into a world has no shelf to slide, and does not mind', e); U.shelf = kept; }
 // ---- second chapters, from the first screen, by a press and by the address
 if (want('chapters')) {
   const p = P.pad(); P.tap(p, 1); ok(!P.all('.pane').find(b => /The year turns/.test(b.textContent)), 'a chapter that cannot begin yet is not promised'); one.pick(one.items.findIndex(q => q.k === 'world' && q.w.id === 'harbour'), true); ok(/Storm night/.test(P.$('.acts .ch').textContent) && P.$('.acts .ch').innerHTML.includes('Triangle'), 'its name is on a button', P.$('.acts').textContent); P.tap(p, 3); await later(() => app.state === 'play'); P.run(1.5); ok(app.world?.id === 'harbour' && /moorings|glass|harbour master/i.test(P.$('#goal').textContent + P.$('#say').textContent), 'straight into the storm', P.$('#goal').textContent); app.leave(); one.pick(one.items.findIndex(q => q.k === 'world' && q.w.id === 'harbour'), true); ok(!P.$('.acts .dot'), 'and it is not new any more');
