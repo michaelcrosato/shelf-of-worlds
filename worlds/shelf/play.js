@@ -11,7 +11,7 @@ const out = at => [sin(at.ry), cos(at.ry)];
 const Q0 = new THREE.Quaternion(), M0 = new THREE.Matrix4(), UP = V(0, 1, 0), A = V(), B = V();
 // leaning in to a model. The look stick peers round it
 function lean(W, q, o) {
- const c = W.R.camera, a = q.at, [x, z] = out(a), tall = c.aspect < 1, fov = tall ? 56 : 40, t = Math.tan(fov * PI / 360), s = a.s || 1, d = max(max(.34 * s / (t * min(c.aspect, 1.9)), .330 * s / t) + .20, ((q.hi - .012) * s + .052) / (t * .93) + SHELF.d - .265) /* the brass plate stays in the picture */, yaw = (o.yaw || 0) + .035 * sin(W.t * .33), lift = (q.m.lift || .20) + (o.up || 0), cy = cos(yaw), sy = sin(yaw),
+ const c = W.R.camera, a = q.at, [x, z] = out(a), tall = c.aspect < 1, fov = tall ? 56 : 40, t = Math.tan(fov * PI / 360), s = a.s || 1, d = max(max(.34 * s / (t * min(c.aspect, 1.9)), .330 * s / t) + .20, ((q.hi - .012) * s + (q.ch ? .108 : .052)) / (t * .93) + SHELF.d - .265) /* the brass plate stays in the picture */, yaw = (o.yaw || 0) + .035 * sin(W.t * .33), lift = (q.m.lift || .20) + (o.up || 0), cy = cos(yaw), sy = sin(yaw),
     ox = x * cy + z * sy, oz = z * cy - x * sy, h = a.y + (q.hi - .012) * s;
   return { eye: [a.x + ox * d * cos(lift), h + d * sin(lift), a.z + oz * d * cos(lift)], at: [a.x, h - (tall ? .02 : .012), a.z], fov };
 }
@@ -34,6 +34,8 @@ export const put = (W, x, z, ry) => { rise(W); W.off(x, z, ry); W.me.y = 0; W.ca
 export function own(W, dt) {
   if (dt < .002) return; const I = W.input, m = W.me, L = W.models.L, moved = hypot(I.look.x, I.look.y) > .0012, pushing = hypot(I.move.x, I.move.y) > .12; W.idleLook = moved ? 0 : (W.idleLook ?? 9) + dt; W.still = pushing || m.speed > .2 || m.air > .1 ? 0 : (W.still ?? 0) + dt; const o = W.peer ||= { yaw: 0, up: 0 };
   let near = null, bd = .80; if (!W.sat && !W.ride) for (const q of L) { const d = hypot(m.x - q.at.sx, m.z - q.at.sz) + .16 * (1 - cos(m.ry - q.at.sry)); if (d < bd) { bd = d; near = q; } } W.nearest_ = near; W.spots2 = near;
+  // the second chapter of the world you stand before has a button of its own
+  { const c = near?.ch && !W.auto && !W.sink && !W.app.sinking ? near.ch : null; W.ui.also?.('more', c ? c.title : ''); if (c && I.pressed('more')) { I.eat('more'); goIn(W, near, c.id); } }
   if (!W.sink && !W.sat && !W.ride) { if (I.pressed('next')) walkTo(W, (W.auto ? W.auto.i : near ? near.i : closest(W)) + (near || W.auto ? 1 : 0)); else if (I.pressed('prev')) walkTo(W, (W.auto ? W.auto.i : near ? near.i : closest(W)) - (near || W.auto ? 1 : 0)); }
   // leaning in: when you stand still before one, facing it
   const facing = near && cos(m.ry - near.at.sry) > .35, want = near && facing && !W.auto && W.still > .42 && (W.leaned || W.idleLook > .8); if (want && !W.leaned) { W.leaned = near; o.yaw = o.up = 0; greet(W, near); } else if (!want && W.leaned) { W.leaned = null; if (W.toldNow) { W.ui.hush(); W.toldNow = false; } W.cam.yaw = wrap(near ? near.at.ry : W.cam.yaw); }
@@ -48,15 +50,15 @@ function greet(W, q) { const w = q.world; W.input.rumble(.08, .16, 40); if (!(W.
 export function chime(W, q) { const N = q.notes || [67, 71, 74]; N.forEach((n, i) => W.after(.05 + i * .27, () => W.sound.play('mote', { f: 440 * 2 ** ((n - 69) / 12), x: q.at.x, y: q.at.y + .2, z: q.at.z, k: .8 - i * .06 }))); }
 
 // ---- going in: the camera sinks into the model until there is nothing else, and that world opens
-export function goIn(W, q) { if (W.sink || W.app.sinking) return; rise(W); W.app.sinking = true; const c = W.R.camera; W.sink = { q, t: 0, p: c.position.clone(), r: c.quaternion.clone(), f: c.fov }; W.me.busy = true; W.auto = null; W.last = q.world.id;
-  try { localStorage.setItem('pw:shelf:last', q.world.id); } catch { /* the box plays its own tune then */ } W.sound.play('sink'); W.input.rumble(.2, .5, 260); W.ui.hush(); W.ui.prompt('use', ''); chime(W, q); W.sound.song(null); }
+export function goIn(W, q, part) { if (W.sink || W.app.sinking) return; rise(W); W.app.sinking = true; const c = W.R.camera; W.sink = { q, part, t: 0, p: c.position.clone(), r: c.quaternion.clone(), f: c.fov }; W.me.busy = true; W.auto = null; W.last = q.world.id;
+  try { localStorage.setItem('pw:shelf:last', q.world.id); } catch { /* the box plays its own tune then */ } W.sound.play('sink'); W.input.rumble(.2, .5, 260); W.ui.hush(); W.ui.also?.('more', ''); W.ui.prompt('use', ''); chime(W, q); W.sound.song(null); }
 const DEEP = 1.25;
 function sinking(W, dt) {
  const s = W.sink, c = W.R.camera; s.t += dt * (s.back ? -.9 : 1); const u = max(0, min(1, s.t / DEEP)), e = u * u * (3 - 2 * u) * .55 + u ** 3 * .45, a = s.q.at, [x, z] = out(a), h = a.y + s.q.hi * (a.s || 1) * .92;
     if (s.back && s.t <= 0) { W.sink = null; W.me.busy = false; W.shotK = 1; W.leaned = W.lastLean = s.q; W.still = 9; W.shot = () => lean(W, s.q, W.peer ||= { yaw: 0, up: 0 }); return; }
  if (s.back) { const L = lean(W, s.q, { yaw: 0, up: 0 }); s.p.set(...L.eye); M0.lookAt(s.p, B.set(...L.at), UP); s.r.setFromRotationMatrix(M0); s.f = L.fov; } A.set(a.x + x * .10, h, a.z + z * .10); c.position.lerpVectors(s.p, A, e); B.set(a.x - x * .4, h - .03, a.z - z * .4); M0.lookAt(A, B, UP);
     Q0.setFromRotationMatrix(M0); c.quaternion.copy(s.r).slerp(Q0, sm(u * 1.3)); c.fov = s.f + (34 - s.f) * e; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.cam.close = .3;
-  if (!s.back && u >= 1 && !s.gone) { s.gone = true; via(s.q.world.id); const app = W.app; app.keep?.(); app.sinking = false; app.open(s.q.world.id, latest(app) === s.q.world.id); }
+  if (!s.back && u >= 1 && !s.gone) { s.gone = true; via(s.q.world.id); const app = W.app; app.keep?.(); app.sinking = false; app.open(s.q.world.id, !s.part && latest(app) === s.q.world.id, s.part); }
 }
 // the world played last is gone on with where you were, as on the first screen
 const latest = app => { let b = '', t = 0; for (const w of app.worlds || []) { const c = app.cards?.[w.id]; if (!w.home && c?.at && c.t > t) { t = c.t; b = w.id; } } return b; };

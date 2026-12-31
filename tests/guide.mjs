@@ -1,7 +1,7 @@
 // Show the way, walked: somebody goes wherever the mark points, with a stick and nothing else, and has to get there.  node tests/guide.mjs [id]
 // (a jump at an edge on the roofs, as the first words there say). Worlds that draw their paths: engine/play/way.js
 import { spawnSync } from 'child_process'; import { openPage, ok, end } from './page.mjs';
-const { hypot, atan2, sin, cos, PI } = Math, id = process.argv[2]; if (!id) { let bad = 0; for (const w of ['jungle', 'fair', 'roofs', 'train', 'skate', 'planets', 'market']) bad |= spawnSync(process.execPath, [process.argv[1], w], { stdio: 'inherit' }).status; process.exit(bad ? 1 : 0); }
+const { hypot, atan2, sin, cos, PI } = Math, id = process.argv[2]; if (!id) { let bad = 0; for (const w of ['jungle', 'fair', 'roofs', 'train', 'skate', 'planets', 'market', 'toys']) bad |= spawnSync(process.execPath, [process.argv[1], w], { stdio: 'inherit' }).status; process.exit(bad ? 1 : 0); }
 console.warn = () => { }; const P = await openPage(), p = P.pad(); let W = await P.open(id), me = W.me; P.tap(p, 1); P.run(.3);
 const put = (x, z, ry = PI) => { if (W.mover !== W.feet) W.board(W.feet, true); Object.assign(me, { x, z, ry, y: W.space.floor(x, z, 60), busy: false }); W.cam.snap(me); P.run(.2); };
 // follow the mark for at most t seconds, until `there`
@@ -27,5 +27,11 @@ if (id === 'planets') {
     p.axes[0] = p.axes[1] = 0; P.run(.2); ok(left() < 4.2, `to ${n.id}, from ${i ? from : 'the start'}`, [me.ball.id, left().toFixed(1), near.toFixed(1), s.toFixed(0)]);
   }
   P.button(p, 7, 0);
+}
+// in the toy room: to each of the six pieces, up the drawers, the hill and the books, with a jump where the last step is a high one; and after bedtime from place to place
+if (id === 'toys') {
+  const climb = (t, there) => { let s = 0, still = 0, was = [0, 0]; while (s < t && !there()) { const it = W.quest.nearest(me)?.it; if (!it) break; const v = W.def.via(W, it) || it, a = atan2(v.x - me.x, v.z - me.z), y = W.cam.yaw, X = sin(a), Z = cos(a); p.axes[0] = X * cos(y) - Z * sin(y); p.axes[1] = X * sin(y) + Z * cos(y); const d = hypot(it.x - me.x, it.z - me.z), h = (it.y ?? me.y) - me.y; still = hypot(me.x - was[0], me.z - was[1]) < .04 ? still + 1 : 0; was = [me.x, me.z]; if (h < 3.4 && W.feet.ground && (!it.way && h > .9 && d < 2.6 || it.way && h > .3 && still > 4)) { still = 0; P.tap(p, 0, .05); } if (d < .3 && h > .9) p.axes[0] = p.axes[1] = 0; P.run(1 / 30); s += 1 / 30; } p.axes[0] = p.axes[1] = 0; P.run(.1); return s; };
+  for (const [i, n] of W.quest.items.entries()) { W.quest.items.forEach((q, k) => { q.got = k !== i; }); W.climb = null; put(2.5, 18); const at = (r, u) => () => hypot(n.x - me.x, n.z - me.z) < r && Math.abs(n.y - me.y) < u, s = climb(80, at(1.5, 1.5)); ok(at(1.9, 1.9)(), `to ${n.piece.name}`, [me.x, me.y, me.z, n.x, n.y, n.z, s].map(v => v.toFixed(1))); }
+  W.quest.items.forEach(q => { q.got = false; }); W.night.now(() => { }); const { TASKS } = await import('../worlds/toys/nightplan.js'); let from = [-6, 24]; for (const t of [...TASKS, { ...TASKS[4], id: 'great' }]) { put(...from); const by = r => () => hypot(t.foot[0] - me.x, t.foot[1] - me.z) < r, s = climb(50, by(1.8)); ok(by(2.4)(), `at night to ${t.id}`, [me.x, me.z, ...t.foot, s].map(v => v.toFixed(1))); if (t.id !== 'great') W.night.v.done.push(t.id); from = t.foot; }
 }
 ok(!P.errs.length, 'no errors', P.errs[0]); end('guide in ' + id);

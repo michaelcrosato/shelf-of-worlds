@@ -88,7 +88,11 @@ const all = {
     { id: 'chain', kind: 'tell', what: 'chain', least: 1, row: /Set off/, title: 'Just one push', words: 'Tip the first domino, and watch how far it gets.' },
     { id: 'halts', kind: 'tell', what: 'halts', least: 1, row: /halts/, title: 'All aboard', words: 'Drive the train, and stop it at a platform.' },
     { id: 'house', kind: 'photo', of: [34, 9, -5.6], from: 60, title: 'A house for dolls', words: 'Bring back a picture of the dolls\' house.' },
-    { id: 'cat', kind: 'cat', title: 'Made of wool', words: 'Find the knitted cat, and stroke it.' }
+    { id: 'cat', kind: 'cat', title: 'Made of wool', words: 'Find the knitted cat, and stroke it.' },
+    { id: 'drum', kind: 'tell', what: 'n_bed', row: /After bedtime/, title: 'Tok', words: 'After bedtime, send a marble from the bed down to the drum.' },
+    { id: 'bells', kind: 'tell', what: 'n_house', row: /After bedtime/, title: 'Four bells', words: 'After bedtime, build a run past every bell in the dolls\' house.' },
+    { id: 'marble', kind: 'run', trial: 'marble', under: 86, title: 'Inside the marble', words: 'Ride the great marble run yourself in 1:26.' },
+    { id: 'lanes', kind: 'tell', what: 'marblerace', row: /Race two marbles/, title: 'By a whisker', words: 'Race two marbles in the toy room, and be down first.' }
   ],
   moon: [
     { id: 'round', kind: 'run', trial: 'round', under: 95, title: 'Round the crater', words: 'Drive the rover round the crater in 1:35.' },

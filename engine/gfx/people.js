@@ -11,21 +11,23 @@
 // also: apron, stripe, gloves, beard, print ('check', 'line', 'yoke', 'dots', 'flowers', 'band', 'chest', 'pocket', 'sun', 'suit' (thick legs, no hood) or '' for plain)
 // who they are, if you want to say: age 'child' | 'old', build -1 .. 1, glasses, freckles, smile 0 .. 1, eyes [colour]. Left out, each person gets their own.
 // while they are about: p.talking = true moves the mouth (act 'talk' does too), p.singing, p.gape 0 .. 1 opens it, p.happy cheers
+import { len2, len3 } from '../fast.js';
 import * as THREE from 'three';
 import { packLook } from './geo.js';
 import { BONES, B, NB, COLS, PART, weld, made, head, neck, hands, chain, on } from './figure.js';
 import { hair, HAIRS, FARHAIR } from './hair.js';
 import { top, bareArms, legs, shoes, hat, beard, scarf, bag, HATCUT } from './wardrobe.js';
 import { form, notice, small, pieces } from './motion.js';
-import { poseBody } from './poses.js';
+import { poseBody, V } from './poses.js';
+import { Contact } from './contact.js';
 const PI = Math.PI, { sin, cos, max, min, abs, hypot, sqrt, exp } = Math;
 export { BONES, B, PART, HAIRS };
 
 // ---- distance shapes
 const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
-const cap = (x, y, z, a, b, r0, r1) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = max(0, min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))); return hypot(px - dx * t, py - dy * t, pz - dz * t) - (r0 + (r1 - r0) * t); };
-const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (hypot(a, b, d) - 1) * min(r[0], r[1], r[2]); };
-const rbox = (x, y, z, c, h, r) => { const a = abs(x - c[0]) - h[0] + r, b = abs(y - c[1]) - h[1] + r, d = abs(z - c[2]) - h[2] + r; return hypot(max(a, 0), max(b, 0), max(d, 0)) + min(max(a, b, d), 0) - r; };
+const cap = (x, y, z, a, b, r0, r1) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = max(0, min(1, (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))); return len3(px - dx * t, py - dy * t, pz - dz * t) - (r0 + (r1 - r0) * t); };
+const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (len3(a, b, d) - 1) * min(r[0], r[1], r[2]); };
+const rbox = (x, y, z, c, h, r) => { const a = abs(x - c[0]) - h[0] + r, b = abs(y - c[1]) - h[1] + r, d = abs(z - c[2]) - h[2] + r; return len3(max(a, 0), max(b, 0), max(d, 0)) + min(max(a, b, d), 0) - r; };
 export const SHAPES = { smin, cap, ell, rbox };
 
 // mesh a distance field by surface nets. region(x,y,z) names the part, or gives {c, f} for a fixed look
@@ -36,7 +38,7 @@ export function meshField(f, lo, hi, h, vert, idx, base = 0) {
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let neg = 0; for (let e = 0; e < 8; e++) { v[e] = D[at(i + (e & 1), j + (e >> 1 & 1), k + (e >> 2))]; if (v[e] < 0) neg++; } if (!neg || neg === 8) continue;
     let sx = 0, sy = 0, sz = 0, c = 0; for (let a = 0; a < 8; a++) for (let b = 1; b < 8; b <<= 1) { if (a & b) continue; const e = a | b; if (v[a] < 0 === v[e] < 0) continue; const t = v[a] / (v[a] - v[e]); sx += (a & 1) + (b === 1 ? t : 0); sy += (a >> 1 & 1) + (b === 2 ? t : 0); sz += (a >> 2) + (b === 4 ? t : 0); c++; }
-    const x = lo[0] + (i + sx / c) * h, y = lo[1] + (j + sy / c) * h, z = lo[2] + (k + sz / c) * h, e = h * .5; let gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e); const l = hypot(gx, gy, gz) || 1; vert(x, y, z, gx / l, gy / l, gz / l); id[at(i, j, k)] = base + n++; }
+    const x = lo[0] + (i + sx / c) * h, y = lo[1] + (j + sy / c) * h, z = lo[2] + (k + sz / c) * h, e = h * .5; let gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e); const l = len3(gx, gy, gz) || 1; vert(x, y, z, gx / l, gy / l, gz / l); id[at(i, j, k)] = base + n++; }
   const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (fl) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = D[at(i, j, k)] < 0; if (a !== D[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], a);
     if (a !== D[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], a); if (a !== D[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], a); }
@@ -96,6 +98,8 @@ export class Rig { // one skeleton: angles in, matrices out. ls: how each bone i
   constructor() { this.r = new Float32Array(NB * 3); this.o = new Float32Array(NB * 3); this.s = new Float32Array(NB).fill(1); this.w = new Float32Array(NB * 12); this.ls = new Float32Array(NB * 3).fill(1); }
   set(b, x = 0, y = 0, z = 0) { b *= 3; this.r[b] = x; this.r[b + 1] = y; this.r[b + 2] = z; }
   add(b, x = 0, y = 0, z = 0) { b *= 3; this.r[b] += x; this.r[b + 1] += y; this.r[b + 2] += z; }
+  put(b) { b *= 3; const r = this.r; r[b] = V[0]; r[b + 1] = V[1]; r[b + 2] = V[2]; } // the same two, with the numbers laid out in V (poses.js)
+  more(b) { b *= 3; const r = this.r; r[b] += V[0]; r[b + 1] += V[1]; r[b + 2] += V[2]; }
   mix(from, k) { for (let i = 0; i < this.r.length; i++) { this.r[i] = from.r[i] + (this.r[i] - from.r[i]) * k; this.o[i] = from.o[i] + (this.o[i] - from.o[i]) * k; } }
   copy(q) { this.r.set(q.r); this.o.set(q.o); this.s.set(q.s); }
   solve(root) {
@@ -112,8 +116,10 @@ export const skinTone = i => SKIN[((i % SKIN.length) + SKIN.length) % SKIN.lengt
 const VARY = { short: ['short', 'side', 'messy', 'crop', 'side'], long: ['long', 'waves', 'plait', 'long'], curly: ['curly', 'afro', 'curly'], pony: ['pony', 'braids', 'pony'] };
 const styled = o => { const L = !o.hero && !o.hat && !o.asis && VARY[o.hair]; return L ? { ...o, hair: L[[o.body, o.legs, o.shoe, o.bag, o.scarf, o.apron, o.stripe, o.beard].join('.').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % L.length] } : o; };
 let NEXT = 0;
+// whatever is hung on a person later has its place from the start: people who all have the same places are read by the browser's quick way, and a crowd of thirty kinds is not
+const none = undefined, SLOTS = { row: 0, thin: 0, t: 0, blend: 1, drop: 0, spin: 0, fm: none, fa: none, lods: none, own: none, worn: none, done: none, far: none, dist: none, seen: none, wait: none, base: none, slope: none, vy: none, squat: none, pivot: none, headSize: none, grow: none, ahead: none, toe: none, tail: none, globe: none, up: none, ex: none, ghost: none, self: none, soft: none, busy: none, snap: none, seat: none, gaze: none, unseen: none, talking: none, singing: none, sing: none, gape: none, sway: none, steer: none, noShade: none, home: none };
 export class Person {
-  constructor(o) { Object.assign(this, { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0, size: 1, speed: 0, phase: 0, act: '', look: 0, lookx: 0, turn: 0, happy: 0, hold: '', id: NEXT++, visible: true, shadow: true, air: 0, k: 1, items: [] }, o.at || {}); this.o = o; this.rig = new Rig(); this.last = new Rig(); this.was = ''; this.root = new Float32Array(12); this.wear = wears(o); }
+  constructor(o) { Object.assign(this, { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0, size: 1, speed: 0, phase: 0, act: '', look: 0, lookx: 0, turn: 0, happy: 0, hold: '', id: NEXT++, visible: true, shadow: true, air: 0, k: 1, items: [], ...SLOTS }, o.at || {}); this.o = o; this.rig = new Rig(); this.last = new Rig(); this.was = ''; this.root = new Float32Array(12); this.wear = wears(o); }
 }
 // what still shows from far away
 function wears(o) { const b = o.body || 'coat', H = o.hat, [long, bun, puff] = FARHAIR[o.hair || 'short'] || FARHAIR.short, hid = H === 'cap' || H === 'sun' || H === 'beanie' || H === 'helmet' || H === 'racer' || H === 'hood';
@@ -129,7 +135,7 @@ export class Crowd {
   body(o, lod) {
     const far = lod > 2, key = far ? 'everybody,' + lod : [o.body, o.legs, o.shoe, o.hair, o.hat, o.bag, o.scarf, o.hero, o.apron, o.stripe, o.gloves, o.beard, lod].join() + (o.print === undefined ? '' : ',' + o.print); let b = this.bodies.get(key); if (b) return b; b = { g: null, m: null, list: [], tris: 0, ours: true }; this.bodies.set(key, b);
     // while a world opens the shape itself is made with the other work put off, one at a time, so that inviting twenty people never holds the page up
-    const make = () => { const g = weld(far ? [made(key, s => distant(s, lod === 4))] : outfit(o, lod), this.max), m = new THREE.Mesh(g, this.R.surface(this.tex, { crowd: this.u, bump: .5, rim: .28, side: THREE.DoubleSide, light: this.o.light })); m.frustumCulled = false;
+    const make = () => { const g = weld(far ? [made(key, s => distant(s, lod === 4))] : outfit(o, lod), this.max), m = new THREE.Mesh(g, this.R.surface(this.tex, { crowd: this.u, people: 1, bump: .5, rim: .28, side: THREE.DoubleSide, light: this.o.light })); m.frustumCulled = false;
       this.R.add(m, { actor: true, cast: this.o.cast !== false, parent: this.group }); m.userData.noRain = true; b.g = g; b.m = m; b.tris = g.index.count / 3; }; if (this.R.later) this.R.later.push((function* () { make(); yield; })()); else make(); return b;
   }
   person(o) {
@@ -147,27 +153,28 @@ export class Crowd {
   boneAt(p, bone, out = new THREE.Vector3(), off = [0, 0, 0]) { const w = p.rig.w, m = B[bone] * 12; return out.set(w[m] * off[0] + w[m + 1] * off[1] + w[m + 2] * off[2] + w[m + 3], w[m + 4] * off[0] + w[m + 5] * off[1] + w[m + 6] * off[2] + w[m + 7], w[m + 8] * off[0] + w[m + 9] * off[1] + w[m + 10] * off[2] + w[m + 11]); }
   // cam2: a second pair of eyes, when two play. Everybody is made ready for whichever of the two is nearer
   update(dt, cam, lod = 1, cam2 = null) {
-    this.t0 += dt; this.frame = (this.frame || 0) + 1; const c = cam.position, a = this.a, { m, q, e, v } = this, f = cam.getWorldDirection(this.fw ||= new THREE.Vector3()); for (const b of this.bodies.values()) { b.list.length = 0; b.list.cast = 0; } for (const t of this.things.values()) t.count = 0; const me = this.me ||= this.people.find(p => p.o.hero), c2 = cam2?.position, f2 = cam2?.getWorldDirection(this.fw2 ||= new THREE.Vector3()), too = this.guest;
+    this.t0 += dt; this.frame = (this.frame || 0) + 1; const c = cam.position, a = this.a, { m, q, e, v } = this, f = cam.getWorldDirection(this.fw ||= new THREE.Vector3()); for (const b of this.bodies.values()) { b.list.length = 0; b.list.cast = 0; } for (const t of this.things.values()) t.count = 0; const me = this.me ||= this.people.find(p => p.o.hero), under = this.o.shade === false ? null : this.under ||= new Contact(this.R, 48, { parent: this.group, how: this.o.shade ?? 1 }); under?.begin(c); const c2 = cam2?.position, f2 = cam2?.getWorldDirection(this.fw2 ||= new THREE.Vector3()), too = this.guest;
     for (const p of this.people) {
-      if (!p.visible || p.ghost) continue; const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; let d = hypot(dx, dy, dz), behind = d > 9 && dx * f.x + dz * f.z < -4; if (c2) { const ex = p.x - c2.x, ez = p.z - c2.z, e = hypot(ex, p.y - c2.y, ez); behind &&= e > 9 && ex * f2.x + ez * f2.z < -4; d = min(d, e); } if (d > (this.o.reach || 130) || behind && d > (this.o.behind ?? 30)) continue; /* reach, behind, casts: how far off people are drawn at all, drawn though they are behind you, and throw shadows */ const n = d < 10 * lod ? 0 : d < 25 * lod ? 1 : d < 60 * lod ? 2 : 3, hero = p.o.hero;
+      if (!p.visible || p.ghost) continue; const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; let d = len3(dx, dy, dz), behind = d > 9 && dx * f.x + dz * f.z < -4; if (c2) { const ex = p.x - c2.x, ez = p.z - c2.z, e = len3(ex, p.y - c2.y, ez); behind &&= e > 9 && ex * f2.x + ez * f2.z < -4; d = min(d, e); } if (d > (this.o.reach || 130) || behind && d > (this.o.behind ?? 30)) continue; /* reach, behind, casts: how far off people are drawn at all, drawn though they are behind you, and throw shadows */ const n = d < 10 * lod ? 0 : d < 25 * lod ? 1 : d < 60 * lod ? 2 : 3, hero = p.o.hero;
         { const L = p.lods[n].list; if (d < (this.o.casts ?? 27)) { L.unshift(p.row); L.cast = (L.cast || 0) + 1; } else L.push(p.row); } p.dist = d; if (!hero) this.thin(p, me, c, cam2, d, dt); const far = n > 1 && !hero, turned = p.far !== far; p.far = far;
-      const every = hero || d < 16 ? 1 : d < 40 ? 2 : 4; p.wait = (p.wait || 0) + dt; if ((this.frame + p.row) % every && p.done && !turned) { this.holdThings(p); continue; } const step = p.wait; p.wait = 0; p.done = true; if (p.fm.of !== p.size || p.fm.id !== p.id) this.paint(p, p.worn);
+      const every = hero || d < 3.5 ? 1 : !c2 && dx * f.x + dy * f.y + dz * f.z < d * .42 ? 4 : d < 16 ? 1 : d < 40 ? 2 : 4; /* whoever is out of the picture moves in larger steps */ p.wait = (p.wait || 0) + dt; if ((this.frame + p.row) % every && p.done && !turned) { this.holdThings(p); under?.put(p); continue; } const step = p.wait; p.wait = 0; p.done = true; if (p.fm.of !== p.size || p.fm.id !== p.id) this.paint(p, p.worn);
       e.set(p.rx, p.globe ? 0 : p.ry, p.rz); q.setFromEuler(e); if (p.globe) q.premultiply(p.globe); /* somebody on a round world stands whichever way is up there (play/round.js) */ v.setScalar(p.size * p.fm.high * (p.grow || 1)); /* grow: larger or smaller all over, as they are, after a door that makes them so (play/doors.js) */ m.compose(this.pv ||= new THREE.Vector3(), q, v); const E = m.elements; let r = p.root; const py = p.pivot || 0; // turn about the pivot (the hips when swimming)
       r[0] = E[0]; r[1] = E[4]; r[2] = E[8]; r[4] = E[1]; r[5] = E[5]; r[6] = E[9]; r[8] = E[2]; r[9] = E[6]; r[10] = E[10]; r[3] = p.x - E[4] * py; r[7] = p.y + py - E[5] * py; r[11] = p.z - E[6] * py;
       const act = p.act + '|' + p.hold; if (act !== p.was) { const seen = this.frame - (p.seen || -99) < 12; p.last.copy(p.rig); p.blend = seen ? 0 : 1; p.was = act; } p.seen = this.frame; p.t = this.t0 + (p.ahead || 0); /* ahead: time of their own, while the world stands still for a picture */ p.rig.o.fill(0); poseBody(p.rig, p, step); if (p.blend < 1) { p.blend = min(1, p.blend + step * (p.snap ? 12 : 5));
-        const k = p.blend; p.rig.mix(p.last, k * k * (3 - 2 * k)); } if (!far) notice(p, too && hypot(too.x - p.x, too.z - p.z) < hypot(me.x - p.x, me.z - p.z) ? too : me, step); p.rig.solve(r);
+        const k = p.blend; p.rig.mix(p.last, k * k * (3 - 2 * k)); } if (!far) notice(p, too && len2(too.x - p.x, too.z - p.z) < len2(me.x - p.x, me.z - p.z) ? too : me, step); p.rig.solve(r);
       const w = p.rig.w, ls = p.rig.ls, o = p.row * COLS * 4; for (let i = 0; i < NB; i++) { const s = i * 12, h = i * 3, x = BONES[i][2], y = BONES[i][3], z = BONES[i][4], t = o + s, sx = ls[h], sy = ls[h + 1], sz = ls[h + 2]; for (let k = 0; k < 12;
         k += 4) { const A = w[s + k] * sx, Q = w[s + k + 1] * sy, C = w[s + k + 2] * sz; a[t + k] = A; a[t + k + 1] = Q; a[t + k + 2] = C; a[t + k + 3] = w[s + k + 3] - A * x - Q * y - C * z; } }
-      if (far) pieces(p, a, o); else small(p, a, o, step, n === 0 || hero); this.holdThings(p);
+      if (far) pieces(p, a, o); else small(p, a, o, step, n === 0 || hero); this.holdThings(p); under?.put(p);
     }
+    under?.end();
     for (const b of this.bodies.values()) { if (!b.g) continue; const r = b.g.attributes.aRow, L = b.list; for (let i = 0; i < L.length; i++) r.array[i] = L[i]; r.needsUpdate = true; b.g.instanceCount = L.length; b.m.visible = L.length > 0; b.m.userData.casting = L.cast; b.m.userData.total = L.length; }
     for (const t of this.things.values()) { t.instanceMatrix.needsUpdate = true; t.visible = t.count > 0; } this.t.needsUpdate = true;
   }
   // nobody stands in the way of the player: whoever is between the camera and them, or right up against the camera, thins out to a screen of dots
   thin(p, me, c, cam2, d, dt) {
-    let want = 0; if (p.globe) { if (d < 9 && !cam2 && me && me.visible && !me.ghost && me.up) { const u = me.up, ax = me.x + u.x * 1.1 - c.x, ay = me.y + u.y * 1.1 - c.y, az = me.z + u.z * 1.1 - c.z, L = hypot(ax, ay, az), bx = p.x + p.up.x - c.x, by = p.y + p.up.y - c.y, bz = p.z + p.up.z - c.z, k = (bx * ax + by * ay + bz * az) / (L * L || 1), off = hypot(bx - ax * k, by - ay * k, bz - az * k); if (k > -.1 && k * L < L - .45 && off < .8) want = .88; } } else if (d < 9 && !cam2 && me && me.visible && !me.ghost && !this.o.solid && !this.solid) {
+    let want = 0; if (p.globe) { if (d < 9 && !cam2 && me && me.visible && !me.ghost && me.up) { const u = me.up, ax = me.x + u.x * 1.1 - c.x, ay = me.y + u.y * 1.1 - c.y, az = me.z + u.z * 1.1 - c.z, L = len3(ax, ay, az), bx = p.x + p.up.x - c.x, by = p.y + p.up.y - c.y, bz = p.z + p.up.z - c.z, k = (bx * ax + by * ay + bz * az) / (L * L || 1), off = len3(bx - ax * k, by - ay * k, bz - az * k); if (k > -.1 && k * L < L - .45 && off < .8) want = .88; } } else if (d < 9 && !cam2 && me && me.visible && !me.ghost && !this.o.solid && !this.solid) {
       const ax = me.x - c.x, az = me.z - c.z, L = ax * ax + az * az, bx = p.x - c.x, bz = p.z - c.z, k = L > .04 ? (bx * ax + bz * az) / L : 0, off = abs(bx * az - bz * ax) / (sqrt(L) || 1), high = c.y - p.y - 1.8 * p.size;
-      if (k > -.1 && k * sqrt(L) < sqrt(L) - .45 && off < .62 && high < .9) want = .88; else if (d < 2.4 && hypot(bx, bz) < .75 && high < .3) want = .94;
+      if (k > -.1 && k * sqrt(L) < sqrt(L) - .45 && off < .62 && high < .9) want = .88; else if (d < 2.4 && len2(bx, bz) < .75 && high < .3) want = .94;
     }
     const was = p.thin || 0; if (was === want) return; const now = abs(want - was) < .02 ? want : was + (want - was) * (1 - exp(-dt * 9)); p.thin = now; this.a[(p.row * COLS + 63) * 4] = now;
   }

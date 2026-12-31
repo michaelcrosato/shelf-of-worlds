@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { makeLighting, useLighting } from '../../engine/gfx/lightgrid.js';
 import { ROOM, WINDOW, BED, DESK, HOUSE, THEATRE, SHELF, DRAWERS } from './plan.js';
 import { LAMPS } from './room.js';
+import { LAMP, TASKS } from './nightplan.js';
 export const DESKLAMP = { base: [33.6, DESK.top, -42.4], head: [28.2, DESK.top + 9.4, -37.4] }, TORCH = { x: -36, y: .95, z: -38.5, ry: .62 };
-const { sin, cos } = Math;
+const { sin, cos, max } = Math;
 export function* lamps(W) {
   const L = [], add = (p, c, i, o = {}) => L.push({ p, c, i, r: .4, ...o }), Q = WINDOW, w = Q.x1 - Q.x0, h = Q.y1 - Q.y0;
   for (const a of [.2, .5, .8]) for (const b of [.25, .72]) add([Q.x0 + w * a, Q.y0 + h * b, ROOM.z0 + 1.2], [.52, .70, .98], 30, { n: [0, -.35, 1], r: 6 });
@@ -25,6 +26,14 @@ export function* lamps(W) {
   const cell = 2, grid = { cell, org: [-40.5, .55, -46.6], n: [42, 17, 48], bounce: .42, rays: 20, sky: [0, 0, 0] }, li = makeLighting({ lights: L, solids: S, reach: 90, grid }), ld = makeLighting({ lights: desk, solids: S, reach: 60, grid: { ...grid, rays: 14 } }); for (const q of [li, ld]) for (const f of q.build()) { void f; yield; }
   // three sets of light in one grid: what is always on, the show (f), and the desk lamp (d)
   useLighting(W.R, li); const vol = ['uVolR', 'uVolG', 'uVolB', 'uVolC'].map(k => W.R.U[k].value), H2 = THREE.DataUtils.toHalfFloat, n = grid.n[0] * grid.n[1] * grid.n[2]; W.lit = [0, 1];
-    W.light = (f = W.lit[0], d = W.lit[1]) => { W.lit = [f, d]; const { base, fin } = li, db = ld.base, a = vol.map(t => t.image.data);
-    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const o = i * 12 + c * 4; for (let e = 0; e < 4; e++) { const v = base[o + e] + f * fin[o + e] + d * db[o + e], h = H2(v); a[c][i * 4 + e] = h; if (!e) a[3][i * 4 + c] = h; } } for (const t of vol) t.needsUpdate = true; }; W.light(0, 1);
+    W.lightRoom = { S, grid }; W.dusk = { day: 1, night: 0, glow: 0 };
+    W.light = (f = W.lit[0], d = W.lit[1]) => { W.lit = [f, d]; const { base, fin } = li, db = ld.base, a = vol.map(t => t.image.data), K = W.dusk, N = W.nightGrid, y = K.day, q = N ? K.night : 0, g = N ? K.glow : 0; f *= max(y, .35); d *= y;
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const o = i * 12 + c * 4; for (let e = 0; e < 4; e++) { const v = y * base[o + e] + f * fin[o + e] + d * db[o + e] + (q ? q * N.base[o + e] : 0) + (g ? g * N.fin[o + e] : 0), h = H2(v); a[c][i * 4 + e] = h; if (!e) a[3][i * 4 + c] = h; } } for (const t of vol) t.needsUpdate = true; }; W.light(0, 1);
+}
+
+// after bedtime: the moon at the panes, one night lamp, embers in the dolls' house and at the five places; and (glow) the small lights of the great run, all over the room
+export function* nightLight(W) {
+  if (W.nightGrid) return; const { S, grid } = W.lightRoom, Q = WINDOW, L = [], add = (p, c, i, o = {}) => L.push({ p, c, i, r: .5, ...o }); for (const a of [.2, .5, .8]) for (const b of [.3, .75]) add([Q.x0 + (Q.x1 - Q.x0) * a, Q.y0 + (Q.y1 - Q.y0) * b, ROOM.z0 + 1.2], [.30, .48, 1], 11, { n: [0, -.35, 1], r: 6 });
+  add([LAMP.x, 2.4, LAMP.z], [1, .58, .26], 15, { r: 1.2 }); add([LAMP.x, 7.4, LAMP.z], [1, .62, .32], 26, { r: 1.5 }); for (const [x, y, z, i] of [[34.6, 4.7, -9.4, 4.4], [34.6, 4.7, -1.4, 3.4], [34.6, 10.4, -9.4, 3.4], [34.6, 10.4, -1.4, 4]]) add([x, y, z], [1, .55, .24], i, { r: .3 }); for (const t of TASKS) add([t.foot[0] + cos(t.foot[2]) * 1.5, 1.6, t.foot[1] - sin(t.foot[2]) * 1.5], [1, .54, .22], 5.5, { r: .5 }); for (const [x, z] of [[-17.6, 42.6], [19.2, 40.6]]) add([x, 3, z], [1, .5, .26], 7, { r: 1 }); add([8, 1.2, 45.4], [1, .56, .24], 9, { r: 4, n: [0, .1, -1] }); add([-20.5, 21.5, -31], [.66, .66, 1], 22, { r: 2 }); add([-31, 10, 38.5], [1, .70, .42], 6, { r: .6 }); add([4.6, 19.5, -40.6], [1, .62, .34], 5, { r: .8 }); add([-18.6, 15.5, 2.5], [1, .62, .34], 5, { r: .8 }); const s = sin(TORCH.ry), c = cos(TORCH.ry); for (let i = 0; i < 6; i++) { const d = 3 + i * 6.2; add([TORCH.x + s * d, 1.2, TORCH.z + c * d], [1, .80, .50], 1.8, { r: 1 }); }
+  for (const l of LAMPS) add([l.p[0], l.p[1], l.p[2]], l.c, 26 * l.r / 2.2, { t: 'finale', r: l.r }); for (let i = 0; i < 9; i++) add([-26 + i * 7, 22 - i * 1.7, [-20, -32, -34, -30, -14, 0, 14, 25, 18][i]], [1, .66, .36], 15, { t: 'finale', r: 1 }); const li = makeLighting({ lights: L, solids: S, reach: 80, grid: { ...grid, rays: 12 } }); for (const f of li.build()) { void f; yield; } W.nightGrid = li;
 }

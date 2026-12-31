@@ -85,6 +85,7 @@ export class Train {
   }
   // put every car where it belongs on the line
   lay(dt, now) {
+    this.idle = this.v === 0 && this.s === this.laid ? (this.idle || 0) + 1 : 0; this.laid = this.s; if (!now && this.idle > 4) return; // it stands: everything lies where it lay
     const L = TRACK, W = this.W; this.s = ((this.s + this.v * dt) % L.len + L.len) % L.len; this.roll += this.v * dt / R; const f = this.fa ||= {}, r = this.ra ||= {}, M = this.m, w = this.w; let n = 0; CARS.forEach((c, i) => {
       L.at(this.s - c.d + c.half, f); L.at(this.s - c.d - c.half, r); const p = this.p[i], ox = p.x, oy = p.y, oz = p.z, or = p.ry; p.x = (f.x + r.x) / 2; p.z = (f.z + r.z) / 2; p.y = (f.y + r.y) / 2 + RAIL - .10; p.ry = atan2(f.x - r.x, f.z - r.z); p.rx = -atan2(f.y - r.y, 2 * c.half);
         const jig = .012 * sin(this.roll * 2.1 + i * 2) * min(1, abs(this.v) / 5), o = this.cars[i]; o.position.set(p.x, p.y + abs(jig), p.z); o.rotation.set(p.rx, p.ry, jig, 'YXZ'); o.updateMatrixWorld(true);

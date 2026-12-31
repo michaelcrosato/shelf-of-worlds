@@ -7,20 +7,23 @@ import { mood } from '../../engine/audio/score.js';
 import { album } from '../../engine/ui/album.js';
 import { MODELS } from '../models.js';
 import { WORLDS } from '../list.js';
+import { bays, chapter } from '../shelves.js';
+import { reader } from '../../engine/ui/passport.js';
 import { SCHEMES } from '../../engine/input/input.js';
 import { ROOM, ROUND, DORMER, START, SNUG, SHELF, CABINET, DESK, NAPS, RUG, places, top } from './plan.js';
 import { Models, dressTiny } from './tiny.js';
 import { room, C, wood, brass } from './room.js';
 import { lamps, skies, town, flames, LOOK, outside } from './hours.js';
-import { Paper, HOT, hotLights, plate, print, calendar, card, slip, cover, plan, front } from './paper.js';
+import { Paper, HOT, hotLights, plate, tag, over, print, calendar, card, slip, cover, plan, front } from './paper.js';
 import { own, steer, spots, use, poke, comeOut, walkTo, via, chime } from './play.js';
 import { ROOMTUNE } from './song.js';
 const { sin, cos, max, min, abs, hypot, PI, exp } = Math, wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 // walking, with two buttons more: to the model on the left and on the right
-SCHEMES.shelf ||= { title: 'In the shelf room', move: 'Walk, push further to go faster', actions: { ...SCHEMES.walk.actions, prev: { keys: ['KeyZ', 'BracketLeft'], pad: [4, 14], label: 'To the model on the left', touch: { kind: 'press', icon: 'left', slot: 3 } },
-  next: { keys: ['KeyX', 'BracketRight'], pad: [5, 15], label: 'To the model on the right', touch: { kind: 'press', icon: 'right', slot: 2 } }, ping: { keys: ['Tab', 'KeyQ'], pad: [17, 8], label: 'Show the way' } } };
+SCHEMES.shelf ||= { title: 'In the shelf room', move: 'Walk, push further to go faster', actions: { ...SCHEMES.walk.actions, use: { ...SCHEMES.walk.actions.use, pad: [3] }, prev: { keys: ['KeyZ', 'BracketLeft'], pad: [4, 14], label: 'To the model on the left', touch: { kind: 'press', icon: 'left', slot: 3 } },
+  next: { keys: ['KeyX', 'BracketRight'], pad: [5, 15], label: 'To the model on the right', touch: { kind: 'press', icon: 'right', slot: 2 } }, ping: { keys: ['Tab', 'KeyQ'], pad: [17, 8], label: 'Show the way' },
+  more: { keys: ['KeyC', 'KeyR'], pad: [2], label: 'Straight into its second chapter', touch: { kind: 'lift', icon: 'page', slot: 6, context: true } } } };
 // (without a browser, for the pictures made by tools/, a file is read as it is)
-const image = src => !src ? null : globalThis.nodeIO ? globalThis.nodeIO.image(src).catch(() => null) : wait(new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), 1200), shelfWorlds = app => (app.worlds || WORLDS).filter(w => !w.home), fired = [1.0, .36, .10];
+const image = src => !src ? null : globalThis.nodeIO ? globalThis.nodeIO.image(src).catch(() => null) : wait(new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }), 1200), shelfWorlds = app => bays(app.worlds || WORLDS).flatMap(b => b.worlds) /* they stand here as they stand on the first screen */, fired = [1.0, .36, .10];
 // held upright the first picture stands the figure to the left, a little from above, so that the shelf is what is looked at and not the back of a head
 const UPRIGHT = { side: 1.7, pitch: .27, yaw: .85 };
 let HOTS = null;
@@ -50,7 +53,7 @@ export const world = {
   *build(W) {
     W.files ||= {}; W.hot = HOTS; W.rainy = { value: 0 }; W.skyC = { value: new THREE.Vector3(.3, .4, .7) }; W.worlds = shelfWorlds(W.app); W.day = W.files.day; W.paper = new Paper(W); roofed(W.space); yield 'Sawing the boards'; yield* room(W); town(W); flames(W); yield 'Winding up the little worlds';
    const M = W.models = new Models(W), P = W.paper, spot = places(W.worlds.length); for (let i = 0; i < W.worlds.length; i++) { const w = W.worlds[i]; let q; try { q = M.make(w.id, MODELS[w.id] || box(w), spot[i]); } catch (e) { console.error('the model of ' + w.id, e); q = M.make(w.id, box(w), spot[i]); } q.world = w;
-      q.air = q.m.air; q.notes = q.m.notes; sign(W, q); yield; } weather(M); M.finish(); yield 'Pegging up your pictures'; papers(W); P.finish(); yield 'Lighting the lamps'; yield* lamps(W, M.L); cats(W);
+      q.air = q.m.air; q.notes = q.m.notes; q.ch = chapter(w, reader(w.id)); sign(W, q); yield; } groups(W); weather(M); M.finish(); yield 'Pegging up your pictures'; papers(W); P.finish(); yield 'Lighting the lamps'; yield* lamps(W, M.L); cats(W);
     W.sparks = new Sparks(W.R, { count: 60, size: .012 }); motes(W.R, { count: 150, size: .0035, fall: .012, sway: .10, box: 5, color: [1, .92, .8], alpha: .5, wind: 0 }); return {};
   },
   ready(W) {
@@ -110,8 +113,11 @@ function weather(M) {
   // and the panes themselves
   const g = M.glass; g.set({ l: 'plastic', c: [1, 1, 1], r: -1 }); g.push(ROOM.x0 - .150, ROUND.y, ROUND.z, 0, 0, -PI / 2).lathe([[.001, 0], [ROUND.r - .02, 0]].reverse(), 32, { keep: 1 }).pop(); g.patch([DORMER.x1 - .1, DORMER.y0, ROOM.z1 + .045], [DORMER.x0 - DORMER.x1 + .2, 0, 0], [0, DORMER.y1 - DORMER.y0, 0]);
   for (const [kind, i, size, c] of [['rain', 31, .010, [.35, .45, .65]], ['snow', 30, .018, [.55, .60, .72]]]) for (const [at, box, n] of [[[-6.6, 1.4, .1], [1.7, 2.4, 2.4], 90], [[2.2, 1.6, 4.7], [2.2, 2.2, 1.3], 70]]) M.air.push({ kind, at, box, i: n, n: i, size, c, turn: 0 }); }
-// a brass plate on the edge of the shelf before a model
-function sign(W, q) { const r = W.paper.put(378, 54, plate(q.world.title)), a = q.at, [x, z] = [sin(a.ry), cos(a.ry)], g = W.paper.geo, f = SHELF.d - .265 + .006; g.push(a.x + x * f, a.y - .024, a.z + z * f, a.ry); W.paper.hang(r, .30 * min(1, a.s + .1), .043, { kind: 1 }); g.pop(); }
+// a brass plate on the edge of the shelf before a model, and a small paper one hung under it where there is a second chapter
+function sign(W, q) { const r = W.paper.put(378, 54, plate(q.world.title)), a = q.at, [x, z] = [sin(a.ry), cos(a.ry)], g = W.paper.geo, f = SHELF.d - .265 + .006; g.push(a.x + x * f, a.y - .024, a.z + z * f, a.ry); W.paper.hang(r, .30 * min(1, a.s + .1), .043, { kind: 1 }); g.pop(); if (!q.ch) return; const t = W.paper.put(268, 46, tag(q.ch.title, q.ch.state)); g.push(a.x + x * (f + .002), a.y - .066, a.z + z * (f + .002), a.ry, .05); W.paper.hang(t, .205 * min(1, a.s + .1), .035, { bend: .003, n: 2 }); g.pop(); }
+// over every bay a card on the wall says what stands there, large enough to be read from the rug
+function groups(W) { const P = W.paper, g = P.geo, peg = new Geo(5); peg.set(brass()); for (const b of bays(W.worlds)) { const L = W.models.L.filter(q => b.worlds.includes(q.world)), n = L.filter(q => !q.at.ry).length >= L.length / 2, M = L.filter(q => !q.at.ry === n), m = k => M.reduce((s, q) => s + q.at[k], 0) / M.length, x = n ? m('x') : ROOM.x1 - .012, z = n ? ROOM.z0 + .012 : m('z'), ry = n ? 0 : -PI / 2, y = 1.765, r = P.put(330, 66, over(b.title));
+  g.push(x, y, z, ry, 0, sin(x * 3 + z) * .016); P.hang(r, .56, .112, { bend: .008, n: 2 }); g.pop(); for (const s of [-1, 1]) peg.push(x + (n ? s * .245 : 0), y + .040, z + (n ? 0 : s * .245)).sphere(.007, 7, 5).pop(); } W.add(peg, { cast: false }); }
 // a world with no model of its own: a plain wooden box, its picture on the front, a lid with a loop of string
 function box(w) { return { lamp: [1, .72, .42], notes: [67, 74, 71], day: { sun: [.3, .8, .5], col: [.8, .7, .6], up: [.3, .3, .32], down: [.1, .1, .1] }, build(K) { const g = K.box; g.set(wood([.62, .40, .22], { u: 2 })); g.push(0, .17, 0).box(.46, .34, .30, .010).pop(); g.set(wood([.50, .30, .16], { u: 2 }));
   g.push(0, .352, 0).box(.49, .034, .33, .010).pop(); for (const s of [-1, 1]) g.push(s * .222, .17, .152).box(.026, .335, .01, .003).pop(); for (const y of [.013, .327]) g.push(0, y, .152).box(.42, .026, .01, .003).pop(); g.set(brass()); g.push(0, .33, .163).box(.05, .05, .01, .004).pop();

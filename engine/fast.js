@@ -3,3 +3,5 @@
 // Import this first: a module that takes hypot out of Math gets the quick one.
 const root = Math.sqrt, slow = Math.hypot;
 Math.hypot = function hypot(a = 0, b = 0, c = 0, d = 0) { return arguments.length > 4 ? slow.apply(Math, arguments) : root(a * a + b * b + c * c + d * d); };
+// the same for two and for three, so short that the browser writes them straight into whatever calls them: then nothing is handed over, and no number is made anew. For whatever runs for many things in every frame
+export const len2 = (a, b) => root(a * a + b * b), len3 = (a, b, c) => root(a * a + b * b + c * c);

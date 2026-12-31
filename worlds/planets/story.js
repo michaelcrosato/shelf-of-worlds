@@ -29,7 +29,7 @@ export class Story {
   xyz(p) { return { x: p.x, y: p.y, z: p.z }; }
   links() { return [...LINKS, ...this.STEP]; }
   get STEP() { return this.steps ||= [['hollow', 'stone0'], ['stone0', 'stone1'], ['stone1', 'stone2'], ['stone2', 'dark'], ['block', 'stone3'], ['stone3', 'stone4'], ['stone4', 'stone5'], ['stone5', 'dark']]; }
-  hops(from) { const D = { [from]: 0 }, V = {}; let L = [from]; while (L.length) { const N = []; for (const a of L) for (const [x, y] of this.links()) for (const [p, q] of [[x, y], [y, x]]) if (p === a && D[q] === undefined) { D[q] = D[a] + 1; V[q] = a; N.push(q); } L = N; } this.via = V; return D; }
+  hops(from) { const K = this.known ||= {}, was = K[from]; if (was) { this.via = was.V; return was.D; } /* the way between the balls never changes */ const D = { [from]: 0 }, V = {}; K[from] = { D, V }; let L = [from]; while (L.length) { const N = []; for (const a of L) for (const [x, y] of this.links()) for (const [p, q] of [[x, y], [y, x]]) if (p === a && D[q] === undefined) { D[q] = D[a] + 1; V[q] = a; N.push(q); } L = N; } this.via = V; return D; }
   // the next ball on the way from one to another
   toward(from, to) { if (from === to) return to; this.hops(from); let q = to, n = 0; while (this.via[q] && this.via[q] !== from && n++ < 20) q = this.via[q]; return this.via[q] ? q : to; }
   words() {

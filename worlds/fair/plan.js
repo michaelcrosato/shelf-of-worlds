@@ -1,4 +1,5 @@
 // Where everything is. Metres, x to the east (the river), z to the south (the way in). The lane runs from the arch up to the great organ, and the big wheel stands behind it.
+import { len2 } from '../../engine/fast.js';
 const { sin, cos, max, min, abs, hypot, PI } = Math, sm = v => { v = max(0, min(1, v)); return v * v * (3 - 2 * v); };
 export { sm };
 export const MAP = { org: [-100, -112], size: [224, 204] }, BOUNDS = [-52, -72, 55.2, 60], WATER = -.75, START = [0, 46.5, PI], ARCH = [0, 40];
@@ -14,13 +15,14 @@ export const RAILS = [[26, 1.5, -4], [26, 1.5, -12], [26, 1.5, -20], [26, 3.2, -
 // ways people walk
 export const NODES = { gate: [0, 44], l0: [0, 36], l1: [0, 28], l2: [0, 19], l3: [0, 10], l4: [0, 1], p0: [0, -9], pw: [-9, -14], pe: [9, -15], pn: [3, -24], pn2: [-6, -25], ow: [-11, -33], wh: [-6, -45], oe: [12, -38], w1: [-13, 1], w2: [-13, 17], w3: [-14.5, 31], h1: [-33, -4], c1: [-37, -9], r1: [17, 6], r2: [22, 14], r3: [31, 15], r4: [40, 9], r5: [39, 0], r6: [31, 24], r7: [37, 30], g1: [-20.4, -36.6], g2: [-29.4, -31.4], g3: [-36, -20] };
 export const LINKS = [['gate', 'l0', 3], ['l0', 'l1', 4.5], ['l1', 'l2', 4.5], ['l2', 'l3', 4.5], ['l3', 'l4', 4.5], ['l4', 'p0', 4], ['p0', 'pw', 3], ['p0', 'pe', 3], ['pw', 'pn2', 2], ['pe', 'pn', 2.4], ['pn', 'pn2', 2.4], ['pn2', 'ow', 1.6], ['ow', 'wh', 2], ['p0', 'w1', 2], ['w1', 'w2', 1.4], ['w2', 'w3', 1.4], ['pw', 'h1', 1.2], ['h1', 'c1', 1.2], ['p0', 'r1', 2], ['r1', 'r2', 2], ['r2', 'r3', 2.4], ['r3', 'r4', 2], ['r4', 'r5', 2], ['r3', 'r6', 1.6], ['r6', 'r7', 1.6], ['pn', 'oe', 1.6], ['oe', 'wh', 1.6], ['ow', 'g1', 2.4], ['wh', 'g1', 1.6], ['g1', 'g2', 3], ['g2', 'g3', 1.6], ['g3', 'h1', 1.6]];
-const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return len2(x - a[0] - dx * t, z - a[1] - dz * t); };
 // how far a place is from the nearest path's edge (under 0: on it)
-export function path(x, z) { let d = 9; for (const [a, b, w] of LINKS) d = min(d, seg(x, z, NODES[a], NODES[b]) - w * .62); d = min(d, hypot(x, z + 16) - 11, hypot(x - FIRE[0], z - FIRE[1]) - 5.4, seg(x, z, [0, 60], [0, 34]) - 3.2, seg(x, z, [22.6, -2], [22.6, -20]) - 1.6, hypot(x - CHAIRS.x + 2, z - CHAIRS.z) - 6, seg(x, z, [-10, -48], [5, -48]) - 2.4, seg(x, z, [-16, 6], [-16, 12]) - 2); return d; }
+const ENDS = [[0, 60], [0, 34], [22.6, -2], [22.6, -20], [-10, -48], [5, -48], [-16, 6], [-16, 12]];
+export function path(x, z) { let d = 9; for (let i = 0; i < LINKS.length; i++) { const L = LINKS[i]; d = min(d, seg(x, z, NODES[L[0]], NODES[L[1]]) - L[2] * .62); } d = min(d, len2(x, z + 16) - 11, len2(x - FIRE[0], z - FIRE[1]) - 5.4, seg(x, z, ENDS[0], ENDS[1]) - 3.2, seg(x, z, ENDS[2], ENDS[3]) - 1.6, len2(x - CHAIRS.x + 2, z - CHAIRS.z) - 6, seg(x, z, ENDS[4], ENDS[5]) - 2.4, seg(x, z, ENDS[6], ENDS[7]) - 2); return d; }
 export const riverX = z => 60 + 2.4 * sin(z * .035 + .6), HALF = 12;
 const lump = (x, z) => .30 * sin(x * .071 + 1.3) * sin(z * .063 + .4) + .12 * sin(x * .19 + z * .11);
 export function height(x, z) {
-  const d = path(x, z), flat = sm(d / 9), inner = max(0, hypot((x + 2) / 46, (z + 2) / 58)), r = abs(x - riverX(z)); let y = lump(x, z) * flat * (.35 + .65 * sm((inner - .6) * 2)) + sm((-x - 58) / 40) * 5 + sm((-z - 76) / 34) * 4.4 + sm((x - 80) / 40) * 5.2 + sm((z - 66) / 28) * 3; for (const o of [HALL, HOUSE, BARN, GHOST]) { const e = max(abs(x - o.x) - o.w / 2, abs(z - o.z) - o.d / 2); y *= sm((e - .4) / 5); } y *= sm((hypot(x - WHEEL.x, z - WHEEL.z) - 7) / 6);
+  const d = path(x, z), flat = sm(d / 9), inner = max(0, len2((x + 2) / 46, (z + 2) / 58)), r = abs(x - riverX(z)); let y = lump(x, z) * flat * (.35 + .65 * sm((inner - .6) * 2)) + sm((-x - 58) / 40) * 5 + sm((-z - 76) / 34) * 4.4 + sm((x - 80) / 40) * 5.2 + sm((z - 66) / 28) * 3; for (const o of [HALL, HOUSE, BARN, GHOST]) { const e = max(abs(x - o.x) - o.w / 2, abs(z - o.z) - o.d / 2); y *= sm((e - .4) / 5); } y *= sm((len2(x - WHEEL.x, z - WHEEL.z) - 7) / 6);
   return y + (-2.7 - y) * sm((HALF + 4.2 - r) / 7.4);
 }
 // what is underfoot, for the sound of it

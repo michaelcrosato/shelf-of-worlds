@@ -1,5 +1,6 @@
 // A world while it is open: its picture, its people, its solid things, and you.
 // A world file (worlds/<name>/index.js) gives a "def"; docs/NEW-WORLD.md goes through what can be in one.
+import { len2 } from './fast.js';
 import './fast.js';
 import * as THREE from 'three';
 import { Still, sort, rest } from './gfx/still.js';
@@ -30,7 +31,7 @@ export class World {
     this.map = def.map || null; this.space = new Space({ height: this.map?.height, bounds: def.bounds, kind: def.ground }); this.spots = new Spots(this); this.crowd = new Crowd(R, this.tex, (def.people || 8) + (def.two ? 1 : 0), def.crowd || {}); const g = def.build(this); let r, f = .18; while (!(r = g.next()).done) { f += (.86 - f) * .10; yield [f, r.value]; yield* this.owed(f); } this.state = r.value || {}; yield* this.owed(f);
     this.hero ||= {}; const at = def.start; if (!this.me) this.me = this.crowd.person({ hero: 1, ...HERO, ...def.hero, ...(this.app.gold ? GOLD : {}), at: { x: at[0], z: at[1], ry: at[2] || 0, y: at[3] ?? this.space.floor(at[0], at[1]) } }); this.me.self = true; this.feet ||= new Walk(this.me, this, def.walk); this.cam = new Follow(R.camera, this.space, {}); this.board(def.first?.(this) || this.feet, true); this.cam.snap(this.me, at[4]);
     yield [.86, 'Letting the light in']; yield* this.settle(.88); const W = { root, map: this.map }; for (const _ of R.measure(W)) { void _; yield [.88]; } if (this.map) R.setMap(W); yield [.89]; R.makeShadows(W); yield [.90]; this.crowd.update(.016, R.camera); R.collectMirror(); const env = def.env || [at[0], 3, at[1]]; yield [.92]; if (this.map && look.sky) for (const w of bakeSkyVis(R, W)) yield [.94, , w]; for (const _ of R.envSteps(env, look.env)) { void _; yield [.95]; } def.ready?.(this); yield* this.owed(.96); yield* this.settle(.97); R.later = R.soon = null; rest(); if (def.skies) this.skies = new Skies(this, def.skies); yield [.98, 'Opening the gate'];
-    this.sound.clear(); const airs = this.sound.gently?.(() => def.sounds?.(this)); if (airs?.next) for (const _ of airs) { void _; yield [.985]; } else def.sounds?.(this); this.goal();
+    this.sound.clear(); const airs = this.sound.gently?.(() => def.sounds?.(this)); if (airs?.next) for (const _ of airs) { void _; yield [.985]; } else def.sounds?.(this); for (const _ of this.sound.prime?.(this.feet.scheme === 'swim' ? '' : this.space.under || this.space.kind?.(this.me.x, this.me.z)) || []) { void _; yield [.99]; } this.goal();
   }
   // what was put off while the world was being built: pictures worked out here (paintMap), done now, and pictures drawn on the card (surfaces, clouds), a piece each time round while the
   // shaders go on compiling behind it all. A third value in what is yielded means there is nothing to do but wait a moment
@@ -63,9 +64,9 @@ export class World {
   of(m) { const p = this.two; return !p ? (m === this.me ? this.first : null) : m === (this.who === p ? this.me : p.kept.me) ? p : m === (this.who === p ? this.first.kept.me : this.me) ? this.first : null; }
   all(f) { const p = this.two; this.as(this.first, f); if (p) this.as(p, f); }
   // whoever is nearer: what walkers, animals and traffic look out for
-  nearest(x, z) { if (!this.two) return this.me; const [a, b] = this.everyone; return hypot(a.x - x, a.z - z) <= hypot(b.x - x, b.z - z) ? a : b; }
+  nearest(x, z) { if (!this.two) return this.me; const [a, b] = this.everyone; return len2(a.x - x, a.z - z) <= len2(b.x - x, b.z - z) ? a : b; }
   // how far a place is from whoever is looking, whichever of the two that is
-  afar(x, z) { const E = this.R.pair?.eyes || [{ camera: this.R.camera }]; let d = 1e9; for (const e of E) d = min(d, hypot(x - e.camera.position.x, z - e.camera.position.z)); return d; }
+  afar(x, z) { const E = this.R.pair?.eyes || [{ camera: this.R.camera }]; let d = 1e9; for (const e of E) d = min(d, len2(x - e.camera.position.x, z - e.camera.position.z)); return d; }
   dims() { return this.R.pair ? this.R.pair.css : [innerWidth, innerHeight]; }
   // a second person steps in beside the first, with their own controls and their own half of the screen
   welcome(input, ui, split) {

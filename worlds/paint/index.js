@@ -17,7 +17,7 @@ import { SONG } from './song.js';
 const { sin, cos, PI, hypot, max, min, random } = Math, { height, C } = P, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const DAY = [-.46, .60, -.66], LOW = [-.80, .30, -.52], MOON = [.52, .50, -.62];
 export const world = {
-  two: 'free', mine: ['dry'], schemes: ['brush'], people: 13, bounds: P.BOUNDS, ground: P.ground, start: P.START, env: [-90, 14, 0], surfaces: ['fabric', 'plastic', 'wood'], map: { ...P.MAP, height },
+  two: 'free', mine: ['dry'], schemes: ['brush'], people: 13, crowd: { shade: .35 }, /* on pale paper the shade under feet is a light wash */ bounds: P.BOUNDS, ground: P.ground, start: P.START, env: [-90, 14, 0], surfaces: ['fabric', 'plastic', 'wood'], map: { ...P.MAP, height },
   hero: { body: 'vest', legs: 'shorts', shoe: 'boot', hair: 'curly', bag: 'satchel', scarf: 'short', top: [.83, .30, .10], trim: [.93, .82, .60], pants: [.10, .15, .26], accent: [.10, .38, .52], hairc: [.10, .045, .03], skin: [.56, .32, .20] }, guest: { body: 'hoodie', legs: 'pants', hair: 'bob', scarf: undefined, top: [.16, .36, .62], trim: [.95, .80, .40], accent: [.95, .62, .20], hairc: [.40, .20, .08], skin: [.80, .55, .42] },
   look(R) { const paint = this.paint = new Paint(R, { org: P.MAP.org, size: P.MAP.size, cell: .5, height }); return { dress: (m, o) => paint.dress(m, o), sunCol: [1, 1, 1], wind: [.8, .3, .3, 0], clear: 0xffffff, shadow: { near: 30, far: 150, actors: 20, up: 60 }, far: 460, near: .16, haze: PLAIN, grade: RAW, ao: 0, env: { size: 8 } }; },
   // three lights to see it by. The sky takes its own colours from what was painted there; these lie over it

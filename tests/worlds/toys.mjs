@@ -1,5 +1,6 @@
 // The toy room from start to finish on the real page: every piece found and fitted, the whole chain run, a tower built, the train and the racer driven.
-// Run: node tests/worlds/toys.mjs [pad|keys|touch]
+// Run: node tests/worlds/toys.mjs [pad|keys|touch], and for the night: node tests/worlds/toys.mjs night [keys|touch|two|pieces]
+if (process.argv[2] === 'night') { await import('./toys-night.mjs'); await new Promise(() => { }); }
 import { openPage, ok, end } from '../page.mjs';
 import { along, COURSE } from '../../worlds/toys/car.js';
 import { STOPS, TRACK } from '../../worlds/toys/plan.js';

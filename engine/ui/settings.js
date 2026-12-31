@@ -1,0 +1,46 @@
+// Every setting there is, on one page, in the order people look for them: reading and seeing, sound, moving and looking, the picture, this device.
+// A row: { name, help, value() or meter(), move(d), go(), hear() }. Its help stands right under its name, so that nobody has to guess. Only what the thing in your hands can do is shown.
+import { Follow } from '../play/camera.js';
+const QN = { auto: 'Automatic', low: 'Smoothest', medium: 'Smooth', high: 'Sharp', ultra: 'Sharpest', finest: 'Finest' };
+// one strong colour for whatever shows the way, in place of each world's own. All three can be told apart from grass, brick, sky and skin by eyes that see red and green alike
+export const MARKS = { yellow: '#ffe14a', blue: '#6fd3ff', white: '#ffffff' };
+export const SIZES = { normal: 1, big: 1.18, huge: 1.36 };
+// what a page starts with. The rest (how fast this phone is, which market) is not a choice anybody made here, and stays when the settings are put back
+export const FIRST = { mouse: 'hold', glyphs: 'ps', quality: 'auto' }, STAYS = ['slow', 'level', 'met', 'market'];
+
+// put what is set to work: classes and sizes on the page, and the calm camera
+export function apply(app) {
+  const S = app.set, r = document.documentElement, k = SIZES[S.text] || 1; r.style.setProperty('--tz', k); r.classList.toggle('big', k > 1); r.classList.toggle('lefty', !!S.lefty); r.classList.toggle('calm', app.calm); r.classList.toggle('bold', !!MARKS[S.marks]); document.querySelector('.pad')?.style.setProperty('--s', S.touchSize || 1); Follow.calm = app.calm; if (app.calm && S.shake === undefined) S.shake = false;
+  if (MARKS[S.marks]) r.style.setProperty('--mark', MARKS[S.marks]); else if (app.ui?.themeNow) r.style.setProperty('--mark', app.ui.themeNow.mark);
+}
+export function settings(ui) {
+  const A = ui.app, S = A.set, I = ui.I, dev = I.device, vol = () => A.sound.volumes(), keep = f => { A.saved(); f?.(); };
+  const choice = (name, key, vals, names, help, f) => { const at = () => Math.max(0, vals.indexOf(S[key] ?? vals[0])); return { name, help, value: () => names[at()], move: d => { S[key] = vals[(at() + d + vals.length) % vals.length]; keep(f); } }; };
+  const onoff = (name, key, def, help, f) => choice(name, key, def ? [true, false] : [false, true], def ? ['On', 'Off'] : ['Off', 'On'], help, f), taste = k => A.sound.taste?.(k);
+  const put = (key, lo, hi, step, k, f) => { S[key] = Math.round((lo + Math.max(0, Math.min(1, k)) * (hi - lo)) / step) * step; S[key] = Math.round(S[key] * 100) / 100; keep(f); };
+  const slide = (name, key, def, lo, hi, step, help, kind) => ({ name, help, meter: () => ((S[key] ?? def) - lo) / (hi - lo), value: () => '', put: k => put(key, lo, hi, step, k, kind && vol), move: d => { S[key] = Math.round(Math.max(lo, Math.min(hi, (S[key] ?? def) + d * step)) * 100) / 100; keep(kind && (() => { vol(); taste(kind); })); }, ...(kind ? { hear: () => { vol(); taste(kind); } } : {}) });
+  const pad = dev === 'pad', touch = dev === 'touch', L = [{ group: 'Reading and seeing' },
+    choice('Size of the words', 'text', ['normal', 'big', 'huge'], ['Normal', 'Large', 'Very large'], 'Large is good for a television across the room.', () => { apply(A); ui.fit(); }),
+    choice('Colour of the marks', 'marks', ['own', 'yellow', 'blue', 'white'], ['Each world\'s own', 'Yellow', 'Blue', 'White'], 'For the mark that shows the way, and the dots for what you have found. A strong colour also makes them larger.', () => apply(A)),
+    choice('Sounds in words', 'words', ['some', 'all', 'off'], ['The ones that help', 'Many more', 'Off'], 'A bell, a bark or thunder is written on the picture, on the side it comes from.'),
+    { name: 'Less movement', help: 'No shaking, no swooping camera, nothing sliding about. For when the picture makes you dizzy.', value: () => A.calm ? 'On' : 'Off', move: () => { S.calm = !A.calm; S.shake = S.calm ? false : undefined; keep(() => apply(A)); } }, onoff('Camera shake', 'shake', true, 'Small jolts when you land or bump into something.'),
+    { group: 'Sound' }, slide('Everything', 'volume', .8, 0, 1, .1, 'All the sounds together.', 'all'), slide('Music', 'music', .7, 0, 1, .1, 'The tunes, and any band you come across.', 'music'), slide('Steps and actions', 'fx', .9, 0, 1, .1, 'What you do, and what you touch.', 'fx'), slide('Voices', 'voice', .8, 0, 1, .1, 'The mumbling when somebody speaks to you.', 'voice'), slide('Around you', 'air', .8, 0, 1, .1, 'Wind, water, streets and birds.', 'air'),
+    { group: 'Moving and looking' }, slide('Look speed', 'look', 1, .3, 2.5, .1, 'How far the view turns for the same push, drag or mouse move.'), onoff('Look up and down the other way', 'invert', false, 'Pushing up then looks down.')];
+  if (pad) L.push(onoff('Swap the two sticks', 'swap', false, 'Walk with the right one and look with the left.')); if (touch) L.push(onoff('Stick on the right', 'lefty', false, 'Walk with the right thumb. The round buttons move to the left.', () => { apply(A); I.touch.layout(I.def); }));
+  L.push(choice('Buttons you hold down', 'hold', ['hold', 'press'], ['Hold', 'Press once'], touch ? 'Press once to pedal, sprint or go, and once more to stop.' : 'Press once to sprint or go, and once more to stop. Your finger can rest.'));
+  if (touch) L.push(onoff('Helping hand', 'assist', true, 'It pedals and sprints for you, and swings the view round behind you.', () => I.touch.layout(I.def)), choice('Size of the buttons', 'touchSize', [1, 1.2, .85], ['Normal', 'Large', 'Small'], 'The stick and the round buttons.', () => apply(A)), onoff('Buzz', 'rumble', true, 'A short buzz on bumps and finds, where the phone can.', () => S.rumble !== false && I.rumble(.6, .6, 90)));
+  if (pad) L.push(onoff('Rumble', 'rumble', true, 'Bumps, landings and finds, felt in the controller.', () => S.rumble !== false && I.rumble(.5, .5, 140)), choice('Pictures of the buttons', 'glyphs', ['ps', 'xbox'], ['PlayStation', 'Xbox'], 'Only the pictures change. The buttons do the same.', () => { ui.promptWas = null; ui.hints(); }));
+  if (dev === 'keys') L.push(choice('Looking with the mouse', 'mouse', ['hold', 'drag'], ['Move', 'Hold and drag'], 'Move hides the pointer after a click on the picture. Esc gives it back.', () => ui.hints()));
+  L.push({ group: 'The picture' }, choice('How fine it is drawn', 'quality', ['auto', 'low', 'medium', 'high', 'ultra', 'finest'], Object.values(QN), 'Smooth runs steadier and keeps a phone cooler, Sharp shows more. Automatic finds what is right here.', () => A.requality()), onoff('Show pictures a second', 'fps', false, 'A small number that says how smoothly it is running.'), A.meter.row());
+  L.push({ group: 'This device' }, ...(A.keeper?.rows() || []), { name: 'Put all settings back', help: 'As they were on the first day. What you found and won stays.', go: () => { for (const k of Object.keys(S)) if (!STAYS.includes(k)) delete S[k]; Object.assign(S, FIRST); apply(A); keep(vol); I.touch.layout(I.def); ui.hints(); A.requality(); if (ui.mode === 'menu') ui.draw(); ui.note('The settings are as they were on the first day.'); } });
+  return L.map(r => r.group ? r : { ...r, set: 1 });
+}
+
+// ---- sounds in words. The cat's call is written by the cat itself (play/cat.js); these are the others, for whoever has asked for many more
+const WORDS = { bell: 'a bell', bigbell: 'a great bell', farbell: 'a bell, far off', knell: 'a bell', chimes: 'chimes', bikebell: 'ding, ding', gong: 'a gong', roomgong: 'a gong', horn: 'a horn', honk: 'a horn', startinghorn: 'a horn', ship: 'a ship\'s horn', steamwhistle: 'a steam whistle', whistle: 'a whistle', thunder: 'thunder', knock: 'knock, knock', bark: 'woof', yip: 'yip', gull: 'a gull', dolphin: 'a dolphin', whale: 'a whale, singing', seal: 'a seal', goose: 'honk', duck: 'quack', bleat: 'a goat', frog: 'a frog', monkey: 'a monkey', greatbird: 'a great bird', cheep: 'cheeping', squawk: 'a squawk', chatter: 'chattering', giggle: 'giggling', snore: 'snoring', sigh: 'a sigh', yawn: 'a yawn', cheer: 'cheering', handclaps: 'clapping', hey: 'hey!', boo: 'boo', creak: 'a creak', crash: 'a crash', timber: 'a tree comes down', doorshut: 'a door shuts', train: 'the train', radio: 'the radio crackles', crack: 'a crack', munch: 'munching', rumble: 'a rumble' };
+export class Captions {
+  constructor(app) { this.app = app; this.now = null; this.last = new Map(); }
+  // called for every sound that is played
+  hear(name, o) { const t = WORDS[name], A = this.app; if (!t || A.set.words !== 'all' || A.state !== 'play' || !A.world) return; const T = A.world.t; if (T - (this.last.get(name) ?? -9) < 4 && T >= (this.last.get(name) ?? 0)) return; const p = o && Number.isFinite(o.x) && Number.isFinite(o.z) ? { x: o.x, y: Number.isFinite(o.y) ? o.y : A.world.me.y + 1.4, z: o.z } : null; if (p && Math.hypot(p.x - A.world.me.x, p.z - A.world.me.z) > 90) return; this.last.set(name, T); this.now = { text: t, p, t: 2.4 }; }
+  tick(dt) { const c = this.now, W = this.app.world; if (!c) return; c.t -= dt; if (c.t <= 0 || !W || this.app.state !== 'play') { this.now = null; return this.app.ui.caption(null); } const [w, h] = W.dims(), q = c.p ? W.onto(c.p.x, c.p.y, c.p.z) : { x: w * .5, y: h * .3 }; this.app.ui.caption({ x: q.x, y: q.y, text: c.text, k: Math.min(1, c.t * 2) }); }
+}

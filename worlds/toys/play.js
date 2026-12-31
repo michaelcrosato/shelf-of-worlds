@@ -82,7 +82,7 @@ export class Hands {
 }
 // ---- walking into things
 export function shove(W, dt) {
-  const L = W.loose, me = W.me, F = W.feet; if (W.mover !== F) return; const y = me.y, r = .40, vx = F.vx, vz = F.vz;
+  const L = W.loose, me = W.me, F = W.feet; if (W.mover !== F) return; const y = me.y, r = .40, vx = F.vx, vz = F.vz; if (F.shX === me.x && F.shZ === me.z && F.shY === y && !vx && !vz && !L.awake) return; F.shX = me.x; F.shZ = me.z; F.shY = y; /* nobody moves: nothing to push */
     for (const b of L.list) { if (b.held || b.off || b.kin || b.fixed || b === W.hold) continue; if (abs(b.x - me.x) > b.ax + r || abs(b.z - me.z) > b.az + r || b.y - b.ay > y + 1.7 || b.y + b.ay < y + .10) continue; if (b.hinge) continue; if (b.flown && W.t - b.flown < .4) continue; const low = b.y + b.ay < y + .46 && b.kind !== 1;
     if (low && b.rad > .5) continue; const d = L.gap(b, me.x, me.z, y + .12, y + 1.6); if (d >= r) continue; const N = L.near; let nx = me.x - N[0], nz = me.z - N[2], l = hypot(nx, nz); if (l < 1e-4) { nx = me.x - b.x; nz = me.z - b.z; l = hypot(nx, nz) || 1; } nx /= l; nz /= l;
     const over = r - d, m = b.mass, into = -(vx * nx + vz * nz), share = 1 / (1 + m / 4.5);

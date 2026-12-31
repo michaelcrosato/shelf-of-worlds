@@ -1,5 +1,6 @@
 // Viewpoints for tools/look.mjs and for the picture on the first screen
 import { WORLDS } from '../list.js';
+import { bays } from '../shelves.js';
 import { START, SNUG } from './plan.js';
 import { sit, climb, rise, goIn } from './play.js';
 const { sin, cos, PI } = Math, stand = (W, i) => { const a = W.models.L[i].at; W.off(a.sx, a.sz, a.sry); W.me.y = 0; W.cam.snap(W.me); };
@@ -21,7 +22,7 @@ const views = {
   p_along: W => { W.off(-1.0, -1.75, PI / 2); W.me.y = 0; W.cam.snap(W.me, -PI / 2 + .35); return { t: .3 }; },
   p_window: W => { rise(W); sit(W, 'window'); return { t: 1.6 }; }, p_chair: W => { rise(W); sit(W, 'chair'); return { t: 1.6 }; }, p_desk: W => { rise(W); sit(W, 'stool'); return { t: 1.6 }; }, p_ladder: W => { rise(W); climb(W); return { t: 3.4 }; }
 };
-WORLDS.filter(w => !w.home).forEach((w, i) => { views['m_' + w.id] = near(i); }); void sin; void cos;
+bays(WORLDS).flatMap(b => b.worlds).forEach((w, i) => { views['m_' + w.id] = near(i); }); void sin; void cos;
 // every view starts afresh. The ones with an eye of their own have all the cats drawn, for the room only counts what its own camera sees
 for (const n in views) { const v = views[n]; views[n] = W => { if (W.sink) { W.sink = null; W.app.sinking = false; W.me.busy = false; W.shotK = 0; } const r = typeof v === 'function' ? v(W) : v; if (n !== 'start') W.cam.zoom = 1; W.allCats = !!r?.eye; return r; }; }
 export default views;

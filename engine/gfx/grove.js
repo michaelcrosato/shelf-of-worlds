@@ -1,5 +1,6 @@
 // A wood in few drawing calls. Every tree is on one list; each frame those in view are sorted into near (all their leaves), middle and far,
 // and trees of one kind share a call. Same looks as Forest in foliage.js: trees = [{ kind, x, y, z, s, ry, seed, c }]
+import { len2 } from '../fast.js';
 import * as THREE from 'three';
 import { growTree, leafGeo, tints } from './foliage.js';
 import { Batch, Caster, Sight } from './batch.js';
@@ -13,8 +14,8 @@ export class Grove {
     this.V = [...V.values()].map(v => { const g = growTree(v.kind, v.seed + 1, o.kinds?.[v.kind]), t = growTree(v.kind, v.seed + 1, { ...o.kinds?.[v.kind], thin: 1 }), c = v.L.length, w1 = t.g.geometry(), mid = leafGeo(g, sheet, o.mid ?? .40), shade = leafGeo(g, sheet, .34, 9, o.gaps ?? .74); return { ...v, far: this.kinds.get(v.kind), nw: new Batch(R, g.g.geometry(), wood, Math.min(c, cap), { tag: 'trunk near' }), nl: new Batch(R, leafGeo(g, sheet, 1), leaf, Math.min(c, cap), { tint: 1, tag: 'leaf near' }), mw: new Batch(R, w1, wood, c, { tag: 'trunk mid' }), ml: new Batch(R, mid, leaf, c, { tint: 1, tag: 'leaf mid' }), cw: new Caster(R, w1, c, { look: { sway: SW } }), cl: new Caster(R, shade, c, { look: { cut: sheet, sway: SL }, dens: .62, side: THREE.DoubleSide }) }; });
     for (const v of this.V) for (const c of [v.cw, v.cl]) { c.begin(); for (const i of v.L) c.put(this.M, i); c.end(); } this.all = [...this.V.flatMap(v => [v.nw, v.nl, v.mw, v.ml]), ...[...this.kinds.values()].flatMap(k => [k.wood, k.leaf])]; this.S = new Sight(); this.at = null; this.d = o.at || [24, 58]; this.sort(R.camera);
   }
-  sort(cam) { const S = this.S.look(cam), l = this.R.quality.lod, [a, b] = this.d.map(d => d * l), T = this.T; for (const x of this.all) x.begin(); for (const v of this.V) for (const i of v.L) { const t = T[i], d = S.far(t.x, t.y + 6 * t.s, t.z, 7.5 * t.s); if (d < 0) continue; if (d < a) { v.nw.put(this.M, i); v.nl.put(this.M, i, this.C); } else if (d < b) { v.mw.put(this.M, i); v.ml.put(this.M, i, this.C); } else { v.far.wood.put(this.M, i); v.far.leaf.put(this.M, i, this.C); } } for (const x of this.all) x.end(); }
+  sort(cam) { const T = this.T, l = this.R.quality.lod, a = this.d[0] * l, b = this.d[1] * l; if (!this.X) { this.X = new Float32Array(T.length * 4); this.D = new Float32Array(T.length); for (let i = 0; i < T.length; i++) { const t = T[i]; this.X.set([t.x, t.y + 6 * t.s, t.z, 7.5 * t.s], i * 4); } } const D = this.S.look(cam).sift(this.X, this.D); for (const x of this.all) x.begin(); for (const v of this.V) for (const i of v.L) { const d = D[i]; if (d < 0) continue; if (d < a) { v.nw.put(this.M, i); v.nl.put(this.M, i, this.C); } else if (d < b) { v.mw.put(this.M, i); v.ml.put(this.M, i, this.C); } else { v.far.wood.put(this.M, i); v.far.leaf.put(this.M, i, this.C); } } for (const x of this.all) x.end(); }
   // the near shadow picture only needs the trees round you
-  casts(p, reach = 46) { if (this.at && hypot(p.x - this.at[0], p.z - this.at[1]) < 2.5) return; this.at = [p.x, p.z]; for (const v of this.V) for (const c of [v.cw, v.cl]) { c.begin(); for (const i of v.L) if (hypot(this.T[i].x - p.x, this.T[i].z - p.z) < reach) c.put(this.M, i); c.end(); } }
+  casts(p, reach = 46) { if (this.at && len2(p.x - this.at[0], p.z - this.at[1]) < 2.5) return; this.at = [p.x, p.z]; for (const v of this.V) for (const c of [v.cw, v.cl]) { c.begin(); for (const i of v.L) if (len2(this.T[i].x - p.x, this.T[i].z - p.z) < reach) c.put(this.M, i); c.end(); } }
   update(cam, focus) { this.sort(cam); this.casts(focus || cam.position); }
 }

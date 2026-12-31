@@ -50,7 +50,7 @@ export const PIECES = [
   { id: 'plank', name: 'the plank', Name: 'The plank', at: [-27, BED.top + .3, -27.5], where: 'on top of the bed', up: [[-35.9, 0, 16.6], [-35.9, 11.3, 2.5]] },
   { id: 'matchbox', name: 'the matchbox bridge', Name: 'The matchbox bridge', at: [-26.4, 0, -26.6], where: 'under the bed, near the torch' },
   { id: 'reel', name: 'the cotton reel', Name: 'The cotton reel', at: [22.4, DESK.top, -37.4], where: 'on the desk, by the lamp', up: STAIR },
-  { id: 'bell', name: 'the bell', Name: 'The bell', at: [-15.4, 6.95, 5.6], where: 'on top of the book tunnel', up: [[-12.1, 0, 18.6], [-12.4, 4.6, 9.6], [-12.6, 4.8, 7.0]] }]; // up: the way there, from the floor
+  { id: 'bell', name: 'the bell', Name: 'The bell', at: [-15.4, 6.95, 5.6], where: 'on top of the book tunnel', up: [[-12.1, 0, 18.6], [-12.4, 4.6, 9.5], [-12.5, 5.8, 8.4], [-13.0, 6.9, 7.2]] }]; // up: the way there, from the floor
 export const REDAT = 9; // which domino of the first line is the red one
 
 // ---- the ground. The rug has a soft edge; everything else that can be stood on is a deck of its own

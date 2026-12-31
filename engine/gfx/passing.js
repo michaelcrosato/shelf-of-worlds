@@ -119,9 +119,10 @@ export class Passing {
   }
   // ---- bend everything for somebody who looks from z along the train
   aim(z) {
-    const { P, data, s } = this, J = this.o.joints, C = 7, u = this.u; this.z = z; let x = 0, y = 0, q = 0, o = [0, 0]; const h0 = this.turnAt(s); // run along the line both ways from the middle, in small steps
-    const put = i => { const a = this.turnAt(s + (i - BACK) * STEP); P[i * 4] = x; P[i * 4 + 1] = y; P[i * 4 + 2] = q; P[i * 4 + 3] = a - h0; };
-    for (let i = BACK; i < N; i++) { put(i); const m = s + (i - BACK + .5) * STEP, a = this.turnAt(m) - h0; x += sin(a) * STEP; q += cos(a) * STEP; y += this.steepAt(m) * STEP; } x = y = q = 0; for (let i = BACK - 1; i >= 0; i--) { const m = s + (i - BACK + .5) * STEP, a = this.turnAt(m) - h0; x -= sin(a) * STEP; q -= cos(a) * STEP; y -= this.steepAt(m) * STEP; put(i); }
+    const { P, data, s } = this, J = this.o.joints, C = 7, u = this.u; this.z = z; let x = 0, y = 0, q = 0, o = [0, 0]; const h0 = this.turnAt(s), W = this.way ||= { t: new Float64Array(N * 2 + 2), y: new Float64Array(N * 2 + 2) }, TT = W.t, YY = W.y; // run along the line both ways from the middle, in small steps
+    // which way it points (turnAt) and how steep it is (steepAt) at every half step, all in one go: asked for one by one, each answer is a number made anew
+    let k0 = NaN, r0 = 0, r1 = 0; for (let i = 0; i <= N * 2; i++) { const m = s + (i * .5 - BACK) * STEP; TT[i] = .46 * sin(m / 430) + .27 * sin(m / 196 + 1.7) + .06 * sin(m / 91 + .4) - h0; const v = m / this.len, k = floor(v), f = v - k; if (k !== k0) { k0 = k; r0 = this.piece(k).rise || 0; r1 = this.piece(k + 1).rise || 0; } YY[i] = r0 + (r1 - r0) * f * f * (3 - 2 * f) + .0035 * sin(m / 240 + 2); }
+    for (let i = BACK; i < N; i++) { const e = i * 4, h = i * 2 + 1, a = TT[h]; P[e] = x; P[e + 1] = y; P[e + 2] = q; P[e + 3] = TT[i * 2]; x += sin(a) * STEP; q += cos(a) * STEP; y += YY[h] * STEP; } x = y = q = 0; for (let i = BACK - 1; i >= 0; i--) { const e = i * 4, h = i * 2 + 1, a = TT[h]; x -= sin(a) * STEP; q -= cos(a) * STEP; y -= YY[h] * STEP; P[e] = x; P[e + 1] = y; P[e + 2] = q; P[e + 3] = TT[i * 2]; }
     // where the couplings are on the line, and the stiff vehicle between two of them
     const at = (v, e) => { const f = v / STEP + BACK, i = max(0, min(N - 2, floor(f))), t = f - i; return P[i * 4 + e] * (1 - t) + P[i * 4 + 4 + e] * t; }, X = J.map(v => at(v, 0)), Y = J.map(v => at(v, 1)), Z = J.map(v => at(v, 2)), A = [], G = []; for (let k = 0; k < C; k++) { const dx = X[k + 1] - X[k], dz = Z[k + 1] - Z[k]; A.push(atan2(dx, dz)); G.push((Y[k + 1] - Y[k]) / hypot(dx, dz)); }
     // the vehicle you are in is the one that stands still. Stepping over a coupling, one hands over to the next

@@ -94,7 +94,7 @@ vec3 coat(vec3 p,float hl,float sh){
 const put = (a, o, v, w) => { a[o] = v[0]; a[o + 1] = v[1]; a[o + 2] = v[2]; a[o + 3] = w; };
 // the pack of a world: all its cats are in one drawing call, but for a knitted one, which has no fur
 export class Clowder extends Pack {
-  constructor(W, n, knit) { super(W, CAT, n, knit ? { shells: 0, near: 9 } : { near: 6, whole: W.R.qualityId === 'low' ? 1.6 : 0, shells: { low: 4, medium: 6, high: 10, ultra: 14 }[W.R.qualityId] ?? 6 }); for (const i of [5, 6]) this.rest[i].d = this.rest[i].d.map(v => v * .70); }
+  constructor(W, n, knit) { super(W, CAT, n, knit ? { shells: 0, near: 9 } : { near: 6, whole: W.R.qualityId === 'low' ? 1.6 : 0, shells: { low: 4, medium: 6, high: 10, ultra: 14, finest: 18 }[W.R.qualityId] ?? 6 }); for (const i of [5, 6]) this.rest[i].d = this.rest[i].d.map(v => v * .70); }
   // on a barrel or a wall there is no floor to ask about: there the paws stand where it sits
   pose(b, dt) { this.perch = b.perch; super.pose(b, dt); }
   ground(x, z, y) { const f = super.ground(x, z, y), p = this.perch; return p !== undefined && f < p - .02 ? p : f; }
@@ -152,7 +152,7 @@ class Cat {
     // the way home is its own affair: once nobody looks, it is there
     else if (this.s === 'home') { const h = this.home, e = amble(b, h[0], h[1], 1.5, dt, W, { stop: .2, r: .11 }); if (far > 22 || e < .3 || this.t < -14) this.back(); }
     // the call, and the word for it on the screen
-    if (!this.known || this.asked > 0) { this.call -= dt; const reach = this.o.hear || 30; if (this.call < 0 && d < reach) { this.asked = max(0, (this.asked || 0) - 1); this.call = d < 6 ? 5 : rnd(6, 8.5); if (d > 1.7) { this.say(d > 11 ? 'catfar' : 'catcall', min(1.5, .6 + d / 22)); this.sign(d); } } }
+    if (!this.known || this.asked > 0) { this.call -= dt; const reach = this.o.hear || 30; if (!this.heard && d < min(15, reach) && this.call > 0) this.call = 0; /* whoever comes running hears it all the same */ if (this.call < 0 && d < reach) { this.heard = true; this.asked = max(0, (this.asked || 0) - 1); this.call = d < 6 ? 5 : rnd(6, 8.5); if (d > 1.7) { this.say(d > 11 ? 'catfar' : 'catcall', min(1.5, .6 + d / 22)); this.sign(d); } } }
     this.signs(dt);
   }
   // you went on somewhere else than at the start: it turns up there, a few steps in front of you, if there is room

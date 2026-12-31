@@ -3,14 +3,15 @@
 import { openPage, ok, end } from '../page.mjs';
 import { easel, createCanvas } from '../easel.mjs';
 import { MODELS } from '../../worlds/models.js';
+import { bays } from '../../worlds/shelves.js';
 import { places, CHAIR, TABLE, STOVE, DESK, LADDER } from '../../worlds/shelf/plan.js';
-const how = process.argv[2] || 'pad', P = await openPage(how === 'touch' ? { touch: true, w: 844, h: 390 } : {}), { app } = (easel(P), P), prompt = () => P.$('#prompt').textContent, said = () => P.$('#say').textContent, worlds = app.worlds.filter(w => !w.home),
+const how = process.argv[2] || 'pad', P = await openPage(how === 'touch' ? { touch: true, w: 844, h: 390 } : {}), { app } = (easel(P), P), prompt = () => P.$('#prompt').textContent, said = () => P.$('#say').textContent, worlds = bays(app.worlds).flatMap(b => b.worlds),
   later = async (f, n = 400) => { for (let i = 0; i < n && !f(); i++) await new Promise(r => setTimeout(r, 25)); return f(); };
 // what a player who has been about would have: a medal, a finished story, two pictures, two cats
 const M = {}; localStorage.setItem('pw:toys:trial:rug', JSON.stringify({ time: 40 })); localStorage.setItem('pw:toys:quest', '[0,1,2,3,4,5]'); localStorage.setItem('pw:toys:runs', '1'); localStorage.setItem('pw:cats', '["park","moon"]'); app.cards.toys = { t: 5, n: 1, of: 3, m: [1, 0, 0], at: [2, 3, 0, 0] };
 { const { album } = await import('../../engine/ui/album.js'); for (let i = 0; i < 2; i++) { const c = createCanvas(320, 180), g = c.getContext('2d'); g.fillStyle = i ? '#48c' : '#c84'; g.fillRect(0, 0, 320, 180); album.add({ world: 'park', title: 'Park', canvas: c, t: 1000 + i }); } M.pics = album.list().length; }
 let W = await P.open('shelf'), me = W.me, L = W.models.L; const go = (x, z, ry) => { me.x = x; me.z = z; me.y = 0; if (ry !== undefined) me.ry = ry; W.feet.vx = W.feet.vz = 0; P.run(.25); };
-ok(app.state === 'play' && W.def.home, 'the room opens'); ok(L.length === worlds.length, 'every world on the list stands on the shelf', [L.length, worlds.length]); ok(L.every((q, i) => q.world === worlds[i]), 'in the order of the list');
+ok(app.state === 'play' && W.def.home, 'the room opens'); ok(L.length === worlds.length, 'every world on the list stands on the shelf', [L.length, worlds.length]); ok(L.every((q, i) => q.world === worlds[i]), 'in the order of the first screen');
   ok(L.every(q => q.m === MODELS[q.id] || q.m.front), 'with a model of its own, or in a plain box'); console.log('  without a model: ' + (worlds.filter(w => !MODELS[w.id]).map(w => w.id).join(' ') || 'none'));
 ok(L.every(q => q.tris < 10500), 'none of them is too heavy', L.map(q => q.id + ' ' + q.tris).join(', ')); for (const n of [1, 5, 14, 15, 22, 30]) { const p = places(n); let d = 9; for (let i = 1; i < n; i++) d = Math.min(d, Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z) - .60 * Math.min(p[i].s, p[i - 1].s));
   ok(p.length === n && d > -.06, `there is room for ${n}`, d); }
@@ -49,4 +50,7 @@ spot(DESK.x, DESK.z, /passport/); use(); await later(() => app.book.P); ok(app.b
     L = W.models.L; ok(W.id === 'shelf' && Math.hypot(me.x - L[i].at.sx, me.z - L[i].at.sz) < .1, 'and you stand before the same model', [me.x, me.z]); ok(W.sink?.back, 'coming out of it'); P.run(2); ok(!W.sink && !me.busy && W.leaned?.i === i, 'and then you are free', [W.leaned?.id, me.busy]);
     ok(app.cards[id], 'it counts as visited');
   app.pause(true); app.leave(); ok(app.state === 'pick', 'all worlds is the first screen'); const W2 = await P.open(id); app.pause(true); ok(!P.all('.row').some(r => /Back to the shelf/.test(r.textContent)), 'from there the way back is not the shelf'); void W2; }
+// straight into a second chapter, by the button of its own
+{ W = await P.open('shelf'); me = W.me; L = W.models.L; const q = L.find(m => m.id === 'reef'); ok(q.ch?.title === 'Into the deep' && !L.find(m => m.id === 'golf').ch, 'the model knows of its second chapter'); go(q.at.sx, q.at.sz, q.at.sry); P.run(1.2); if (how === 'touch') { const b = P.$('.tb.s6'); ok(b && !b.hidden && /Into the deep/.test(b.textContent), 'a button with its name comes up', b?.textContent); P.touch('pointerdown', 9, 0, 0, b); P.run(.05); P.touch('pointerup', 9, 0, 0, b); P.run(.1); } else { ok(/Go in/.test(prompt()) && /Into the deep/.test(prompt()), 'both are offered', prompt()); how === 'pad' ? P.tap(pad, 2) : P.press('KeyC'); }
+  ok(W.sink?.part === 'deep', 'in through the glass'); P.run(1.5); await later(() => app.state === 'play' && app.world?.id === 'reef', 1500); P.run(3); ok(app.world?.dive?.on, 'and you are in the submarine', app.world?.mover?.scheme); app.leave(); }
 P.run(.2, true); ok(P.gl.getError() === 0, 'no graphics errors'); ok(!P.errs.length, 'nothing in the error log', P.errs[0]); end('shelf ' + how);

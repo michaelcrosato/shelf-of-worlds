@@ -42,6 +42,16 @@ float pcf9(sampler2DShadow m, vec3 c, float size){ // a soft 5 by 5 filter in ni
 float pcf4(sampler2DShadow m, vec3 c, float size){ vec2 uv=c.xy*size,b=floor(uv+.5); float s=uv.x+.5-b.x,t=uv.y+.5-b.y; b=(b-.5)/size; float px=1./size;
   float uw0=3.-2.*s,uw1=1.+2.*s,vw0=3.-2.*t,vw1=1.+2.*t; vec2 u=vec2((2.-s)/uw0-1.,s/uw1+1.)*px,v=vec2((2.-t)/vw0-1.,t/vw1+1.)*px;
   return (uw0*vw0*texture(m,vec3(b+vec2(u.x,v.x),c.z))+uw1*vw0*texture(m,vec3(b+vec2(u.y,v.x),c.z))+uw0*vw1*texture(m,vec3(b+vec2(u.x,v.y),c.z))+uw1*vw1*texture(m,vec3(b+vec2(u.y,v.y),c.z)))/16.; }
+#if defined(SOFTSUN)&&!defined(VERT)
+// a shadow that is sharp where it starts and soft far from what throws it, as the real sun makes them. First: how far off is what stands in the light? Asked at a few places and, for each, at one distance:
+// anything further off than d counts for d. Then that much blur, in SOFTSUN reads. o: the slope of the ground in the picture, so that a wide blur does not find the ground itself
+uniform vec4 uShS; // dots of the map for a metre, depth for a metre, how soft a metre away, the widest (m)
+float softSun(sampler2DShadow m, vec3 c, vec3 n, float size){
+  float um=uShS.x; vec2 sl=clamp(-n.xy/min(n.z,-.12*uShS.y)*uShS.y*uShS.y/(um*um),-40.,40.); float far=0.,was=0.,b=1.4/size,mid=0.; if(n.z==0.) sl=vec2(0.);
+  for(int i=0;i<9;i++){ float k=(float(i)+.5)/9.,d=.03*pow(700.,k),a=float(i)*2.39996,q=min(d*uShS.z,uShS.w)*um*sqrt(fract(float(i)*.618+.4)); vec2 u=vec2(cos(a),sin(a))*max(q,b); float t=texture(m,vec3(c.xy+u,c.z-d*uShS.y+min(0.,dot(sl,u)))); if(i==0) mid=t; far+=(1.-t)*(d-was); was=d; }
+  // every dot reads the same pattern, so nothing speckles; it is never wider than its reads can fill without a gap. The outermost come first: when they and the middle are all in the sun, so is the rest
+  float n0=float(SOFTSUN),w=clamp(far*uShS.z*um,1.9/size,min(uShS.w*um,1.6*sqrt(n0)/size)),r=0.; for(int i=0;i<SOFTSUN;i++){ float a=float(i)*2.39996; vec2 u=vec2(cos(a),sin(a))*w*sqrt((n0-float(i)-.5)/n0); r+=texture(m,vec3(c.xy+u,c.z+clamp(dot(sl,u),-.02,.02)-.00006)); if(i==5&&r>5.98&&mid>.98&&far<.02) return 1.; } return r/n0; }
+#endif
 float edge(vec2 p){ vec2 e=abs(p-.5); return smoothstep(.5,.44,max(e.x,e.y)); }
 float cloudShade(vec3 p){ if(uCloudSh.w<=0.) return 1.; vec2 q=(p.xz-uSunDir.xz/max(uSunDir.y,.2)*p.y)*uCloudSh.z+uCloudSh.xy*uTime; return 1.-uCloudSh.w*smoothstep(.46,.66,fbm(q)); }
 float sunShadow(vec3 p, vec3 n){
@@ -50,6 +60,8 @@ float sunShadow(vec3 p, vec3 n){
   if(k>0.) s=mix(s,
   #ifdef SOFT4
     pcf4(uSh0,a,uShK.x)
+  #elif defined(SOFTSUN)&&!defined(VERT)
+    softSun(uSh0,a,mat3(uShM0)*n,uShK.x)
   #else
     pcf9(uSh0,a,uShK.x)
   #endif
@@ -153,6 +165,9 @@ void main(){
   #ifdef TINT
     vCol.rgb*=iTint.rgb*iTint.rgb*2.; vFx.x*=iTint.a*2.;
   #endif
+  #if defined(FINE)&&defined(PEOPLE)
+  if(abs(vFx.z)<.03){ int k=int(aPart+.5); vFx.z=k==1?-.25:k==5?-.40:k==6||k==8||k==9||k==10?0.:-.12; } // what it is made of, for the light: skin, hair, cloth
+  #endif
   vP=w.xyz; vRel=vP.y;
   #ifdef SUN
     vRel=vP.y-groundY(vP.xz);
@@ -204,6 +219,15 @@ ${ROOM_FRAG}
 #endif
 #ifdef FACADE
 ${FACADE_FRAG}
+#endif
+#if defined(FINE)&&defined(PEOPLE)
+// what light does on people beyond a plain surface. Cloth has a nap that catches it at the edges. Skin lets it in: the line between light and shade is soft and red. Hair shines in a band across its strands, once clear and once in its own colour
+// k: which of them, l: where the light comes from, c: how much of it falls here, t: the same where the surface has just turned away, e: the soft light around
+vec3 madeOf(float k, vec3 alb, vec3 n, vec3 v, vec3 l, vec3 c, vec3 t, vec3 e){ float nl=dot(n,l),g=1.-clamp(dot(n,v),0.,1.);
+  if(k>-.18) return (mix(vec3(lum(alb)),alb,.75)*.9+.034)*g*g*g*(e*1.25+c*clamp(nl*.5+.5,0.,1.)*.35);
+  if(k>-.33){ float w=clamp((nl+.42)/1.42,0.,1.),b=max(w*w-max(nl,0.)*.72,0.); return alb*(t*b*vec3(.80,.20,.09)+c*pow(clamp(dot(-v,l),0.,1.),3.)*g*vec3(.55,.12,.05)+e*g*g*vec3(.30,.14,.10)); }
+  float q=(h21(vec2(floor(vUv.x*31.),3.))-.5)*.20; vec3 T=normalize(vec3(0.,1.,0.)-n*n.y+vec3(1e-3)),h=normalize(l+v),u=normalize(v+vec3(0.,1.4,0.)); float a=dot(normalize(T+n*(q-.10)),h),b=dot(normalize(T+n*(q+.16)),h),d=dot(normalize(T+n*q),u);
+  return (c*clamp(nl*.6+.4,0.,1.)*(vec3(.10)*pow(max(1.-a*a,0.),70.)+(alb*.9+.01)*pow(max(1.-b*b,0.),18.))+e*(alb*.8+.012)*pow(max(1.-d*d,0.),14.)); }
 #endif
 vec3 boxed(vec3 p, vec3 r){ if(uBoxA.w<.5) return r; r+=vec3(lessThan(abs(r),vec3(1e-3)))*2e-3; vec3 a=(uBoxA.xyz-p)/r,b=(uBoxB.xyz-p)/r; vec3 m=max(a,b); float t=min(min(m.x,m.y),m.z); return p+r*max(t,.01)-uBoxC; }
 void main(){
@@ -303,6 +327,10 @@ void main(){
   #ifdef SPARK
   float spS=0.;
   #endif
+  #ifdef FINE
+  // where the surface turns within one dot its shine is spread out, or it would flicker as you move
+  { vec3 dx=dFdx(Nb),dy=dFdy(Nb); float a=rough*rough; rough=max(rough,pow(min(a*a+min((dot(dx,dx)+dot(dy,dy))*.45,.20),1.),.25)); }
+  #endif
   vec3 F0=mix(vec3(.04),alb,metal); float nv=clamp(dot(Nb,V),0.,1.); vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); vec3 dif=alb*(1.-metal),col=vec3(0.); float occ=1.,amb=0.; vec3 R=reflect(-V,Nb);
   #ifdef SUN
   {
@@ -320,6 +348,9 @@ void main(){
     vec3 e=skyLight(Nb,vis)+bounce(vP,Nb,vRel)+uFill*(1.-vis.w)*(.7+.3*Nb.y); e*=vCol.a; col+=dif*e; amb=lum(dif*e);
     #ifdef LEAF
     col+=dif*skyLight(-Nb,vis)*.35*vCol.a;
+    #endif
+    #if defined(FINE)&&defined(PEOPLE)
+    if(vFx.z<-.05&&vFx.z>-.5) col+=madeOf(vFx.z,alb,Nb,V,uSunDir,uSunCol*s,ndl<.02&&vFx.z<-.18&&vFx.z>-.33&&ndl>-.5?uSunCol*sunShadow(vP+uSunDir*.05,vec3(0.)):uSunCol*s,e);
     #endif
     float so=clamp(.5*vis.w+dot(R,vis.xyz)+.12,0.,1.); occ=so*vCol.a;
   }
@@ -349,6 +380,9 @@ void main(){
     occ=max(occ,clamp(lum(e),0.,1.)*vCol.a*.5);
     #endif
     col+=pow(1.-nv,3.)*uRim*volC(vP+vec3(0.,.3,0.))*(.25+alb); amb+=lum(dif*e);
+    #if defined(FINE)&&defined(PEOPLE)
+    if(vFx.z<-.05&&vFx.z>-.5) col+=madeOf(vFx.z,alb,Nb,V,ld,e*1.2,e*1.2,volC(vP+N*.45)*vCol.a*1.5/(1.+2.5*lum(volC(vP+N*.45))));
+    #endif
   }
   #endif
   // SPARK: crystals in snow that wink as you move. The cells grow with distance, so a glint stays about a pixel wide

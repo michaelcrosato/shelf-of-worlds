@@ -17,19 +17,22 @@ Plain JavaScript modules on top of three.js, drawn with WebGL2. No build step: w
 1. **Shadows.** Three maps: near you (redrawn as you walk, a part each frame, then swapped in whole), the whole world (drawn once), and moving things (every frame).
 2. **Mirror**, only where a world has flat water or a wet street.
 3. **The scene** in high dynamic range, with multisampling where the device can afford it.
-4. **Corner shading, haze with light shafts, glow, and the final grade.** On a phone the last pass also smooths edges, in place of multisampling.
+4. **Corner shading, haze with light shafts, glow, and the final grade.** Corner shading (`gfx/corners.js`, Sharp and up) darkens where things meet and lets a coloured wall or cloth tint what stands next to it. On a phone the last pass also smooths edges, in place of multisampling.
 
 **Still things are drawn in one call for each surface** (`gfx/still.js`, `gfx/cells.js`). `W.add` sorts a big still shape into small cells of the ground. Each camera then asks only for the cells it sees, nearest first, in a single call with many stretches (`WEBGL_multi_draw`; without it, one call for each). At Low and Medium a cell further off is drawn from a shorter list of the same corners, in which whatever is smaller than a dot or two has been drawn together. Edges, colours and thin rails are kept, and smooth flat stretches lose the most. `Scatter` does the same for copies: one call for each shape and distance, with the copies in view moved to the front.
 
 **The page watches its own frame rate** (`App.pace`). It goes by the middle of each half second, so one long frame counts for nothing. Too slow: it draws a little softer. Room again for a while: a little sharper. A step up that turns out too much is taken back, and the next try waits three times as long, so a hot phone settles. A phone that cannot hold sixty is given an even thirty. The level is remembered for the next visit.
 
-**Settings.** The menu calls them Smoothest, Smooth, Sharp and Sharpest (`low`, `medium`, `high`, `ultra` in code). Automatic opens at Sharp on a computer. On a phone it reads the graphics card's name and memory (`strength` in `app.js`) and opens at Smoothest or Smooth. `forPhone` in `renderer.js` then trims the setting for a small screen: about 0.64 or 0.98 million dots, no multisampling, smaller shadows.
+**Settings.** The menu calls them Smoothest, Smooth, Sharp, Sharpest and Finest (`low`, `medium`, `high`, `ultra`, `finest` in code). Finest is for a computer with a real graphics card: sharper shadows, twice the looks for corner shading, haze at full size, and more of everything that grows. Automatic never picks it, and opens at Sharp on a computer. On a phone it reads the graphics card's name and memory (`strength` in `app.js`) and opens at Smoothest or Smooth. `forPhone` in `renderer.js` then trims the setting for a small screen: about 0.64 or 0.98 million dots, no multisampling, smaller shadows.
 
 **If the phone takes the graphics away** (`webglcontextlost`), a line says so and a button opens the world again where you were.
 
 ## Light
 
 - **Sun and sky** (`gfx/sky.js`, `gfx/skyvis.js`). The sky is computed, clouds, stars, moon and northern lights included. As a world opens, the engine works out how much sky each spot can see and what colour the ground throws back, so shade under trees and between houses is right without baked files.
+- **Shadows of the sun** are sharp where they begin and grow softer the further they fall, at Sharp and up (`softSun` in `gfx/glsl.js`). A world sets how soft with `look.shadow.soft`.
+- **Under the feet** of everybody near you lies a soft shade, at every setting, so that nobody floats (`gfx/contact.js`). It is one drawing call for a whole crowd.
+- **People catch light by what they are made of**, at Sharp and up: a nap on cloth, warmth at the edge of skin, a band of shine in hair.
 - **Lamps** (`gfx/lightgrid.js`). Any number of lamps are worked out once into a 3D grid, with shadows and one bounce. Walls, people, rain, steam and haze all read that grid, so three hundred lamps cost the same as one. A second set can be faded in later, for a finale.
 - **Baked light** from Blender, in maps or on the corners of a mesh, goes through the same shader.
 - **Under water** (`gfx/under.js`): colour lost with depth, moving caustics, light shafts and the surface seen from below.
@@ -96,24 +99,36 @@ Shadows counted, on a phone held sideways:
 
 Opening: under 2.5 seconds of script on a desktop, no single step over 200 ms. Script for a frame: under 3 ms on a desktop, and as little garbage as you can: a list or an object made anew for each of a hundred things, sixty times a second, is what makes a phone hitch.
 
+`node tests/smooth.mjs <world>` measures this and fails when a world gets worse: garbage and script for a frame of an ordinary walk, the dearest of six places seen in play, and whatever is still made after the start. The aim is 40 KB of garbage a frame. What helps, from most to least:
+
+- Ask less often. A bubble far below the water does not need the height of the waves, and somebody behind you does not need a new pose every frame.
+- `Net` in `play/space.js` remembers heights of the ground on a net of half metres, for the many who only need to know roughly.
+- Numbers with a fraction make garbage when they pass between big functions. Hand them over in one shared `Float64Array` (`V` in `gfx/poses.js`), and use `len2` and `len3` from `engine/fast.js` for lengths, not `Math.hypot`.
+- Give everything of one kind the same fields from the start (`SLOTS` in `gfx/people.js`).
+- No `...`, no `[a, b] = ...` and no new functions in what runs every frame.
+
+Garbage for a frame of a walk, in KB: shelf 19, doors 31, golf 32, market 39, paint 39, skate 39, moon 45, roofs 50, canyon 52, toys 52, village 68, sky 69, fair 74, jungle 83, fox 86, train 87, planets 102, harbour 106, reef 121, park 127, giants 138. Most of what is left is three's own work and numbers handed between functions.
+
 Where it stands (the start of each world at `low`, on a phone held sideways, then the dearest view that is seen in play):
 
 | | Calls | Thousand triangles | | Calls | Thousand triangles |
 | --- | --- | --- | --- | --- | --- |
-| Market | 73, 95 | 361, 361 | Roofs | 66, 72 | 258, 278 |
-| Park | 142, 166 | 353, 353 | Fair | 94, 133 | 252, 312 |
-| Reef | 84, 115 | 203, 354 | Fox | 53, 56 | 274, 322 |
-| Harbour | 119, 120 | 338, 338 | Train | 64, 93 | 213, 328 |
-| Village | 79, 94 | 312, 312 | Golf | 61, 64 | 190, 204 |
-| Sky | 115, 121 | 312, 358 | Doors | 34, 43 | 129, 222 |
-| Canyon | 86, 86 | 349, 356 | Painted valley | 55, 59 | 250, 253 |
-| Toys | 123, 131 | 214, 235 | Skate yard | 56, 59 | 136, 136 |
-| Moon | 119, 133 | 190, 248 | Small planets | 44, 69 | 134, 197 |
-| Jungle | 137, 137 | 342, 342 | Shelf room | 26, 36 | 139, 192 |
+| Market | 73, 96 | 344, 344 | Roofs | 67, 73 | 258, 278 |
+| Park | 131, 167 | 284, 322 | Fair | 95, 133 | 252, 291 |
+| Reef | 86, 116 | 209, 354 | Fox | 53, 56 | 274, 322 |
+| Harbour | 118, 121 | 334, 336 | Train | 65, 94 | 213, 328 |
+| Village | 80, 94 | 312, 312 | Golf | 62, 65 | 190, 204 |
+| Sky | 116, 122 | 312, 358 | Doors | 36, 45 | 129, 222 |
+| Canyon | 87, 87 | 349, 356 | Painted valley | 56, 60 | 250, 253 |
+| Toys | 124, 161 | 214, 333 | Skate yard | 57, 60 | 136, 136 |
+| Moon | 120, 134 | 190, 248 | Small planets | 45, 70 | 138, 200 |
+| Jungle | 137, 137 | 300, 300 | Shelf room | 28, 38 | 156, 209 |
+| Giants | 74, 90 | 279, 311 | | | |
 
-All are within the limit for calls. Over the one for triangles, each by three in a hundred or less, are the market and the park at their starts, the reef during its timed run, the canyon in its dunes, and the sky while six flyers stand at the line: so many things stand within a few steps of you there that no far version helps.
+All are within the limit for calls. Over the one for triangles, each by three in a hundred or less, are the reef during its timed run, the canyon in its dunes, and the sky while six flyers stand at the line: so many things stand within a few steps of you there that no far version helps. The market and the park come close at their starts, and go over it by as much when a crowd walks by. On a larger screen the reef's timed run comes to 392.
 
 - `npm run pictures -- <world>` prints calls and triangles for each view. Add `--phone --q low` to see a world as a phone draws it.
 - `node tools/stands.mjs` makes the table above.
 - `BLANK=1 node tests/...` runs any test on a picture card that only counts (`tests/blank.mjs`), about ten times as fast.
+- `node tests/smooth.mjs [world ...]` checks garbage, script, calls and triangles, about ten seconds a world.
 - `node tests/phones.mjs` checks the rest of what this page promises for phones, `node tests/leaks.mjs` that a third visit costs no more than the second.

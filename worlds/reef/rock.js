@@ -16,7 +16,7 @@ export function stone(R, tex) {
   const i = f.indexOf(b), j = f.indexOf('Nb=normalize(TT*im*nm.x+BB*im*nm.y+N);', i); f = f.slice(0, i) + 'Nb=normalize(N+tn*uBump);' + f.slice(j + 'Nb=normalize(TT*im*nm.x+BB*im*nm.y+N);'.length); m.fragmentShader = f; return m;
 }
 export function* reefRock(W) {
-  const R = W.R, mat = W.stone = stone(R, W.tex), fine = R.qualityId === 'high' || R.qualityId === 'ultra', h = fine ? .52 : .66, out = [], pts = [];
+  const R = W.R, mat = W.stone = stone(R, W.tex), fine = R.qualityId === 'high' || R.qualityId === 'ultra' || R.qualityId === 'finest', h = fine ? .52 : .66, out = [], pts = [];
   const mesh = (lo, hi, hh, only) => {
     const P = [], N = [], idx = []; meshField((x, y, z) => rock(x, y, z), lo, hi, hh, (x, y, z, a, b, c) => { P.push(x, y, z); N.push(a, b, c); }, idx); if (!idx.length) return;
     const map = new Map(), p = [], n = [], c = [], I = [];
