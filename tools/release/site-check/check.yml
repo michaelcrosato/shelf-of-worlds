@@ -7,7 +7,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { part: ['market canyon toys', 'park harbour moon', 'reef village sky', 'fox'] } }
+    strategy: { fail-fast: false, matrix: { include: [{ part: 'market park reef harbour' }, { part: 'village sky canyon toys moon' }, { part: 'jungle roofs fair fox train' }, { part: 'golf doors paint skate' }, { part: 'planets giants shelf' }, { part: first }, { part: market, modelled: 1 }] } }
     steps:
       - env: { T: "${{ github.token }}" }
         run: |
@@ -18,4 +18,4 @@ jobs:
         with: { node-version: 24 }
       - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install playwright && npx playwright install --with-deps chromium && ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
       - run: node .github/shelf/browser.mjs ${{ matrix.part }}
-        env: { ON: laptop }
+        env: { ON: laptop, MODELLED: "${{ matrix.modelled }}" }

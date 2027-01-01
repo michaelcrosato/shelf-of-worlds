@@ -7,8 +7,8 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { part: ['fair fox market park', 'harbour village sky reef', 'canyon toys moon', 'jungle roofs'] } }
-    env: { BASE: "https://52in1.com/games/shelf-of-worlds/index.html", ON: laptop, GH_TOKEN: "${{ github.token }}" }
+    strategy: { fail-fast: false, matrix: { include: [{ part: 'market park reef harbour' }, { part: 'village sky canyon toys moon' }, { part: 'jungle roofs fair fox train' }, { part: 'golf doors paint skate' }, { part: 'planets giants shelf' }, { part: first }, { part: market, modelled: 1 }] } }
+    env: { BASE: "https://52in1.com/games/shelf-of-worlds/index.html", ON: laptop, MODELLED: "${{ matrix.modelled }}", GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/setup-node@v7
         with: { node-version: 24 }

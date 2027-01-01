@@ -9,6 +9,6 @@ They stand in the Lab of 52in1 as a tech demo, at the slug `shelf-of-worlds` ("A
 5. To see it in a real browser first: `site-check/` holds a workflow (`check.yml` goes to `.github/workflows/shelf-check.yml`, the two `.mjs` to `.github/shelf/`) for a throwaway branch of the site, never merged. `python3 site-check/pictures.py <job id> <dir>` takes the pictures out of its log.
 6. Run the site's Tests on the branch, bring it to `main`, and wait until `https://52in1.com/data/release.json` names the commit.
 
-To take it down: delete `games/shelf-of-worlds`, `covers/shelf-of-worlds`, its lines in `data/added.json`, `data/source-dates.json` and `data/import-registry.json`, its name in `assets/js/lab/groups.js` and its patch note (or `git revert` the commit), and push.
+To take it down: delete `games/shelf-of-worlds`, `covers/shelf-of-worlds`, its lines in `data/added.json`, `data/source-dates.json` and `data/import-registry.json`, and its patch note (or `git revert` the commit), and push.
 
 When other work goes into the site right behind ours, our own build may be skipped (its check still says success): `data/release.json` then names the newer commit, which holds ours too. Look at that file before you say it is live.
